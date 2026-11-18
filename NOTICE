@@ -1,0 +1,16 @@
+GesetzGraph
+Copyright 2026 Ibrahim Siddig
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes or depends on third-party software:
+
+- Cytoscape.js 3.30.2 (explorer/static/vendor/cytoscape-3.30.2.min.js)
+  Copyright (c) 2016-2024, The Cytoscape Consortium. MIT License.
+- bundesrecht 0.1.4 (installed from PyPI, not included), https://github.com/harshildarji/bundesrecht
+  MIT License.
+
+The graph data built by this code is derived from the corpus harshildarji/bundesrecht, which is
+licensed under the Open Database License (ODbL) v1.0. Data releases of GesetzGraph are therefore
+published under ODbL v1.0, separately from this code. German statute texts are official works and
+not protected by copyright (§ 5 UrhG).

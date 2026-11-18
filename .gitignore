@@ -1,0 +1,24 @@
+# Data and build outputs: published separately (Hugging Face / Zenodo), not in git
+data/
+*.pkl
+*.log
+
+# Third-party library (installed from PyPI, see requirements.txt)
+bundesrecht/
+
+# Paper sources (kept separately)
+gesetzgraph-paper/
+
+# Python / tooling
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+# Internal planning documents
+release-readiness-report.md

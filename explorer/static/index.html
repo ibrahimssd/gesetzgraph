@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GesetzGraph Explorer</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/cytoscape-3.30.2.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>GesetzGraph Explorer</h1>
+  <button id="home" class="primary" title="Back to the start: the Root of the graph and its numbers">⌂ Home</button>
+  <span id="stats" class="muted">loading the graph …</span>
+  <span class="spacer"></span>
+  <span class="muted hint">click a node to inspect it · double-click to expand or collapse · click a citation to follow it</span>
+</header>
+
+<main>
+  <!-- left: choose laws, search, display options, legend -->
+  <aside id="left">
+    <section>
+      <h2>Laws</h2>
+      <input id="lawFilter" type="search" placeholder="Filter by abbreviation or title (e.g. StVO, Bürgerliches)">
+      <div id="lawList" class="list"></div>
+      <div id="chosen" class="chips"></div>
+      <div class="buttons">
+        <button id="showChosen" class="primary">Show chosen laws</button>
+        <button id="showAll">All laws (overview)</button>
+      </div>
+      <label class="small muted">Overview of all laws shows the strongest
+        <select id="flows"><option>50</option><option selected>120</option><option>300</option><option>600</option></select>
+        law-to-law citation flows</label>
+    </section>
+
+    <section>
+      <h2>Find a provision</h2>
+      <form id="searchForm">
+        <input id="searchBox" type="search" placeholder="§ 433 BGB · Art 3 GG · or any text">
+      </form>
+      <p class="muted small">Text search looks in the chosen laws (or in all laws if none is chosen).</p>
+      <div id="searchHits" class="list"></div>
+    </section>
+
+    <section>
+      <h2>Show</h2>
+      <label><input type="checkbox" id="showContains"> structure lines (contains); the indentation already shows them</label>
+      <label><input type="checkbox" id="showCites" checked> citations (cites)</label>
+      <label><input type="checkbox" id="onlyCross"> only citations between laws</label>
+    </section>
+
+    <section>
+      <h2>Legend</h2>
+      <div id="legend"></div>
+      <div class="legend-edges">
+        <div><span class="line contains"></span> contains (structure)</div>
+        <div><span class="line cites"></span> cites, within a law</div>
+        <div><span class="line cross"></span> cites, into another law</div>
+        <div><span class="line fromgraph"></span> cites, a level taken from the graph</div>
+        <div class="muted small">With many arcs, the weaker ones are faint; point at a node to see all of its citations.</div>
+        <div class="muted small">A number on an edge: citations merged into it (a collapsed node stands for all its parts).</div>
+      </div>
+      <div class="legend-edges">
+        <div><span class="span linked">§ 36 Abs. 4</span> citation linked</div>
+        <div><span class="span partial">§ 31a Abs. 1 Satz 3</span> linked, less deep or from the graph</div>
+        <div><span class="span missing">§ 4 des …gesetzes</span> citation not linked (hover: why)</div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- centre: the graph -->
+  <section id="centre">
+    <div id="toolbar">
+      <button id="fit">Fit</button>
+      <button id="relayout">Re-arrange</button>
+      <button id="collapseAll">Collapse all</button>
+      <span id="warning"></span>
+    </div>
+    <div id="busy"></div>
+    <div id="cy"></div>
+    <div id="tooltip"></div>
+    <div id="empty" class="muted">Press ⌂ Home, choose laws on the left, or open the overview of all laws.</div>
+  </section>
+
+  <!-- right: the inspector -->
+  <aside id="right">
+    <div id="inspector" class="muted">loading …</div>
+  </aside>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

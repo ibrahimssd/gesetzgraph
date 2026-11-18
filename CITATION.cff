@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software or the GesetzGraph data, please cite it as below."
+title: "GesetzGraph: a provision-level knowledge graph of German federal law"
+type: software
+authors:
+  - family-names: Siddig
+    given-names: Ibrahim
+license: Apache-2.0
+version: 0.1.0
+date-released: 2026-11-18
+keywords:
+  - German law
+  - knowledge graph
+  - legal citations
+  - statutes
