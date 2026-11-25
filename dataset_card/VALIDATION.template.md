@@ -62,5 +62,3 @@ a § is cited by laws and by courts is {{court_spearman}}.
 - No person has annotated a sample: precision rests on E4, E5, E11, E13 and, as supporting evidence, the judges.
 - The reference sources have their own errors and dates (NeuRIS serves other versions than the snapshot; Open Legal
   Data's extraction is partly unsupported by its texts). Agreement with them is evidence, not gold.
-- The amendment events are as fine as the archive: a window between two archived versions, the act only when exactly
-  one is new in the notes.

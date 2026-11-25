@@ -15,7 +15,8 @@ Writes:
     gesetzgraph.jsonld.gz   the graph in the ELI ontology (JSON-LD): laws, subdivisions, is_part_of, cites; laws link
                             to their official NeuRIS ELI with owl:sameAs (GesetzGraph's own IDs are urn:gesetzgraph:…)
     decisions/              the court layer (gesetz_graph/decisions.py), if built
-    changes/, amendments/   2019 -> 2026 (gesetz_graph/changes.py) and amendment events (preprocess/amendment_events.py)
+    changes/                2019 -> 2026 (gesetz_graph/changes.py); the amendment events (preprocess/amendment_events.py)
+                            are not part of release 1.0.0 (they come with the next release)
     snapshot-2019/          the graph of 2019-06-10 in the same format (export.py --kg data/kg-2019 --snapshot 2019-06-10)
     nodes.jsonl.gz, cites.jsonl.gz      the same rows as JSON lines
     neo4j/                  nodes.csv, contains.csv, cites.csv for `neo4j-admin database import`
@@ -281,14 +282,13 @@ def write_jsonld(graph, eli: dict, path: Path, eids: dict | None = None) -> int:
 
 
 def copy_layers(graph, out: Path) -> dict:
-    """The court layer, changes and amendment events into the release, if built; rows that point to a node get
+    """The court layer and the 2019 -> 2026 changes into the release, if built; rows that point to a node get
     `in_release` (the node exists in this release: the 2019/QuantLaw IDs can differ)."""
     import pyarrow.compute as pc
     ids = pa.array(sorted(graph.nodes))
     counts = {}
     layers = {"decisions": [("decisions.parquet", None), ("decision_cites.parquet", None)],
-              "changes": [("changes.parquet", "id_new"), ("edges_changed.parquet", None)],
-              "amendments": [("amendments.parquet", "id")]}
+              "changes": [("changes.parquet", "id_new"), ("edges_changed.parquet", None)]}
     for folder, files in layers.items():
         src = DATA / folder
         if not src.exists():

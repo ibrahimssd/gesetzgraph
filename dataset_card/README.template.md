@@ -29,8 +29,6 @@ configs:
   data_files: decisions/decision_cites.parquet
 - config_name: changes
   data_files: changes/changes.parquet
-- config_name: amendments
-  data_files: amendments/amendments.parquet
 ---
 
 # GesetzGraph {{version}}
@@ -42,8 +40,7 @@ that contains it to the unit it names, and each edge records how it was resolved
 
 Linked layers, kept apart from the graph's two relations (`contains`, `cites`): the citations of
 {{court_decisions}} court decisions resolved to the same nodes, the official ELI identifiers of the laws and
-provisions, every date the law writes down, the legal definitions it marks, the graph of 2019 and the amendment
-events since 2019.
+provisions, every date the law writes down, the legal definitions it marks, the graph of 2019 and what changed since.
 
 | | |
 |---|---|
@@ -54,7 +51,7 @@ events since 2019.
 | Text kept from the source | {{pct_e1_word_recall}} % of the words, none added |
 | Court decisions linked | {{court_decisions}} decisions, {{court_links}} citations into the graph |
 | Official identifiers | {{laws_with_eli}} laws with an ELI, {{nodes_with_eid}} provisions with a LegalDocML.de eId |
-| Time | the graph of 2019-06-10 next to this one; {{amend_events}} amendment events from 2019-06-10 to {{amend_until}} |
+| Time | the graph of 2019-06-10 next to this one, and the status of every §, Absatz and Satz between the two |
 | Build | one command, {{build_seconds}} s on one CPU core, byte-identical when repeated |
 
 **Not legal advice.** The graph is a snapshot of the law ({{snapshot}}, plus documents published until
@@ -100,7 +97,6 @@ g = kg.to_networkx()                                # the whole graph as a netwo
 | `decisions/decision_unlinked.jsonl.gz` | {{court_not_linked}} | every citation of a decision not linked, with the reason |
 | `changes/changes.parquet` | {{changes_rows}} | every §, Absatz and Satz of 2019 and 2026 with its status (unchanged, changed, added, removed, moved) |
 | `changes/edges_changed.parquet` | {{edges_changed_rows}} | citation edges added or removed between 2019 and 2026 |
-| `amendments/amendments.parquet` | {{amend_events}} | amendment events since 2019-06-10: unit, change, time window, amending act (see "Versions over time") |
 | `snapshot-2019/` | | the graph of 2019-06-10 in the same format (`nodes`, `cites`, `laws`, `definitions`, spans) |
 | `neo4j/` | | `nodes.csv`, `contains.csv`, `cites.csv` for `neo4j-admin database import` |
 | `VALIDATION.md`, `quality/` | | every quality check with its method and result; the result files of the checks |
@@ -272,15 +268,12 @@ number (BJNR…), units by their path below the law.
   or `added_with_law`/`removed_with_law`; `id_old`, `id_new`, and for changed §§ the citations into them in 2026
   (`cited_by_new`, `cited_by_laws_new`). Of the {{e14_paragrafen_aligned}} units (§, Einheit, Anlage) in both
   snapshots, {{e14_paragrafen_changed}} changed. `edges_changed.parquet` lists citation edges added or removed (as law-number paths).
-- `amendments/amendments.parquet`: {{amend_events}} events from {{amend_versions}} archived versions of
-  {{amend_laws}} laws (2019-06-10 to {{amend_until}}): every unit that changed between two consecutive versions,
-  with the time window
-  (`window_from`, `window_to`) and the amending act when the status notes name exactly one new act (`act`,
-  `act_date`, `single_act`; {{amend_single_act}} events); `note` is the provision's own footnote naming its wording;
-  `law_added` / `law_removed` mark laws that appear or leave for good.
 
-Both files are built from the archive's XML (the 2026 side of `changes` from its copy of {{snapshot}}), not from
-this release's corpus, so a node ID can differ; `in_release` says whether a row's node ID exists in this release. Comparing two sources of the same day gives the
+Amendment events per provision (when it changed between two archived versions, and through which act) are built by
+the code (`src/preprocess/amendment_events.py`) and come with the next release.
+
+`changes/` is built from the archive's XML (the 2026 side from its copy of {{snapshot}}), not from this release's
+corpus, so a node ID can differ; `in_release` says whether a row's node ID exists in this release. Comparing two sources of the same day gives the
 noise floor: {{pct_e14_noise_satz}} % of the Sätze are identical.
 
 ## Coverage
@@ -345,7 +338,7 @@ Not intended as a source of current law or as legal advice.
 | official XML of [gesetze-im-internet.de](https://www.gesetze-im-internet.de) | documents published later, {{n_anlage_xml}} annex texts | official works (§ 5 UrhG) |
 | [Open Legal Data](https://openlegaldata.io) (dump of 2026-05-20) | the court layer (metadata and offsets, no texts) | ODbL 1.0 |
 | [NeuRIS](https://docs.rechtsinformationen.bund.de) | ELI and eId identifiers only (no texts) | no licence stated (trial service) |
-| [QuantLaw/gesetze-im-internet](https://github.com/QuantLaw/gesetze-im-internet) | the 2019 snapshot and the amendment events | BSD-3-Clause (archive); texts are official works |
+| [QuantLaw/gesetze-im-internet](https://github.com/QuantLaw/gesetze-im-internet) | the 2019 snapshot and the 2019 → 2026 changes | BSD-3-Clause (archive); texts are official works |
 
 GesetzGraph is a derived database and is released under the
 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code that builds it is Apache-2.0.

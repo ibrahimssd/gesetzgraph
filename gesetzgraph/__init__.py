@@ -13,7 +13,6 @@
     g = kg.to_networkx()                               # the full graph (needs networkx)
 
     kg.court_citations("STVO2013::§ 2", within=True)   # court decisions citing § 2 StVO or a part of it
-    kg.history("STVO2013::§ 2", within=True)           # amendment events of § 2 StVO since 2019
     kg.layer("definitions")                            # a layer as a DataFrame (see LAYERS)
 
 Only pandas and pyarrow are needed (networkx for to_networkx). Node IDs, columns and the meaning of each field are
@@ -33,7 +32,7 @@ __all__ = ["load", "GesetzGraph"]
 FILES = ("nodes.parquet", "cites.parquet", "laws.parquet")
 LAYERS = {"definitions": "definitions.parquet", "decisions": "decisions/decisions.parquet",
           "decision_cites": "decisions/decision_cites.parquet", "changes": "changes/changes.parquet",
-          "edges_changed": "changes/edges_changed.parquet", "amendments": "amendments/amendments.parquet"}
+          "edges_changed": "changes/edges_changed.parquet"}
 
 
 def load(path: str | Path, texts: bool = True) -> "GesetzGraph":
@@ -206,7 +205,7 @@ class GesetzGraph:
         return f
 
     def layer(self, name: str) -> pd.DataFrame:
-        """A whole layer table (definitions, decisions, changes, edges_changed, amendments; decision_cites has ~10M
+        """A whole layer table (definitions, decisions, changes, edges_changed; decision_cites has ~10M
         rows: use court_citations)."""
         if name not in self._layers:
             self._layers[name] = pd.read_parquet(self._layer_file(name))
@@ -220,13 +219,6 @@ class GesetzGraph:
         meta = self.layer("decisions")[["decision_id", "court", "date", "file_number", "ecli", "type"]]
         return cites.merge(meta, on="decision_id", how="left").sort_values(["date", "decision_id", "start"],
                                                                          ignore_index=True)
-
-    def history(self, node_id: str, within: bool = False) -> pd.DataFrame:
-        """The amendment events of this node (within=True: and of everything below it) since 2019-06-10: change,
-        time window, the amending act when one is named. Events are matched by node ID."""
-        targets = [node_id] + (self.descendants(node_id) if within else [])
-        ev = pd.read_parquet(self._layer_file("amendments"), filters=[("id", "in", targets)])
-        return ev.sort_values(["window_to", "id"], ignore_index=True)
 
     # ------------------------------------------------------------------ export
     def to_networkx(self):

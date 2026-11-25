@@ -162,7 +162,7 @@ def collect() -> dict:
 
 
 def layer_numbers(c: dict) -> dict:
-    """The linked layers and their checks: ELI (E12), the court layer (E13), 2019 vs 2026 (E14), amendment events,
+    """The linked layers and their checks: ELI (E12), the court layer (E13), 2019 vs 2026 (E14),
     statistics (E15) and definitions (E17). `c`: the counts of the release's MANIFEST."""
     import pyarrow.parquet as pq
     e12, e13, e14, e15, e17 = (load(x) for x in ("e12_neuris", "e13_courts", "e14_evolution", "e15_statistics",
@@ -231,16 +231,6 @@ def layer_numbers(c: dict) -> dict:
                   "pct_e14_noise_satz": noise["Satz"]["pct_unchanged"],
                   "pct_e14_noise_absatz": noise["Absatz"]["pct_unchanged"],
                   "pct_e14_e1_2019": round(e14["e1_2019"]["token_recall_pct"], 2)})
-    rep = DATA / "amendments" / "REPORT.json"
-    if rep.exists():
-        r = json.loads(rep.read_text(encoding="utf-8"))
-        n.update({"amend_events": r["events"], "amend_versions": r["versions"], "amend_laws": r["laws"],
-                  "amend_single_act": r["events_with_single_act"], "amend_law_added": r["event:law_added"],
-                  "amend_law_removed": r["event:law_removed"]})
-        am = RELEASE / "amendments" / "amendments.parquet"
-        if am.exists():
-            w = pq.read_table(am, columns=["window_to"]).column("window_to").drop_null()
-            n["amend_until"] = max(w.to_pylist())
     s19 = RELEASE / "snapshot-2019" / "MANIFEST.json"
     if s19.exists():
         k = json.loads(s19.read_text(encoding="utf-8"))["counts"]
@@ -256,8 +246,7 @@ def layer_numbers(c: dict) -> dict:
                   "court_spearman": f'{ct["spearman_statutory_vs_court_in_degree"]:.3f}',   # 0.016, not 0.02
                   "pct_never_cited_by_courts": ct["pct_paragrafen_never_cited_by_courts"],
                   "entsprechend_chains_3": fn["entsprechend_units_in_chains_of_3_or_more"],
-                  "entsprechend_chain_max": fn["entsprechend_chain_length"]["max"],
-                  "amend_unit_events": e15["time"]["amendments"]["unit_events"]})
+                  "entsprechend_chain_max": fn["entsprechend_chain_length"]["max"]})
     if e17:
         cons = e17["im_sinne_consistency"]
         n.update({"def_laws": e17["laws_with_definitions"], "def_terms_several_laws": e17["terms_in_several_laws"],

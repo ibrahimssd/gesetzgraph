@@ -12,7 +12,8 @@ the unit it names:
   (`version_clause`) and what it does (`reference_function`: `entsprechend`, `im_sinne`, …) where the text says so.
 - **Linked layers** (separate tables, keyed by node ID): citations of 424k court decisions (Open Legal Data) resolved to
   the same nodes; the official ELI identifiers and LegalDocML.de eIds (NeuRIS); dates; legal definitions; the graph of
-  2019-06-10 and the amendment events since (QuantLaw's archive of gesetze-im-internet.de).
+  2019-06-10 and what changed since (QuantLaw's archive of gesetze-im-internet.de). Amendment events per provision
+  (when it changed, through which act) are built by the code and come with the next release.
 
 Release 1.0.0 (texts of 2026-05-01): 6,015 documents, 1.09 million nodes, 442,575 citation edges, 9.9 million court
 citations. The data are published separately (see [Data](#data)); this repository holds the code that builds and
@@ -30,7 +31,7 @@ kg = gg.load("path/to/release")
 kg.lookup("§ 62 Abs. 3 Satz 1 Nr. 1 AufenthG")    # {'status': 'exact', 'node': 'AUFENTHG2004::§ 62::Abs 3::Satz 1::Nr 1', …}
 kg.cited_by("STGB::§ 86", within=True)            # what cites § 86 StGB or a part of it
 kg.court_citations("STVO2013::§ 2::Abs 3a")       # court decisions citing it
-kg.history("STVO2013::§ 2", within=True)          # amendment events since 2019
+kg.layer("changes")                               # every §, Absatz and Satz: 2019 vs 2026
 ```
 
 More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
@@ -39,7 +40,7 @@ More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
 
 | Folder | Contents |
 |---|---|
-| `src/preprocess/` | the corpus split into one file per law; the official XML converter (`gii_to_records.py`) for laws published later and annex texts; NeuRIS download; amendment events from the QuantLaw archive |
+| `src/preprocess/` | the corpus split into one file per law; the official XML converter (`gii_to_records.py`) for laws published later and annex texts; NeuRIS download; amendment events from the QuantLaw archive (next release) |
 | `src/gesetz_graph/` | the builder: tree, Satz segmentation, citation linking, dates, reference functions, definitions; the layers (court decisions, ELI, 2019 vs 2026); the release export ([README](src/gesetz_graph/README.md)) |
 | `gesetzgraph/` | the loader for the release files (`pip install .`) |
 | `eval/` | the quality checks E1–E17 and `paper_numbers.py`, which writes every reported number into the dataset card and `VALIDATION.md` ([README](eval/README.md)) |
@@ -63,7 +64,7 @@ explorer/serve.sh start                         # browse the graph on port 8050
 ```
 
 The layers have their own commands (court decisions: `python -m gesetz_graph.decisions`; ELI:
-`python -m gesetz_graph.eli`; 2019 vs 2026: `python -m gesetz_graph.changes`; amendment events:
+`python -m gesetz_graph.eli`; 2019 vs 2026: `python -m gesetz_graph.changes`; amendment events, for the next release:
 `src/preprocess/amendment_events.py`), described in [src/gesetz_graph/README.md](src/gesetz_graph/README.md). The
 checks are in [eval/](eval/README.md). Outputs go to `data/` in this folder, or to `$BGKG_DATA` if set. A second
 build is byte-identical to the first (E7).
