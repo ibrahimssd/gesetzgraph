@@ -1,62 +1,81 @@
 # GesetzGraph
 
-A provision-level knowledge graph of German federal law. GesetzGraph takes the
-[bundesrecht corpus](https://huggingface.co/datasets/harshildarji/bundesrecht) and builds one
-`networkx` graph of all 4,740 federal laws that have § or Art. units:
+A sentence-level citation graph of German federal law. Every law is a strict tree from the law down to the sentence
+(Satz) and the lettered sub-item, and every reference in the text that can be resolved without guessing is an edge to
+the unit it names:
 
-- **Structure (`contains`):** a strict tree Root → Code → Paragraf (§ / Art.) → Absatz → Satz → Nummer →
-  Buchstabe → Unterbuchstabe, with path-based node IDs such as `STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a`.
-- **Citations (`cites`):** references found in the text are resolved to the cited provision
-  (413,314 edges, 68,418 of them across laws). Each edge records how it was resolved, and every
-  reference that could not be linked is logged with the reason.
+- **Structure (`contains`):** Code → Titel → Paragraf (§ / Art.) → Absatz → Satz → Nummer → Buchstabe →
+  Unterbuchstabe, plus Einheit (documents without § or Art.) and Anlage (annexes), with readable node IDs such as
+  `STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a`.
+- **Citations (`cites`):** each edge records the reference string, the cited level and how it was resolved; every
+  reference that is not linked is logged with its reason. Edges also say which version a reference names
+  (`version_clause`) and what it does (`reference_function`: `entsprechend`, `im_sinne`, …) where the text says so.
+- **Linked layers** (separate tables, keyed by node ID): citations of 424k court decisions (Open Legal Data) resolved to
+  the same nodes; the official ELI identifiers and LegalDocML.de eIds (NeuRIS); dates; legal definitions; the graph of
+  2019-06-10 and the amendment events since (QuantLaw's archive of gesetze-im-internet.de).
 
-The full graph has about 1.05 million nodes. The repository holds the code. The graph data will be
-published separately (see [Data](#data)).
+Release 1.0.0 (texts of 2026-05-01): 6,015 documents, 1.09 million nodes, 442,575 citation edges, 9.9 million court
+citations. The data are published separately (see [Data](#data)); this repository holds the code that builds and
+checks them.
+
+## Data
+
+- Hugging Face: https://huggingface.co/datasets/ibrahimssd11/gesetzgraph (from the release on) — Parquet, JSONL,
+  JSON-LD (ELI ontology) and Neo4j files, with the dataset card (datasheet) and `VALIDATION.md`.
+- Zenodo: *DOI at release* (the frozen version).
+
+```python
+import gesetzgraph as gg                      # pip install .   (pandas + pyarrow)
+kg = gg.load("path/to/release")
+kg.lookup("§ 62 Abs. 3 Satz 1 Nr. 1 AufenthG")    # {'status': 'exact', 'node': 'AUFENTHG2004::§ 62::Abs 3::Satz 1::Nr 1', …}
+kg.cited_by("STGB::§ 86", within=True)            # what cites § 86 StGB or a part of it
+kg.court_citations("STVO2013::§ 2::Abs 3a")       # court decisions citing it
+kg.history("STVO2013::§ 2", within=True)          # amendment events since 2019
+```
+
+More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
-| `src/preprocess/` | split the corpus into one file per law, extract the law codes |
-| `src/gesetz_graph/` | build the graph: tree, Satz segmentation, citation linking, export ([README](src/gesetz_graph/README.md)) |
-| `explorer/` | web app to browse the graph ([README](explorer/README.md)) |
-| `tests/` | 30 tests that build real laws and check the graph ([README](tests/README.md)) |
+| `src/preprocess/` | the corpus split into one file per law; the official XML converter (`gii_to_records.py`) for laws published later and annex texts; NeuRIS download; amendment events from the QuantLaw archive |
+| `src/gesetz_graph/` | the builder: tree, Satz segmentation, citation linking, dates, reference functions, definitions; the layers (court decisions, ELI, 2019 vs 2026); the release export ([README](src/gesetz_graph/README.md)) |
+| `gesetzgraph/` | the loader for the release files (`pip install .`) |
+| `eval/` | the quality checks E1–E17 and `paper_numbers.py`, which writes every reported number into the dataset card and `VALIDATION.md` ([README](eval/README.md)) |
+| `dataset_card/` | templates of the dataset card and `VALIDATION.md` |
+| `examples/` | the quickstart notebook |
+| `explorer/` | a web app to browse the graph ([README](explorer/README.md)) |
+| `tests/` | tests that build real laws and check the graph ([README](tests/README.md)) |
 
-## Quick start
+## Build
 
 ```bash
 pip install -r requirements.txt                 # Python >= 3.10
 
-python src/preprocess/filter_codes.py           # -> data/codes/complete/<law>.json
+python src/preprocess/filter_codes.py           # the corpus -> data/codes/complete/<law>.json
 python src/preprocess/extract_law_codes.py      # -> data/law_codes.json
-src/build_graph.sh                              # StVO and BGB -> data/kg/
-src/build_graph.sh --all                        # all 4,740 laws (about 3 minutes)
+src/build_graph.sh --all                        # the graph -> data/kg/ (about 4 minutes on one core)
+cd src && python -m gesetz_graph.export         # the release files -> data/release/1.0.0/
 
 python -m pytest -q tests explorer/tests        # tests
 explorer/serve.sh start                         # browse the graph on port 8050
 ```
 
-Outputs go to `data/` in this folder, or to `$BGKG_DATA` if set.
-
-```python
-import pickle
-g = pickle.load(open("data/kg/codes_graph.pkl", "rb"))     # networkx.DiGraph
-g.nodes["STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a"]["text"]
-```
-
-## Data
-
-The built graph (snapshot of the corpus from 1 May 2026) will be released on Hugging Face Datasets and
-archived on Zenodo with a DOI. Links follow at release.
+The layers have their own commands (court decisions: `python -m gesetz_graph.decisions`; ELI:
+`python -m gesetz_graph.eli`; 2019 vs 2026: `python -m gesetz_graph.changes`; amendment events:
+`src/preprocess/amendment_events.py`), described in [src/gesetz_graph/README.md](src/gesetz_graph/README.md). The
+checks are in [eval/](eval/README.md). Outputs go to `data/` in this folder, or to `$BGKG_DATA` if set. A second
+build is byte-identical to the first (E7).
 
 ## Licence
 
-- **Code:** Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-  Copyright 2026 Ibrahim Siddig.
-- **Data:** the graph is derived from `harshildarji/bundesrecht` (ODbL v1.0), so data releases are
-  published under ODbL v1.0. German statute texts are not protected by copyright (§ 5 UrhG).
+- **Code:** Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Copyright 2026 Ibrahim Siddig.
+- **Authors:** Ibrahim Siddig, Sviatoslav Tugeev, Munir Georges (AImotion Bavaria, Technische Hochschule Ingolstadt).
+- **Data:** the graph is derived from `harshildarji/bundesrecht` (ODbL 1.0) and its court layer from Open Legal Data
+  (ODbL 1.0), so data releases are published under ODbL 1.0. German statute texts are official works and not
+  protected by copyright (§ 5 UrhG).
 
 ## Citation
 
-If you use GesetzGraph, please cite it using [CITATION.cff](CITATION.cff)
-(GitHub: "Cite this repository").
+If you use GesetzGraph, please cite it using [CITATION.cff](CITATION.cff) (GitHub: "Cite this repository").

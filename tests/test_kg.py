@@ -155,9 +155,11 @@ def test_dotted_paragraf_numbers():
 
 
 def test_code_without_titel_levels():
-    """AELV 2013 has no chapter structure: its Paragrafen hang directly under the Code (HTML parser gave 0 nodes)."""
+    """AELV 2013 has no chapter structure: its Paragrafen hang directly under the Code (HTML parser gave 0 nodes),
+    and so do its annexes (Anlage nodes, since 2026-11)."""
     g, tally, *_ = build("AELV_2013", "AELV2013")
-    assert children(g, "AELV2013") == ["§ 1", "§ 2"]
+    assert [c for c in children(g, "AELV2013") if c.startswith("§")] == ["§ 1", "§ 2"]
+    assert [c for c in children(g, "AELV2013") if c.startswith("Anlage")] == [f"Anlage {i}" for i in range(1, 5)]
     assert tally.created["Absatz"] == 6 and tally.created["Nummer"] == 10
 
 
@@ -434,6 +436,359 @@ def test_lettered_nummer_taken_from_graph(bgb_graph, sgb5_graph):
     g, _ = sgb5_graph                                                         # SGB 5 § 276: "§ 275 Abs. 1 Nr. 3b"
     edge = g.edges["SGB5::§ 276::Abs 5::Satz 1", "SGB5::§ 275::Abs 1::Satz 1::Nr 3::Buchst b"]
     assert not edge["nummer_from_graph"]                                      # § 275 Abs. 1 has no Nummer 3b
+
+
+# ----------------------------------------------------------------------------- v1.0 additions (2026-11)
+def test_repealed_and_text_omitted_flags():
+    """A § whose text is "(weggefallen)" is repealed, not only a § without content; an amending act's "-" is a text
+    that is not reproduced, not a repeal."""
+    from gesetz_graph.tree import section_status
+    block = lambda t: [{"absatz": t, "nummer": [], "listenende": []}]
+    assert section_status({"titel": ""}, [])["repealed"]
+    assert section_status({"titel": ""}, block("(weggefallen)"))["repealed"]
+    assert section_status({"titel": "(weggefallen)"}, block("-"))["repealed"]
+    assert section_status({"titel": ""}, block("-")) == {"repealed": False, "text_omitted": True}
+    assert section_status({"titel": "Abstand"}, block("(1) Der Abstand …")) == {"repealed": False, "text_omitted": False}
+
+
+def test_absatz_text_includes_its_list_items():
+    """Absatz.text is the full Absatz (list items included), like Satz.text; own_text leaves the items out."""
+    g, *_ = build("StVO_2013", "STVO2013")
+    a = g.nodes["STVO2013::§ 4::Abs 2"]
+    assert a["text"].startswith("(2) Wer ein Kraftfahrzeug führt") and "1. wenn zum Überholen ausgeschert" in a["text"]
+    assert "1. wenn zum Überholen" not in a["own_text"] and a["own_text"].endswith("Das gilt nicht,")
+
+
+def test_splitter_keeps_gazette_citations_and_short_pieces():
+    """No split inside "(GBl. I Nr. 38 S. 501)"; a piece shorter than 5 characters is kept, not dropped."""
+    s = LegalTextSegmenter()
+    assert s.split("Das Gesetz vom 29. Juni 1990 (GBl. I Nr. 38 S. 501) gilt weiter. Satz 1 gilt nicht.") == [
+        "Das Gesetz vom 29. Juni 1990 (GBl. I Nr. 38 S. 501) gilt weiter.", "Satz 1 gilt nicht."]
+    assert s.split("(Bundesgesetzbl. I S. 1) und VkBl. S. 3 gelten.") == ["(Bundesgesetzbl. I S. 1) und VkBl. S. 3 gelten."]
+    assert s.split("ist.") == ["ist."] and s.split("Wer") == ["Wer"]
+
+
+def test_annexes_become_anlage_nodes():
+    """StVO's annexes are Anlage nodes below the Code, with the provision they belong to (`zu`)."""
+    g, tally, *_ = build("StVO_2013", "STVO2013")
+    a = g.nodes["STVO2013::Anlage 2"]
+    assert a["type"] == "Anlage" and a["zu"] == "zu § 41 Absatz 1" and tally.created["Anlage"] == 4
+
+
+def test_generic_units_for_documents_without_paragraphs():
+    """AARKZustAnO has no § or Art.: its sections I., II., III. become Einheit nodes with Absätze and Sätze;
+    the Eingangsformel is skipped as in every law. The self-check counts the units' items too."""
+    g, tally, _, rec = build("AARKZustAnO", "AARKZUSTANO")
+    assert children(g, "AARKZUSTANO") == ["Einheit I", "Einheit II", "Einheit III"]
+    unit = g.nodes["AARKZUSTANO::Einheit I"]
+    assert unit["type"] == "Einheit" and unit["label"] == "I."
+    assert g.nodes["AARKZUSTANO::Einheit I::Abs 1::Satz 1"]["text"].startswith("Dem Bundesverwaltungsamt")
+    assert self_check(g, rec, "AARKZUSTANO", tally) == []
+
+
+def test_annex_citations_are_linked_to_the_anlage(lib):
+    """"Anlage 3" in ARegV § 12 is linked to ARegV's Anlage 3 (anlage_from_graph); "Anlage 1 zu § 7 ARegV" cites
+    the annex and not § 7; an annex of an EU act is not given to the text's own law."""
+    g, stats = citation_graph(lib, [("ARegV", "AREGV")])
+    edge = g.edges["AREGV::§ 12::Abs 1::Satz 1", "AREGV::Anlage 3"]
+    assert edge["anlage_from_graph"] and edge["target_level"] == "Anlage" and not edge["satz_from_graph"]
+    assert stats.from_graph["Anlage"] > 5
+    found = find_citations("nach Anlage 1 zu § 7 ARegV", "ARegV", "§ 1", "1", False, {})
+    assert len(found) == 1 and found[0].endswith("\x1fAnlage 1\x1fARegV\x1fzu § 7")
+    assert find_citations("Anhang II der Richtlinie 2008/98/EG", "ARegV", "§ 1", "1", False, {}) == [None]
+
+
+def test_gii_converter_rebuilds_a_corpus_record():
+    """The converter (preprocess/gii_to_records.py) gives the corpus record of StVO back from the official XML:
+    the same § labels, and § 4 with the same Absätze and list items."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "preprocess"))
+    from gii_to_records import record_from_xml
+    xml = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "gii_xml" / "STVO2013.xml"
+    if not xml.exists():
+        pytest.skip("official XML not downloaded (eval/fetch_gii.py)")
+    conv, corpus = record_from_xml(xml, "stvo_2013"), record("StVO_2013")
+    units = lambda r: [s["paragraf"] for s in r["sections"] if unit_label(s["paragraf"])]
+    assert units(conv) == units(corpus) and conv["jurabk"] == "StVO 2013" and conv["metadaten"]["amtabk"] == "StVO"
+    sec = lambda r: next(s for s in r["sections"] if s["paragraf"] == "§ 4")["content"]
+    assert [b["absatz"] for b in sec(conv)] == [" ".join(b["absatz"].split()) for b in sec(corpus)]
+    assert [n["text"] for n in sec(conv)[1]["nummer"]] == [n["text"] for n in sec(corpus)[1]["nummer"]]
+
+
+def test_strict_lookup_reports_partial_matches():
+    """GraphAPI.lookup_citation: exact, partial (the missing level is named) or missing; the official abbreviation
+    finds a law whose jurabk differs (BPolG -> BGSG 1994)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "explorer"))
+    from graph_api import GraphAPI
+    g = nx.DiGraph()
+    g.add_node("Root", type="Root")
+    for law, stem in (("BGSG1994", "BGSG_1994"), ("STVO2013", "StVO_2013")):
+        add_code(g, record(stem), law, SEGMENTER)
+    api = GraphAPI.from_graph(g)
+    assert api.lookup_citation("§ 1 Abs. 1 BPolG")["node"] == "BGSG1994::§ 1::Abs 1"
+    r = api.lookup_citation("§ 4 Abs. 9 StVO")
+    assert r["status"] == "partial" and r["node"] == "STVO2013::§ 4" and r["missing"] == "Abs 9"
+    assert api.resolve_citation("§ 4 Abs. 9 StVO", strict=True) is None
+    assert api.lookup_citation("§ 4 (2) Nr. 3 StVO")["node"] == "STVO2013::§ 4::Abs 2::Satz 2::Nr 3"
+    assert api.lookup_citation("§ 999 StVO")["status"] == "missing"
+
+
+# ----------------------------------------------------------------------------- dates
+def test_law_dates_and_footnotes():
+    """The Code node carries the law's dates from the corpus metadata (StVO: signed 6.3.2013, BGBl I 2013, 367,
+    last amended by the act of 11.12.2024, text valid from 1.4.2013); a § carries its section footnotes
+    (KAEAAnO § 5), and a status note gives the act's date and the date it takes effect."""
+    g, *_ = build("StVO_2013", "STVO2013")
+    code = g.nodes["STVO2013"]
+    assert (code["ausfertigung_datum"], code["fundstelle"], code["last_amended"], code["text_valid_from"],
+            code["abrufdatum"]) == ("2013-03-06", "BGBl I 2013, 367", "2024-12-11", "2013-04-01", "2026-05-01")
+    assert "Textnachweis ab: 1.4.2013" in code["fussnoten"]
+    g, *_ = build("KAEAAnO", "KAEAANO")
+    assert g.nodes["KAEAANO"]["stand"] == [{"typ": "Aufh", "text": "AnO für Strom u. Gas aufgeh. durch § 9 Satz 2 V v. "
+                                            "9.1.1992 I 12 mWv 1.1.1992", "date": "1992-01-09", "effective": "1992-01-01"}]
+    assert g.nodes["KAEAANO::§ 5"]["fussnoten"].startswith("§ 5 Abs. 1 Buchst. c Kursivdruck: Sachlich überholt")
+    assert "fussnoten" not in g.nodes["KAEAANO::§ 1"]                       # no footnote, no attribute
+
+
+def test_temporal_spans_by_kind():
+    """Dates in the text get a kind from the words around them; the three version clauses are kept whole."""
+    from gesetz_graph.dates import temporal_spans
+    kinds = lambda t: [(s["kind"], s["date"]) for s in temporal_spans(t)]
+    assert kinds("Diese Verordnung tritt am 1. Januar 2025 in Kraft.") == [("in_force", "2025-01-01")]
+    assert kinds("Anträge sind bis zum 31.12.2025 zu stellen; ab dem 1. Juli 2024 gilt Satz 2.") == [
+        ("until", "2025-12-31"), ("from", "2024-07-01")]
+    assert kinds("die Richtlinie vom 12. März 2001") == [("act_date", "2001-03-12")]
+    assert kinds("das Wohngeldgesetz in der Fassung der Bekanntmachung vom 1. April 1965") == [
+        ("fassung_vom", "1965-04-01")]
+    assert kinds("die Bundeshaushaltsordnung, die zuletzt durch Artikel 10 des Gesetzes vom 9. Dezember 2010 "
+                 "(BGBl. I S. 1885) geändert worden ist") == [("zuletzt_geaendert", "2010-12-09")]
+    assert kinds("die Verordnung (EU) 2017/1938 in der jeweils geltenden Fassung") == [("jeweils_geltend", "")]
+    assert kinds("§ 219a in der bis zum 31. Dezember 2007 geltenden Fassung") == [("fassung_bis", "2007-12-31")]
+    assert kinds("§ 6b in der am 6. November 2015 geltenden Fassung") == [("fassung_vom", "2015-11-06")]
+    assert kinds("§ 3 in der ab dem 1. Januar 2024 geltenden Fassung") == [("fassung_ab", "2024-01-01")]
+    assert kinds("am 31.2.2020") == [("date", "")]                           # impossible date: kept, no ISO date
+
+
+def test_version_clause_on_the_citation_edge(lib):
+    """WissFG § 3 Abs. 2 Satz 2 cites "§§ 19 und 20 der Bundeshaushaltsordnung vom 19. August 1969 (BGBl. I S. 1284),
+    die zuletzt durch Artikel 10 des Gesetzes vom 9. Dezember 2010 … geändert worden ist": both edges carry the
+    version clause and the date of the amending act; the span record has it too."""
+    g, stats = citation_graph(lib, [("WissFG", "WISSFG"), ("BHO", "BHO")])
+    src = "WISSFG::§ 3::Abs 2::Satz 2"
+    for par in ("§ 19", "§ 20"):
+        edge = g.edges[src, f"BHO::{par}"]
+        assert (edge["version_clause"], edge["version_date"]) == ("zuletzt_geaendert", "2010-12-09")
+    span = next(s for s in stats.spans if s["node"] == src and "Bundeshaushaltsordnung" in s["text"])
+    assert span["version_clause"] == "zuletzt_geaendert"
+    assert stats.version_clauses["zuletzt_geaendert"] >= 2
+
+
+def test_reference_function_from_the_words_around_a_citation():
+    """functions.reference_function: the verb phrase belongs to its subject ("Für die Anwendung des § 5 gilt Absatz 2
+    entsprechend": only Absatz 2), "ist entsprechend zu ändern" is not an analogous application, a phrase right before
+    the citation wins ("gelten vorbehaltlich des Absatzes 3 entsprechend"), and a full stop in "Abs." does not end
+    the clause."""
+    from gesetz_graph.functions import reference_function as f
+    t = "Für die Anwendung des § 5 gilt Absatz 2 entsprechend."
+    assert (f(t, 22, 25, 31), f(t, 31, 39)) == (None, "entsprechend")
+    assert f("Die nach § 5 erteilte Genehmigung ist entsprechend zu ändern.", 9, 12) is None
+    t = "Die Vorschriften des § 40 gelten vorbehaltlich des Absatzes 3 entsprechend."
+    assert (f(t, 21, 25, 51), f(t, 51, 61)) == ("entsprechend", "vorbehaltlich")
+    assert f("§ 3 gilt für Verfahren nach § 5 Abs. 2 Nr. 1 entsprechend.", 0, 3, 28) == "entsprechend"
+    assert f("Unberührt bleibt § 4.", 17, 20) == "unberuehrt"
+    assert f("entsprechend § 5 ist zu verfahren", 13, 16) is None          # "in accordance with", no function
+
+
+def test_reference_function_on_the_citation_edge(bgb_graph):
+    """BGB: "§ 31a Absatz 1 Satz 3 ist entsprechend anzuwenden" (§ 31b), "§ 208 bleibt unberührt" (§ 207),
+    "abweichend von § 48 Absatz 3" (§ 76) and "nach Maßgabe der §§ 107 bis 113" (§ 106) are on their edges."""
+    g, stats = bgb_graph
+    fn = lambda s, t: g.edges[s, t].get("reference_function")
+    assert fn("BGB::§ 31b::Abs 1::Satz 2", "BGB::§ 31a::Abs 1::Satz 3") == "entsprechend"
+    assert fn("BGB::§ 207::Abs 2::Satz 1", "BGB::§ 208::Abs 1") == "unberuehrt"
+    assert fn("BGB::§ 76::Abs 2::Satz 4", "BGB::§ 48::Abs 3") == "abweichend"
+    assert fn("BGB::§ 106::Abs 1::Satz 1", "BGB::§ 107::Abs 1") == "nach_massgabe"
+    assert stats.reference_functions["entsprechend"] > 100
+
+
+# ----------------------------------------------------------------------------- definitions
+def test_definition_patterns():
+    """definitions.py reads only marked definitions: "Term im Sinne dieses Gesetzes ist", a definition list item
+    ("Term:", „Term“, "Term jedes …"), a § whose title is the term, a short name in brackets; an item starting with
+    an article, a genitive ("Ausfall der Hauptmaschinen") or a list outside a definition context is no definition."""
+    from gesetz_graph.definitions import item_definition, sentence_definitions
+    terms = lambda t, title="", first=False: [(d["term"], d["pattern"], d["scope"])
+                                              for d in sentence_definitions(t, title, first)]
+    assert terms("Nachtzeit im Sinne dieses Gesetzes ist die Zeit von 23 bis 6 Uhr.") == [("Nachtzeit", "im_sinne", "law")]
+    assert terms("Nettogewinn im Sinne dieses Paragraphen ist der positive Saldo.") == [("Nettogewinn", "im_sinne", "section")]
+    assert terms("Als Arbeitsstätte im Sinne dieser Verordnung gilt jeder Ort …") == [("Arbeitsstätte", "im_sinne", "law")]
+    assert terms("Für Verfahren im Sinne dieses Gesetzes gilt § 5.") == []            # a rule, not a definition
+    assert terms("Verbraucher ist jede natürliche Person, die …", "Verbraucher", True) == [("Verbraucher", "titled", "law")]
+    assert terms("Verbraucher ist jede natürliche Person, die …", "Anwendungsbereich", True) == []
+    assert terms("… zuständige Stelle für Elektrizität, Gas und Post (Bundesnetzagentur) entscheidet.") == [
+        ("Bundesnetzagentur", "parenthetical", "law")]
+    assert terms("Die Frist beginnt mit der Zustellung (§ 5).") == []
+    assert terms("Die Legierung besteht aus Kupfer und Nickel (CuNi25) und wiegt 10 Gramm (Gewicht).") == []   # no names
+    intro = "Im Sinne dieser Verordnung ist"
+    item = lambda t, intro=intro, section=False: (lambda d: d and (d["term"], d["pattern"]))(item_definition(t, intro, section))
+    assert item("8. „Energiebedarfsausweis“ ein Energieausweis, der …") == ("Energiebedarfsausweis", "list_quoted")
+    assert item("1. Milch der Kategorie 2: Milch, die …") == ("Milch der Kategorie 2", "list_colon")
+    assert item("3. Schiff jedes seegehende Fahrzeug;", "", True) == ("Schiff", "list_plain")
+    assert item("16. ist Validierung das Erbringen eines Nachweises", "", True) == ("Validierung", "list_plain")
+    assert item("a) Ausfall der Hauptmaschinen;", "", True) is None
+    assert item("3. die zu den Nummern 1 und 2 gehörigen Maßnahmen,", "", True) is None
+    assert item("25. Landwein: Wein mit geschützter Angabe", "Zuständig sind", False) is None   # no definition list
+
+
+def test_definitions_in_the_graph():
+    """BGB §§ 13 and 14 define "Verbraucher" and "Unternehmer" (titled); FZV § 2 Abs. 1 defines "Kraftfahrzeug",
+    "Anhänger", … as list items ("1. Kraftfahrzeug: …"), with the term's offsets in the node's text."""
+    from gesetz_graph.definitions import graph_definitions
+    g, *_ = build("BGB", "BGB")
+    defs = {d["node"]: d for d in graph_definitions(g, [n for n in g.nodes if g.nodes[n].get("code") == "BGB"])}
+    assert (defs["BGB::§ 13::Abs 1::Satz 1"]["term"], defs["BGB::§ 13::Abs 1::Satz 1"]["pattern"]) == ("Verbraucher", "titled")
+    assert defs["BGB::§ 14::Abs 1::Satz 1"]["term"] == "Unternehmer"
+    g, *_ = build("FZV_2023", "FZV2023")
+    defs = graph_definitions(g, [n for n in g.nodes if g.nodes[n].get("code") == "FZV2023"])
+    nr1 = next(d for d in defs if d["node"] == "FZV2023::§ 2::Abs 1::Satz 1::Nr 1")
+    assert (nr1["term"], nr1["pattern"]) == ("Kraftfahrzeug", "list_colon")
+    assert g.nodes[nr1["node"]][nr1["field"]][nr1["start"]:nr1["end"]] == "Kraftfahrzeug"
+
+
+# ----------------------------------------------------------------------------- court decisions
+def test_court_spellings_keep_the_offsets():
+    """decisions.normalise_court_text: Roman Absatz numbers ("§ 434 I 2" -> "§ 434 Abs. 1 Satz 2"), non-breaking
+    spaces and Halbsatz are read in the form the finder knows, and every position maps back into the court's text."""
+    from gesetz_graph.decisions import _orig_span, normalise_court_text
+    text = "Ein Mangel liegt nach § 434 I 2 Nr. 2 BGB vor; § 73 Abs.\xa01 Satz 1 2. Halbsatz AsylG gilt."
+    norm, start, end = normalise_court_text(text)
+    assert "§ 434 Abs. 1 Satz 2 Nr. 2 BGB" in norm and "Abs. 1 Satz 1" in norm and "Halbsatz" not in norm
+    s = norm.index("§ 434")
+    e = norm.index("BGB") + 3
+    assert text[slice(*_orig_span(s, e, start, end))] == "§ 434 I 2 Nr. 2 BGB"
+    assert len(start) == len(end) == len(norm)
+    # the social courts' style without full stops, and "iVm" between two citations
+    assert normalise_court_text("gemäß § 160a Abs 5 iVm § 160 Abs 2 Nr 3 SGG; § 202 S 1 SGG")[0] == \
+        "gemäß § 160a Abs.5 und § 160 Abs.2 Nr.3 SGG; § 202 Satz 1 SGG"
+
+
+def test_text_linker_resolves_a_court_citation():
+    """link_text.TextLinker on court sentences, against the snapshot of 1 May 2026:
+    - "§ 62 Abs. 3 Satz 1 Nr. 1 AufenthG" and "§ 823 Abs. 1 BGB" are linked to their nodes;
+    - "§ 62 Abs. 3 Satz 1 Nr. 5 i.V.m. § 2 Abs. 14 Nr. 5 AufenthG" cites the AufenthG before 2019 (Fluchtgefahr is now
+      in § 62 Abs. 3a/3b; § 62 Abs. 3 Satz 1 has Nr. 1-3 only): it is not linked (`sub_reference_not_found`) rather
+      than linked to some other node - the version problem the court layer flags with dates;
+    - a § without a law ("nach § 5") is `no_law_named`."""
+    from gesetz_graph.build_graph import find_code, load_law_list
+    from gesetz_graph.link_text import TextLinker
+    records = load_law_list()
+    linker = TextLinker([find_code(records, "AufenthG"), find_code(records, "BGB")])
+    gid = find_code(records, "AufenthG")["graph_id"]
+    refs = lambda text: [r for sp in linker.link(text) for r in sp["refs"]]
+    assert [r.get("target") for r in refs("Sicherungshaft nach § 62 Abs. 3 Satz 1 Nr. 1 AufenthG")] == [
+        f"{gid}::§ 62::Abs 3::Satz 1::Nr 1"]
+    assert [r.get("target") for r in refs("ein Anspruch aus § 823 Abs. 1 BGB")] == ["BGB::§ 823::Abs 1"]
+    old = refs("Fluchtgefahr gemäß § 62 Abs. 3 Satz 1 Nr. 5 i.V.m. § 2 Abs. 14 Nr. 5 AufenthG")
+    assert [r["outcome"] for r in old] == ["sub_reference_not_found", "sub_reference_not_found"]
+    assert [r["outcome"] for r in refs("auch nicht nach § 5.")] == ["no_law_named"]
+
+
+# ----------------------------------------------------------------------------- snapshots (P4)
+def _tiny_graph(law_url: str, paragraphs: dict[str, str]):
+    """A one-law graph: Root -> Code -> one Paragraf per key with one Absatz holding the text."""
+    g = nx.DiGraph()
+    g.add_node("Root", type="Root")
+    g.add_node("L", type="Code", code="L", jurabk="L", url=law_url)
+    g.add_edge("Root", "L", relation="contains")
+    for label, text in paragraphs.items():
+        p, a = f"L::{label}", f"L::{label}::Abs 1"
+        g.add_node(p, type="Paragraf", code="L", label=label)
+        g.add_node(a, type="Absatz", code="L", number="1", text=text)
+        g.add_edge("L", p, relation="contains")
+        g.add_edge(p, a, relation="contains")
+    return g
+
+
+def test_changes_between_two_snapshots():
+    """changes.units + the status rules: the same text is `unchanged`, a new wording `changed` (with the share of words
+    kept), a § only in one snapshot `added`/`removed`, and the exact same text under a new number `moved`. Laws are
+    aligned by their BJNR number, not by their abbreviation."""
+    from gesetz_graph.changes import law_keys, similarity, units
+    url = "https://www.gesetze-im-internet.de/l/BJNR012345678.html"
+    old = _tiny_graph(url, {"§ 1": "(1) Gilt für alle.", "§ 2": "(1) Alte Fassung des Satzes.", "§ 3": "(1) Bleibt gleich hier.",
+                            "§ 5": "(1) Wird verschoben."})
+    new = _tiny_graph(url, {"§ 1": "(1) Gilt für alle.", "§ 2": "(1) Neue Fassung des Satzes.", "§ 4": "(1) Ganz neu.",
+                            "§ 6": "(1) Wird verschoben."})
+    assert set(law_keys(old).values()) == {"BJNR012345678"}
+    u_old, u_new = units(old), units(new)
+    key = lambda label: ("BJNR012345678", label)
+    assert u_old[key("§ 1")]["text"] == u_new[key("§ 1")]["text"]                         # unchanged (via its Absatz)
+    assert u_old[key("§ 2")]["text"] != u_new[key("§ 2")]["text"]                         # changed
+    assert similarity(u_old[key("§ 2")]["text"], u_new[key("§ 2")]["text"]) == 0.8        # 4 of 5 words kept
+    assert key("§ 3") in u_old and key("§ 3") not in u_new and key("§ 4") in u_new        # removed / added
+    assert u_old[key("§ 5")]["text"] == u_new[key("§ 6")]["text"]                         # moved: § 5 -> § 6
+
+
+def test_standalone_converter_writes_one_corpus():
+    """gii_to_records.standalone (the QuantLaw snapshots): two official XML files and a table of contents give a corpus
+    of two records, each with its abrufdatum; a file whose law is not in the table of contents is skipped."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "preprocess"))
+    import shutil
+    import tempfile
+    from gii_to_records import standalone
+    xml = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "gii_xml"
+    if not (xml / "STVO2013.xml").exists() or not (xml / "KAEAANO.xml").exists():
+        pytest.skip("official XML not downloaded (eval/fetch_gii.py)")
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        for slug, name in (("stvo_2013", "STVO2013.xml"), ("kaeaano", "KAEAANO.xml"), ("unlisted", "STVO2013.xml")):
+            (tmp / "items" / slug).mkdir(parents=True)
+            shutil.copyfile(xml / name, tmp / "items" / slug / name)
+        toc = tmp / "toc.xml"
+        toc.write_text("<items>" + "".join(f"<item><link>http://www.gesetze-im-internet.de/{s}/xml.zip</link></item>"
+                                           for s in ("stvo_2013", "kaeaano")) + "</items>", encoding="utf-8")
+        standalone(tmp / "items", toc, tmp / "corpus.jsonl", "01.05.2026")
+        recs = [json.loads(line) for line in (tmp / "corpus.jsonl").open(encoding="utf-8")]
+    assert sorted(r["jurabk"] for r in recs) == ["KAEAAnO", "StVO 2013"]
+    assert all(r["metadaten"]["abrufdatum"] == "01.05.2026" for r in recs)
+
+
+def test_amendment_events_attribute_the_new_act():
+    """amendment_events.law_events on StVO 2013 (QuantLaw history): § 13 changed between the versions of 2019-11-08 and
+    2020-04-29, and the act newly named in that version's notes is Art. 1 V v. 20.4.2020 (the StVO amendment of 2020),
+    the only new act (single_act). A version that differs only in its builddate is not a change."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "preprocess"))
+    from amendment_events import BUILDDATE_RE, law_events
+    repo = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "quantlaw" / "repo"
+    if not (repo / ".git").exists():
+        pytest.skip("QuantLaw archive not cloned (paper-v1-plan.md, P4b)")
+    assert BUILDDATE_RE.sub(b"", b'<norm builddate="20240101" doknr="X">') == \
+        BUILDDATE_RE.sub(b"", b'<norm builddate="20250101" doknr="X">')
+    events, _ = law_events((str(repo), "stvo_2013"))
+    e = next(x for x in events if x["path"] == "§ 13" and x["window_to"] == "2020-04-29")
+    assert (e["change"], e["window_from"], e["act"], e["single_act"]) == (
+        "changed", "2019-11-08", "Art. 1 V v. 20.4.2020 I 814", True)
+    assert all(x["window_from"] is None or x["window_from"] <= x["window_to"] for x in events)
+
+
+# ----------------------------------------------------------------------------- ELI (P2)
+def test_eli_alignment_by_printed_labels():
+    """eli.parse_law + align_law on NeuRIS's LegalDocML.de XML of StVO: § 2 -> art-z2, Abs. 3a -> art-z2_abs-z3a, the
+    first item of the list in Satz 2 -> …_liste-n1_listenelem-n1, and the Buchstabe a of Nr. 2 in Satz 4 (a nested list)
+    -> …_liste-n3_listenelem-n2_liste-n1_listenelem-n1; the sentences are cut at NeuRIS's `satzende` markers."""
+    from gesetz_graph.eli import align_law, parse_law
+    xml = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "neuris" / "probe" / "xml" / "StVO.xml"
+    if not xml.exists():
+        pytest.skip("NeuRIS probe XML not downloaded (paper-v1-plan.md, P0)")
+    g, *_ = build("StVO_2013", "STVO2013")
+    parsed = parse_law(xml.read_bytes())
+    eids, c = align_law(g, "STVO2013", parsed)
+    a = "STVO2013::§ 2::Abs 3a"
+    assert (eids["STVO2013::§ 2"], eids[a]) == ("art-z2", "art-z2_abs-z3a")
+    assert eids[f"{a}::Satz 2::Nr 1"] == "art-z2_abs-z3a_inhalt-n1_liste-n1_listenelem-n1"
+    assert eids[f"{a}::Satz 4::Nr 2::Buchst a"] == "art-z2_abs-z3a_inhalt-n1_liste-n3_listenelem-n2_liste-n1_listenelem-n1"
+    assert c["paragraf"] == c["neuris_articles"] and c["nummer"] + c["buchstabe"] + c["unterbuchstabe"] == c["neuris_items"]
+    p = next(p for p in parsed["§ 2"]["paragraphs"] if p["num"] == "3a")
+    assert p["sentences"][1].startswith("Satz 1 gilt nicht für 1. Nutzfahrzeuge")
 
 
 if __name__ == "__main__":       # `python test_kg.py` runs the tests with pytest

@@ -30,19 +30,31 @@ Main entry point: `add_code(graph, record, graph_id, segmenter)`. Call order, fr
         ├ add_saetze    text -> Sätze (legal_text_segmenter.py, or explicit Satz numbers "1 Ist … 2 Die …")
         └ add_list      one list -> Nummern (or Buchstaben for a lettered list) under the Satz it belongs to
           └ _add_buchstaben, _add_unterbuchstaben
+
+Dates (dates.py): the Code node carries the law's dates (signing, promulgation, status notes, last amendment, new
+promulgation, text valid from, fetch date) and its footnotes; a Paragraf, Einheit or Anlage carries the footnotes of
+its section (`fussnoten`, one per line), when it has any.
 """
 from __future__ import annotations
 
+import ast
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 
 import networkx as nx
 
+from .dates import footnotes, law_dates
+
 # ----------------------------------------------------------------------------- schema
 # Node types (German schema: Root · Code · Titel · Paragraf · Absatz · Satz · Nummer · Buchstabe · Unterbuchstabe)
 ROOT, CODE, TITEL, PARAGRAF = "Root", "Code", "Titel", "Paragraf"
 ABSATZ, SATZ, NUMMER, BUCHSTABE, UNTERBUCHSTABE = "Absatz", "Satz", "Nummer", "Buchstabe", "Unterbuchstabe"
+# Two more units at the level of a Paragraf (added 2026-11):
+# - Anlage: an annex of a law ("Anlage 2", "Anhang I", "Muster 3"), one node with its whole text (often a table);
+# - Einheit: a unit of a document that has no § or Art. at all ("I.", "II.", "1.", or untitled text), e.g. the
+#   announcements (Bekanntmachungen) and orders (Anordnungen). It has Absätze, Sätze, … like a Paragraf.
+ANLAGE, EINHEIT = "Anlage", "Einheit"
 ROOT_ID = "Root"
 
 # Edge relations: the hierarchy is a tree of `contains` edges; citations are `cites` edges (citations.py).
@@ -75,6 +87,53 @@ def unit_label(paragraf: str) -> str | None:
     return f"{prefix} {m.group(2).replace(' ', '')}"
 
 
+ANNEX_LABEL_RE = re.compile(r"^\s*(Anlagen?|Anhang|Muster)\b")
+FORMULA_RE = re.compile(r"^\s*(Eingangsformel|Schlu(ss|ß)formel|Inhaltsübersicht|Inhaltsverzeichnis|Präambel)\b")
+ZU_RE = re.compile(r"\(\s*(zu[mr]?\s+[^)]*)\)")                    # "(zu § 41 Absatz 1)" -> "zu § 41 Absatz 1"
+UNTITLED = {"", "(XXXX)", "XXXX"}
+
+
+def annex_label(paragraf: str) -> str | None:
+    """'Anlage 2' -> 'Anlage 2', 'Anhang 1 (zu Nummer 1)' -> 'Anhang 1', 'Anlage I Kap II A II' stays; None if the
+    section is not an annex."""
+    if not ANNEX_LABEL_RE.match(paragraf or ""):
+        return None
+    return " ".join(ZU_RE.sub("", paragraf).split())
+
+
+def einheit_label(paragraf: str, untitled_count: int) -> str:
+    """The ID part of a generic unit: 'I.' -> 'I', '7a.' -> '7a', 'Regel 1' stays, untitled -> '(1)', '(2)', …"""
+    label = " ".join((paragraf or "").split())
+    if label in UNTITLED:
+        return f"({untitled_count})"
+    return label.rstrip(".") or f"({untitled_count})"
+
+
+def content_list(section: dict) -> list:
+    """The `content` of a section as a list (the corpus stores some annexes' content as a string of a list)."""
+    content = section.get("content") or []
+    if isinstance(content, str):
+        try:
+            content = ast.literal_eval(content)
+        except (ValueError, SyntaxError):
+            content = [{"absatz": content}]
+    return content if isinstance(content, list) else []
+
+
+def content_text(content: list) -> str:
+    """All text of a content list, in reading order: each block's lead text, its items with everything below them,
+    and the texts after its lists."""
+    parts = []
+    for block in content:
+        if not isinstance(block, dict):
+            continue
+        parts.append(block.get("absatz") or "")
+        parts += [_item_text(it) for it in block.get("nummer") or []]
+        parts += [_item_text(it) for it in block.get("buchstaben") or []]
+        parts += [e.get("text") or "" for e in block.get("listenende") or []]
+    return " ".join(" ".join(p.split()) for p in parts if p and p.strip())
+
+
 def absatz_key(text: str) -> str:
     """Key used to find an Absatz node again from its corpus text (citations.py uses it)."""
     return " ".join((text or "").split())[:120]
@@ -92,8 +151,11 @@ REPAIRS = {
     "absatz_in_closing_text": "An Absatz the corpus stores as a closing text (listenende, level 'absatz') of the "
                               "Absatz before it, e.g. \"(2a) …\" after the list of SGB 5 § 342 Abs. 2; built as its "
                               "own Absatz, with the list that follows it.",
-    "skipped_non_unit_section": "Section that is not a § or Art. (Eingangsformel, Anlage, Schlussformel, untitled "
-                                "text); not part of the schema.",
+    "skipped_non_unit_section": "Section that is not a § or Art., an annex or (in a document without § / Art.) a "
+                                "generic unit: Eingangsformel, Schlussformel, Inhaltsübersicht, a repealed range "
+                                "\"(XXXX) §§ 5 und 6\", or untitled text in a law that has §§; not part of the schema.",
+    "annex_text_from_xml": "An annex whose corpus text is only its source (\"(Fundstelle: …)\"), mostly a table the "
+                           "corpus does not reproduce; its text was taken from the official XML (text_source=gii_xml).",
 }
 
 
@@ -418,6 +480,31 @@ def add_absaetze(graph, tally, par: str, content: list, segmenter, code: str, ab
         state = add_block(graph, tally, state, block, segmenter, code)
 
 
+def finish_absaetze(graph: nx.DiGraph, par: str) -> None:
+    """Give every Absatz of a Paragraf the same two text fields as a Satz.
+
+    - `text`: the complete Absatz, list items included ("(2) … Das gilt nicht, 1. wenn … 2. wenn …").
+    - `own_text`: the Absatz without its list items.
+    Both start with the Absatz marker of the corpus ("(2)", "(2) bis (4)"). They are joined from the Absatz's
+    Sätze, so an Absatz spread over several corpus blocks gets all of its text. An Absatz without Sätze keeps its
+    corpus text. (Before 2026-11, `Absatz.text` was the first corpus block only: it left out the list items in
+    about 47,600 Absätze and was empty in 651.)
+    """
+    for a in graph.successors(par):
+        d = graph.nodes[a]
+        if d["type"] != ABSATZ:
+            continue
+        saetze = [graph.nodes[s] for s in graph.successors(a) if graph.nodes[s]["type"] == SATZ]
+        if not saetze:
+            continue
+        m = ABSATZ_RE.match(d.get("text") or "")
+        marker = m.group(0).strip() if m else ""
+        full = " ".join(s["text"] for s in saetze if s.get("text"))
+        own = " ".join(s["own_text"] for s in saetze if s.get("own_text"))
+        d["text"] = f"{marker} {full}".strip()
+        d["own_text"] = f"{marker} {own}".strip()
+
+
 # ----------------------------------------------------------------------------- Code
 def _titel_parent(graph, tally, code_node: str, gliederung: list, code: str) -> str:
     """Create the Titel chain (Buch > Abschnitt > Titel ...) of a section and return its last node."""
@@ -433,42 +520,120 @@ def _titel_parent(graph, tally, code_node: str, gliederung: list, code: str) -> 
     return parent
 
 
-def add_code(graph: nx.DiGraph, record: dict, graph_id: str, segmenter) -> tuple[Tally, dict]:
+REPEALED_TEXT = {"(weggefallen)", "weggefallen", "(aufgehoben)", "aufgehoben"}
+
+
+def section_status(section: dict, content: list) -> dict:
+    """`repealed` and `text_omitted` of one § / Art. section.
+
+    - repealed: no content, or the text is "(weggefallen)", or the title says "(weggefallen)" and the text is
+      at most a dash. Before 2026-11 only an empty content counted, which missed 949 repealed §§.
+    - text_omitted: the text is only dashes ("-", "- - -"). Amending acts print a dash for an article whose
+      changes have been incorporated into other laws; the article is not repealed, its text is just not reproduced.
+    """
+    body = " ".join(" ".join((b.get("absatz") or "").split()) for b in content).strip()
+    has_items = any(b.get("nummer") or b.get("buchstaben") for b in content)
+    titel = (section.get("titel") or "").lower()
+    dashes = bool(body) and body.strip(".-—– ") == "" and not has_items
+    repealed = (not content or (body.lower() in REPEALED_TEXT and not has_items)
+                or ("weggefallen" in titel and len(body) < 6 and not has_items))
+    return {"repealed": repealed, "text_omitted": dashes and not repealed}
+
+
+def has_units(record: dict) -> bool:
+    """Does the law have § or Art. units? If not, its sections become generic units (Einheit)."""
+    return any(unit_label(s.get("paragraf")) for s in record.get("sections") or [])
+
+
+def section_kind(section: dict, units: bool) -> str:
+    """'paragraf', 'anlage', 'einheit' or 'skip' for one section of a law (units: the law has § / Art.)."""
+    paragraf = section.get("paragraf") or ""
+    if unit_label(paragraf):
+        return "paragraf"
+    if annex_label(paragraf):
+        return "anlage"
+    if units or FORMULA_RE.match(paragraf) or paragraf.strip().startswith("(XXXX) "):   # "(XXXX) §§ 1 und 2"
+        return "skip"
+    return "einheit" if content_list(section) else "skip"
+
+
+def add_code(graph: nx.DiGraph, record: dict, graph_id: str, segmenter,
+             annex_texts: dict | None = None, source: str = "bundesrecht") -> tuple[Tally, dict]:
     """Add one law (corpus record) below the Root node.
 
     Returns (tally, absatz_index). `absatz_index` maps (Paragraf ID, absatz_key(corpus text)) to the
     Absatz node, so citations resolved by bundesrecht can be placed on the right node.
+    annex_texts: annex label -> text from the official XML, used for annexes whose corpus text is only
+    "(Fundstelle: …)" (preprocess/annex_texts.py). source: where the record comes from ("bundesrecht" or "gii_xml").
     """
     tally, absatz_index = Tally(), {}
     if ROOT_ID not in graph:
         graph.add_node(ROOT_ID, type=ROOT, label="Bundesrecht statute graph")
     meta = record.get("metadaten") or {}
     graph.add_node(graph_id, type=CODE, code=graph_id, jurabk=record["jurabk"],
+                   amtabk=(meta.get("amtabk") or "").strip(),        # official abbreviation ("BPolG" for BGSG 1994)
+                   kurztitel=" ".join((meta.get("kurztitel") or "").split()),
                    label=" ".join((meta.get("langtitel") or record["jurabk"]).split()),
-                   url=(record.get("quelle") or {}).get("html_url", ""))
+                   url=(record.get("quelle") or {}).get("html_url", ""), source=source,
+                   **law_dates(record))                              # dates.py: signing date, status notes, ...
     graph.add_edge(ROOT_ID, graph_id, relation=CONTAINS)
     tally.created[CODE] += 1
 
+    units, untitled = has_units(record), 0
     for section in record.get("sections") or []:
-        label = unit_label(section.get("paragraf"))
-        if label is None:          # Anlage, Eingangsformel, (XXXX) text ...: not part of the schema
-            tally.note("skipped_non_unit_section", f"{graph_id}: {section.get('paragraf') or '(untitled)'}")
+        kind = section_kind(section, units)
+        paragraf = section.get("paragraf") or ""
+        titel = " ".join((section.get("titel") or "").split())
+        if kind == "skip":         # Eingangsformel, (XXXX) text in a law with §§ …: not part of the schema
+            tally.note("skipped_non_unit_section", f"{graph_id}: {paragraf or '(untitled)'}")
             continue
         parent = _titel_parent(graph, tally, graph_id, section.get("gliederung"), graph_id)
-        content = section.get("content") or []
-        par = _add(graph, tally, parent, node_id(graph_id, label), PARAGRAF, graph_id,
-                   label=label, titel=" ".join((section.get("titel") or "").split()), repealed=not content)
+        if kind == "anlage":
+            _add_anlage(graph, tally, parent, graph_id, section, titel, annex_texts or {})
+            continue
+        content = content_list(section)
+        if kind == "paragraf":
+            label = unit_label(paragraf)
+            par = _add(graph, tally, parent, node_id(graph_id, label), PARAGRAF, graph_id,
+                       label=label, titel=titel, **section_status(section, content), **_footnotes(section))
+        else:                      # a generic unit of a document without § / Art.
+            untitled += " ".join(paragraf.split()) in UNTITLED
+            label = einheit_label(paragraf, untitled)
+            par = _add(graph, tally, parent, node_id(graph_id, f"Einheit {label}"), EINHEIT, graph_id,
+                       label=" ".join(paragraf.split()) or "(ohne Bezeichnung)", titel=titel, **_footnotes(section))
         add_absaetze(graph, tally, par, content, segmenter, graph_id, absatz_index)
+        finish_absaetze(graph, par)
     return tally, absatz_index
 
 
+def _add_anlage(graph, tally, parent: str, code: str, section: dict, titel: str, annex_texts: dict) -> str:
+    """One annex: a node with the annex's whole text. `zu` names the provision it belongs to ("zu § 41 Absatz 1")."""
+    label = annex_label(section.get("paragraf"))
+    zu = ZU_RE.search(f"{section.get('paragraf') or ''} {titel}")
+    text, source = content_text(content_list(section)), "bundesrecht"
+    xml_text = annex_texts.get(label)
+    if xml_text and (not text or (text.startswith("(Fundstelle") and len(xml_text) > len(text) + 20)):
+        text, source = xml_text, "gii_xml"
+        tally.note("annex_text_from_xml", node_id(code, label))
+    return _add(graph, tally, parent, node_id(code, label), ANLAGE, code, label=label, titel=titel,
+                zu=zu.group(1) if zu else "", text=text, text_source=source, **_footnotes(section))
+
+
+def _footnotes(section: dict) -> dict:
+    """{"fussnoten": "…"} for a section with footnotes, else {} (most sections have none)."""
+    notes = footnotes(section)
+    return {"fussnoten": notes} if notes else {}
+
+
 def corpus_counts(record: dict) -> Counter:
-    """Count the corpus items of all §/Art. sections, independently of the builder (for the self-check)."""
+    """Count the corpus items of all §/Art. sections (and generic units), independently of the builder (for the
+    self-check). Annexes are kept as one text each and have no items."""
     c = Counter()
+    units = has_units(record)
     for section in record.get("sections") or []:
-        if unit_label(section.get("paragraf")) is None:
+        if section_kind(section, units) not in ("paragraf", "einheit"):
             continue
-        for block in section.get("content") or []:
+        for block in content_list(section):
             c["block"] += 1
             for nr in block.get("nummer") or []:
                 c["nummer"] += 1

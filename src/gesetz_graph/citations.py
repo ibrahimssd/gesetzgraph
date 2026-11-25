@@ -20,7 +20,15 @@ Example, inside StGB § 5: "… in den Fällen des § 86 Absatz 1, 2 …"
 Citations are never guessed: a reference is linked only if bundesrecht resolves its law and §, and only as deep as
 bundesrecht resolved it. The exception is an Absatz, Satz or lettered Nummer that bundesrecht cannot resolve but the
 graph has (it is built from the same corpus); such edges carry `absatz_from_graph`, `satz_from_graph` or
-`nummer_from_graph`. Everything that is not linked is counted by reason for the report.
+`nummer_from_graph`. bundesrecht does not resolve annexes ("Anlage 2 StVO" gives no result): an annex citation is
+linked when bundesrecht confirms its law and the graph has that annex; such edges carry `anlage_from_graph`.
+Everything that is not linked is counted by reason for the report.
+
+A version clause right after the cited law ("in der Fassung der Bekanntmachung vom …", "die zuletzt durch … geändert
+worden ist", "in der jeweils geltenden Fassung") is kept on the edge as `version_clause` and `version_date`
+(dates.py). It says which version of the cited law the text means; the edge still points to the snapshot's text.
+What a citation does, when the text says so ("§ 5 gilt entsprechend", "im Sinne des § 13", "abweichend von § 3",
+"nach Maßgabe des", "bleibt unberührt", "vorbehaltlich", "unbeschadet"), is kept as `reference_function` (functions.py).
 
 Entry point: add_citation_edges(), called once per code by build_graph.py.
 """
@@ -34,13 +42,15 @@ import networkx as nx
 from bundesrecht import normalise
 
 from .citation_tagger import _CITE_GROUP, _DOPPEL, _DOUBLE_LETTER, _EXTERNAL_CITE_RE, _law_abbr
-from .tree import (ABSATZ, BUCHSTABE, CITES, NUMMER, SATZ, UNTERBUCHSTABE, absatz_key, node_id,
-                   unit_label)
+from .dates import version_clause_after
+from .functions import reference_function
+from .tree import (ABSATZ, ANLAGE, BUCHSTABE, CITES, NUMMER, SATZ, UNTERBUCHSTABE, absatz_key, annex_label,
+                   node_id, unit_label)
 
-TEXT_NODE_TYPES = (SATZ, NUMMER, BUCHSTABE, UNTERBUCHSTABE)        # the nodes whose text is searched
+TEXT_NODE_TYPES = (SATZ, NUMMER, BUCHSTABE, UNTERBUCHSTABE, ANLAGE)   # the nodes whose text is searched
 DEPTHS = ["section", "absatz", "satz", "nummer", "buchstabe", "unterbuchstabe"]   # bundesrecht's resolved_depth
 FROM_GRAPH = {"absatz_from_graph": ABSATZ, "satz_from_graph": SATZ,   # edge flag -> level taken from the graph
-              "nummer_from_graph": NUMMER}
+              "nummer_from_graph": NUMMER, "anlage_from_graph": ANLAGE}
 
 
 # =============================================================================================================
@@ -71,6 +81,25 @@ SUB_ONLY_RE = re.compile(
     r"|(?P<doppel>" + _DOPPEL_LIST + r"))")
 # A bare "Nr. 3" after these words is a number of something else (Anlage, BGBl., EU acts), not a Nummer.
 NOT_A_NUMMER_RE = re.compile(r"(Anlage|Anhang|Anhangs|BGBl\.?|Teil|Abschnitt|Verordnung \(E[GU]\)|Richtlinie|Tabelle)\s*\S*\s*$")
+
+# Annex citations: "Anlage 2", "Anlagen 1 und 2", "Anhang I", "Anlage 1 zu § 7 ARegV", "Anlage zu § 1 Absatz 1",
+# "Anhang 1 der Bioabfallverordnung", "des Anhangs zu § 3 Abs. 3 UWG". Without a number only with "zu §": a bare
+# "die Anlage" is usually an installation (BImSchG: "genehmigungsbedürftige Anlagen"), not an annex.
+_ANNEX_NUM = r"(?:\d+[a-z]?(?:\.\d+)?|[IVX]+|[A-Z]\d+[a-z]?)\b"
+_ANNEX_ZU = (r"\s+zu[mr]?\s+(?:§|Art\.|Artikel)\s*\d+[a-z]?(?:\s+(?:Absatz|Abs\.)\s*\d+[a-z]?)?"
+             r"(?:\s+Satz\s*\d+)?(?:\s+(?:Nummer|Nr\.)\s*\d+[a-z]?)?")
+ANNEX_CITE_RE = re.compile(
+    r"\b(?P<word>Anlagen?|Anhangs?|Anhänge)"
+    r"(?:\s+(?P<nums>" + _ANNEX_NUM + r"(?:\s*(?:,|und|oder|bis)\s*" + _ANNEX_NUM + r")*)(?P<zu1>" + _ANNEX_ZU + r")?"
+    r"|(?P<zu2>" + _ANNEX_ZU + r"))"
+    r"(?:\s+(?P<abbr>[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]*[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]*(?:\s\d{4})?)\b)?")
+ANNEX_NUM_RE = re.compile(_ANNEX_NUM)
+# An annex of an act that is not a federal law ("Anhang II der Richtlinie 2008/98/EG", "Anlage 1 des Übereinkommens").
+OTHER_ACT_AFTER_RE = re.compile(r"\s+(?:der|des|dem|zur|zum)\s+(?:(?:Delegierten|Durchführungs)?(?:[Vv]erordnung|"
+                                r"Richtlinie|Beschlusses|Beschluss|Entscheidung|Empfehlung|Übereinkommens?|Abkommens?|"
+                                r"Vertrag(?:es|s)?|Protokolls?|Satzung|Konvention)\b|[A-Za-zäöü-]*(?:EU|EG|EWG)\b|"
+                                r"[a-zäöü-]*\s*\((?:EU|EG|EWG|Euratom)\))")
+ANNEX_MARK = "\x1fANNEX"                   # an annex citation in find_citations' result: mark, label, law, "zu …"
 
 # Words after a § group that name a law: "§ 36 Absatz 4 der Straßenverkehrs-Zulassungs-Ordnung".
 LAW_AFTER_RE = re.compile(r"\s+(?:des|der|dem|im|in der|in dem)\s+((?:[A-ZÄÖÜ][\w-]*\s?){1,4})")
@@ -108,9 +137,15 @@ def find_citations(text: str, own_law: str, own_par: str, own_abs: str | None, a
     def take(m: re.Match, produced: list[str | None]) -> None:
         found.extend(produced)
         if spans is not None:
-            spans.append((m.start(), m.end(), m.group(0), [_bundesrecht_form(f) if f else f for f in produced]))
+            spans.append((m.start(), m.end(), m.group(0), [_form(f) for f in produced]))
+
+    for m in ANNEX_CITE_RE.finditer(text):                               # 0. Anlage / Anhang …
+        taken.append(m.span())
+        take(m, annex_citations(m, text, own_law, names))
 
     for m in _EXTERNAL_CITE_RE.finditer(text):                           # 1. § … <law>
+        if _overlaps(m.span(), taken):                   # inside an annex citation ("Anlage 1 zu § 7 ARegV")
+            continue
         law = _law_abbr(m) or (_lookup_name(m.group("foreign"), names) if m.group("foreign") else None)
         taken.append(m.span())
         take(m, with_law(m.group("group"), law) if law else [None])
@@ -133,6 +168,8 @@ def find_citations(text: str, own_law: str, own_par: str, own_abs: str | None, a
                 take(m, with_law(m.group(0), own_law))
 
     for m in SUB_ONLY_RE.finditer(text):                                 # 5. no § in front
+        if own_par is None:                              # a text outside a § (annex, generic unit): no own §
+            break
         if _overlaps(m.span(), taken) or NOT_A_NUMMER_RE.search(text[max(0, m.start() - 40):m.start()]):
             continue
         taken.append(m.span())
@@ -147,7 +184,30 @@ def find_citations(text: str, own_law: str, own_par: str, own_abs: str | None, a
         ref = _repeat_doppel_word(f"{prefix} {m.group(0)}")
         take(m, [f"{part} {own_law}" for part in split_repeated_levels(ref)])
 
-    return [_bundesrecht_form(f) if f else f for f in found]
+    return [_form(f) for f in found]
+
+
+def _form(ref: str | None) -> str | None:
+    return _bundesrecht_form(ref) if ref and not ref.startswith(ANNEX_MARK) else ref
+
+
+def annex_citations(m: re.Match, text: str, own_law: str, names: dict[str, str]) -> list[str | None]:
+    """The annex citations of one ANNEX_CITE_RE match, as ANNEX_MARK strings (None: a law is named but unknown).
+
+    The law: an abbreviation right after the citation ("Anlage 2 StVO"), else a law written out after it ("Anhang 1
+    der Bioabfallverordnung"), else the text's own law. "Anlage 1 zu § 7 ARegV" cites the annex, not § 7."""
+    word = "Anhang" if m.group("word").startswith("Anh") else "Anlage"
+    zu = " ".join((m.group("zu1") or m.group("zu2") or "").split())
+    law = m.group("abbr")
+    if not law and OTHER_ACT_AFTER_RE.match(text, m.end()):
+        return [None]
+    if not law:
+        named, law = law_after(text, m.end(), names)
+        if named and not law:
+            return [None]
+        law = law or own_law
+    nums = ANNEX_NUM_RE.findall(m.group("nums") or "") or [""]
+    return [ANNEX_MARK + "\x1f".join(("", f"{word} {n}".strip(), law, zu)) for n in nums]
 
 
 def law_after(text: str, end: int, names: dict[str, str]) -> tuple[bool, str | None]:
@@ -500,16 +560,52 @@ def add_citation_edges(graph: nx.DiGraph, lib, code_id: str, jurabk: str, graph_
         par, own_abs = _paragraf_and_absatz(graph, src)
         spans = []
         find_citations(text, jurabk, par, own_abs, art_law, names, _own_buchstabe(src, own_abs), spans)
+        starts = sorted(s[0] for s in spans)
         for start, end, matched, raws in spans:
             outcomes = []                                    # what became of each reference of this match
             for raw in raws:
                 stats.found += 1
+                if raw and raw.startswith(ANNEX_MARK):
+                    stats.references += 1
+                    _link_annex(graph, lib, stats, src, text, raw, code_id, jurabk, graph_ids, outcomes)
+                    continue
                 lettered = lettered_nummern(raw) if raw else set()   # "Nr. 2a", before normalise() makes it "Nr. 2 Buchst. a"
                 for canonical in _canonical_references(raw, stats, src, text, outcomes):
                     stats.references += 1
                     _link_reference(graph, lib, stats, src, text, canonical, lettered, code_id, graph_ids,
                                     absatz_index, outcomes)
-            stats.spans.append(_span_record(node, src, start, end, matched, outcomes))
+            record = _span_record(node, src, start, end, matched, outcomes)
+            clause = version_clause_after(text, end)
+            if clause:
+                _add_version_clause(graph, src, outcomes, record, clause, stats)
+            function = reference_function(text, start, end, next((x for x in starts if x >= end), None))
+            if function:
+                _add_reference_function(graph, src, outcomes, record, function, stats)
+            stats.spans.append(record)
+
+
+def _add_reference_function(graph: nx.DiGraph, src: str, outcomes: list, record: dict, function: str,
+                            stats: CitationStats) -> None:
+    """What the citation does, read from the words around it ("gilt entsprechend", "im Sinne des", "abweichend von";
+    functions.py), goes on the edges this citation created and on its span record."""
+    record["reference_function"] = function
+    for o in outcomes:
+        if o.get("outcome") == "linked":
+            graph.edges[src, o["target"]]["reference_function"] = function
+            stats.reference_functions[function] += 1
+
+
+def _add_version_clause(graph: nx.DiGraph, src: str, outcomes: list, record: dict, clause: tuple[str, str],
+                        stats: CitationStats) -> None:
+    """A version clause right after the cited law ("in der Fassung … vom …", "die zuletzt durch … geändert worden
+    ist", "in der jeweils geltenden Fassung"; dates.version_clause_after) goes on the edges this citation created and
+    on its span record. Edges created by an earlier citation of the same target keep what they have."""
+    kind, day = clause
+    record["version_clause"], record["version_date"] = kind, day
+    for o in outcomes:
+        if o.get("outcome") == "linked":
+            graph.edges[src, o["target"]].update(version_clause=kind, version_date=day)
+            stats.version_clauses[kind] += 1
 
 
 def _canonical_references(raw: str | None, stats: CitationStats, src: str, text: str,
@@ -567,11 +663,52 @@ def _link_reference(graph: nx.DiGraph, lib, stats: CitationStats, src: str, text
         stats.count_link(code_id, graph.nodes[target]["type"], cross, reason, note, src, target, canonical)
 
 
-def _paragraf_and_absatz(graph: nx.DiGraph, nid: str) -> tuple[str, str | None]:
+def _link_annex(graph: nx.DiGraph, lib, stats: CitationStats, src: str, text: str, raw: str, code_id: str,
+                jurabk: str, graph_ids: dict, outcomes: list) -> None:
+    """An annex citation (ANNEX_MARK string): bundesrecht confirms the law, the graph must have the annex."""
+    _, label, law, zu = raw.split("\x1f")[1:]
+    ref = " ".join(p for p in (label, zu, law) if p)
+    if law == jurabk:
+        gid = code_id
+    else:
+        law_data = lib.get_law(law)
+        if law_data is None:
+            stats.skip("not_found_by_bundesrecht", src, text, ref)
+            outcomes.append({"ref": ref, "outcome": "not_found_by_bundesrecht"})
+            return
+        gid = graph_ids.get(law_data.jurabk)
+        if gid is None:
+            stats.laws_not_in_graph[law_data.jurabk] += 1
+            stats.skip("law_not_in_graph", src, text, ref)
+            outcomes.append({"ref": ref, "outcome": "law_not_in_graph"})
+            return
+    target = node_id(gid, label) if label else None
+    if label == "Anlage" or not label:              # "Anlage zu § 1": the law's only annex
+        annexes = [n for n in graph.successors(gid) if graph.nodes[n]["type"] == ANLAGE] if gid in graph else []
+        target = annexes[0] if len(annexes) == 1 else node_id(gid, "Anlage")
+    if target not in graph:
+        stats.skip("anlage_not_in_graph", src, text, ref)
+        outcomes.append({"ref": ref, "outcome": "anlage_not_in_graph"})
+        return
+    linked = {"ref": ref, "target": target, "note": "", "from_graph": "anlage_from_graph"}
+    if target == src or graph.has_edge(src, target):
+        outcomes.append({**linked, "outcome": "self" if target == src else "already_linked"})
+        return
+    outcomes.append({**linked, "outcome": "linked"})
+    cross = graph.nodes[target]["code"] != code_id
+    graph.add_edge(src, target, relation=CITES, target_level=ANLAGE, cross_code=cross, ref=ref, bundesrecht_note="",
+                   **{flag: flag == "anlage_from_graph" for flag in FROM_GRAPH})
+    stats.count_link(code_id, ANLAGE, cross, "anlage_from_graph", "", src, target, ref)
+
+
+def _paragraf_and_absatz(graph: nx.DiGraph, nid: str) -> tuple[str | None, str | None]:
     """Paragraf label and Absatz number of a text node, read from its ID ("BGB::§ 433::Abs 1::Satz 2" -> "§ 433",
-    "1"). The Absatz number is None if the Paragraf has no "(n)" (such an Absatz is not cited by number)."""
+    "1"). The Absatz number is None if the Paragraf has no "(n)" (such an Absatz is not cited by number).
+    Both are None for a text outside a § (an annex, a generic unit): it has no own § to cite "Absatz 2" in."""
     parts = nid.split("::")
     par = parts[1]
+    if not unit_label(par):
+        return None, None
     abs_part = next((p for p in parts[2:] if p.startswith("Abs ")), None)
     abs_node = node_id(*parts[:parts.index(abs_part) + 1]) if abs_part else None
     numbered = abs_node is not None and graph.nodes[abs_node].get("numbered")
@@ -623,6 +760,8 @@ NOT_LINKED_REASONS = {
                              "list, so the citation is not attributed to any law.",
     "paragraf_not_in_graph": "bundesrecht resolved the §, but the graph has no node for it (layout difference).",
     "parse_error": "bundesrecht raised an error on this string; it is skipped.",
+    "anlage_not_in_graph": "An annex citation (\"Anlage 2\", \"Anhang I\") whose law is known, but the graph has no "
+                           "such annex of that law (often an annex of an EU act named earlier in the sentence).",
     "dotted_paragraf": "The § is numbered with a dot (\"§ 20.29\" in BinSchStrO 2012 and similar laws). bundesrecht "
                        "reads such numbers only up to the dot (\"§§ 1.10, 1.11\" -> \"§ 1\"), so the reference is "
                        "skipped instead of linked to the wrong §.",
@@ -648,6 +787,8 @@ class CitationStats:
     from_graph: Counter = field(default_factory=Counter)       # Absatz/Satz/Nummer -> links taking it from the graph
     from_graph_examples: dict = field(default_factory=lambda: defaultdict(list))
     spans: list = field(default_factory=list)                  # every citation found, with outcomes (explorer)
+    version_clauses: Counter = field(default_factory=Counter)  # edges with a version clause, by kind (dates.py)
+    reference_functions: Counter = field(default_factory=Counter)   # edges with a function, by kind (functions.py)
 
     def skip(self, reason: str, src: str, text: str, ref: str, note: str = "") -> None:
         """Count a citation that was not linked and keep a few examples (source node, text, reference)."""

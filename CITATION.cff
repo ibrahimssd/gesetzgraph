@@ -1,13 +1,20 @@
 cff-version: 1.2.0
 message: "If you use this software or the GesetzGraph data, please cite it as below."
-title: "GesetzGraph: a provision-level knowledge graph of German federal law"
+title: "GesetzGraph: A Sentence-Level Citation Graph of German Federal Law"
 type: software
 authors:
   - family-names: Siddig
     given-names: Ibrahim
+    affiliation: "AImotion Bavaria, Technische Hochschule Ingolstadt"
+  - family-names: Tugeev
+    given-names: Sviatoslav
+    affiliation: "AImotion Bavaria, Technische Hochschule Ingolstadt"
+  - family-names: Georges
+    given-names: Munir
+    affiliation: "AImotion Bavaria, Technische Hochschule Ingolstadt"
 license: Apache-2.0
-version: 0.1.0
-date-released: 2026-11-18
+version: 1.0.0
+date-released: 2026-11-18   # TODO set on the day of the v1.0.0 release
 keywords:
   - German law
   - knowledge graph

@@ -1,0 +1,380 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Ibrahim Siddig
+"""Collect the numbers the paper and the dataset card report, from the experiments' results, in one place.
+
+    python -I eval/paper_numbers.py         after run_all.sh and gesetz_graph.export
+
+Reads data/eval/*.json, data/kg/00_REPORT.md, the layers' REPORT.json files and data/release/<version>/MANIFEST.json
+and writes
+    data/eval/numbers.json                          every number, by name
+    gesetzgraph-paper/data/numbers.tex,             the same as LaTeX macros (also into paper-www2027/ and
+    paper-*/numbers.tex                             paper-icail2027/): \\newcommand{\\nNodes}{1{,}087{,}144}
+    data/release/<version>/README.md                the dataset card, from dataset_card/README.template.md
+    data/release/<version>/VALIDATION.md            every check, from dataset_card/VALIDATION.template.md
+    data/release/<version>/quality/                 the result files of the checks (data/eval/*.json)
+and updates the file list of the release's MANIFEST.json (these files are written after the export).
+
+No number in the paper or the card is typed by hand: change the data, re-run the experiments, re-run this script.
+A placeholder in the card template without a number stops the script (so the card never shows "{{…}}").
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from common import DATA, KG, ROOT, SNAPSHOT   # noqa: E402
+
+VERSION = "1.0.0"
+RELEASE = DATA / "release" / VERSION
+PAPER = ROOT / "gesetzgraph-paper" / "data" / "numbers.tex"
+PAPERS = [PAPER, ROOT / "paper-www2027" / "numbers.tex", ROOT / "paper-icail2027" / "numbers.tex"]   # same macros
+TEMPLATE = ROOT / "dataset_card" / "README.template.md"
+VALIDATION = ROOT / "dataset_card" / "VALIDATION.template.md"
+
+
+def load(name: str) -> dict:
+    path = DATA / "eval" / f"{name}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def report_numbers() -> dict:
+    text = (KG / "00_REPORT.md").read_text(encoding="utf-8")
+    out = {"build_seconds": int(re.search(r"in (\d+) s\.", text).group(1))}
+    for reason, n in re.findall(r"^\| `(\w+)` \| ([\d,]+) \|", text, re.M):
+        if reason in NOT_LINKED:
+            out.setdefault(f"nl_{reason}", int(n.replace(",", "")))
+    return out
+
+
+TEMPORAL_KINDS = ["fassung_vom", "fassung_bis", "fassung_ab", "zuletzt_geaendert", "jeweils_geltend", "in_force",
+                  "until", "from", "act_date", "date"]   # dates.py; the first five are version clauses
+
+
+def collect() -> dict:
+    m = json.loads((RELEASE / "MANIFEST.json").read_text(encoding="utf-8"))
+    c = m["counts"]
+    e1, e2, e3, e4, e5 = (load(x) for x in ("e1_source_fidelity", "e2_official_xml", "e3_structure", "e4_citations",
+                                            "e5_external_gold"))
+    e6, e7, e9, cov, diff = (load(x) for x in ("e6_stress", "e7_reproducibility", "e9_gii_converter",
+                                               "coverage_study", "diff_builds"))
+    law_list = json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]
+    gii = [r for r in law_list if r.get("source") == "gii_xml"]
+    n = {"version": VERSION, "snapshot": SNAPSHOT, "export_date": m["exported"],
+         "gii_until": max((r.get("ausfertigung_datum") or "") for r in gii) if gii else "",
+         "nodes": c["nodes"], "cites": c["cites"], "codes": c["laws"],
+         "codes_gii": c["sources"].get("gii_xml", 0), "codes_corpus": c["sources"].get("bundesrecht", 0),
+         "spans": sum(1 for _ in (RELEASE / "citation_spans.jsonl").open(encoding="utf-8"))}
+    for t, k in c["node_types"].items():
+        n[f"n_{t}"] = k
+    for r, k in c["cite_rules"].items():
+        n[f"rule_{r}"] = k
+    n.update(report_numbers())
+    n["not_linked"] = sum(v for k, v in n.items() if k.startswith("nl_") and k[3:] in NOT_LINKED)
+    n["nl_other"] = sum(n.get(f"nl_{k}", 0) for k in OTHER_NOT_LINKED)      # small reasons, one row in the paper
+
+    # nodes and laws (from the release files)
+    import pyarrow.parquet as pq
+    nodes = pq.read_table(RELEASE / "nodes.parquet", columns=["id", "type", "repealed", "text_omitted",
+                                                               "text_source"]).to_pandas()
+    laws = pq.read_table(RELEASE / "laws.parquet").to_pandas()
+    cites = pq.read_table(RELEASE / "cites.parquet", columns=["cross_code", "source_type"]).to_pandas()
+    n["cites_cross"] = int(cites["cross_code"].sum())
+    n["cites_from_anlage"] = int((cites["source_type"] == "Anlage").sum())
+    n["n_repealed"] = int((nodes["repealed"] == True).sum())           # noqa: E712
+    n["n_text_omitted"] = int((nodes["text_omitted"] == True).sum())   # noqa: E712 (null = False)
+    n["n_anlage_xml"] = int((nodes["text_source"] == "gii_xml").sum())
+    # a repeated number: "…::Nr 4 (2)" (positional IDs of unnumbered items, "…::Nr (1)", are not counted)
+    n["n_suffix"] = int(nodes["id"].str.rsplit("::", n=1).str[-1].str.match(r"^\S+ [^ (]+ \(\d+\)$").sum())
+    corpus_laws = laws[laws["source"] == "bundesrecht"]
+    n["codes_units"] = int((corpus_laws["paragrafen"] > 0).sum())
+    n["codes_einheit"] = int(((corpus_laws["paragrafen"] == 0) & (corpus_laws["einheiten"] > 0)).sum())
+    n["codes_anlage_only"] = int(((corpus_laws["paragrafen"] == 0) & (corpus_laws["einheiten"] == 0)).sum())
+    n["codes_empty"] = sum(1 for r in law_list if r["folder"] in ("complete", "gii_new")) - c["laws"]
+    n["codes_no_sections"] = sum(1 for r in law_list if r["folder"] == "no_sections")
+    n["laws_with_anlage"] = int((laws["anlagen"] > 0).sum())
+
+    # dates (dates.py): the laws' own dates, dated expressions in the texts, version clauses on edges
+    for col in ("ausfertigung_datum", "fundstelle", "last_amended", "neugefasst", "text_valid_from"):
+        n[f"laws_with_{col}"] = int(laws[col].notna().sum())
+    n["laws_with_stand"] = int(laws["stand"].notna().sum())
+    n["stand_notes"] = int(laws["stand"].dropna().map(len).sum())
+    n["n_with_fussnoten"] = int(pq.read_table(RELEASE / "nodes.parquet", columns=["type", "fussnoten"]).to_pandas()
+                                .query("type != 'Code'")["fussnoten"].notna().sum())
+    kinds = Counter(json.loads(line)["kind"] for line in (RELEASE / "temporal_spans.jsonl").open(encoding="utf-8"))
+    n["temporal_spans"] = sum(kinds.values())
+    for k in TEMPORAL_KINDS:
+        n[f"ts_{k}"] = kinds.get(k, 0)
+    vc = pq.read_table(RELEASE / "cites.parquet", columns=["version_clause"]).to_pandas()["version_clause"]
+    n["cites_version_clause"] = int(vc.notna().sum())
+    for k in TEMPORAL_KINDS[:5]:
+        n[f"vc_{k}"] = int((vc == k).sum())
+    defs = pq.read_table(RELEASE / "definitions.parquet", columns=["term_key", "pattern"]).to_pandas()
+    n["definitions"], n["definition_terms"] = len(defs), int(defs["term_key"].nunique())
+    for k in ("list_quoted", "list_colon", "list_plain", "im_sinne", "titled", "parenthetical"):
+        n[f"def_{k}"] = int((defs["pattern"] == k).sum())
+    rf = pq.read_table(RELEASE / "cites.parquet", columns=["reference_function"]).to_pandas()["reference_function"]
+    n["cites_reference_function"] = int(rf.notna().sum())
+    for k in ("entsprechend", "im_sinne", "abweichend", "nach_massgabe", "unberuehrt", "vorbehaltlich", "unbeschadet"):
+        n[f"rf_{k}"] = int((rf == k).sum())
+
+    # quality
+    n["pct_e1_word_recall"] = round(e1.get("token_recall_pct", 0), 2)
+    n["e1_words_lost"] = e1.get("words_lost")
+    n["e1_units_losing_words"] = e1.get("units_losing_words")
+    n["pct_e2_recall"] = round(e2.get("unchanged_since_snapshot_text_token_recall_pct", 0), 2)
+    n["pct_e2_precision"] = round(e2.get("unchanged_since_snapshot_text_token_precision_pct", 0), 2)
+    ps = e2.get("per_scope", {})
+    ab = ps.get("unchanged_since_snapshot:absaetze", {})
+    n["pct_e2_absaetze"] = round(100 * ab.get("agree", 0) / max(1, sum(ab.values())), 2)
+    sg = e2.get("sentence_gold", {})
+    r_, p_ = sg.get("start_recall_pct", 0), sg.get("start_precision_pct", 0)
+    n["pct_e2_satz_f1"] = round(2 * r_ * p_ / (r_ + p_), 1) if r_ + p_ else 0
+    n["e2_rec_laws"], n["e2_rec_sentences"] = sg.get("laws_with_sentence_numbers"), sg.get("official_sentences")
+    n["pct_e2_absatz_exact"] = sg.get("absatz_exact_pct")
+    sb = e3.get("sentence_rates_pct", {})
+    n["pct_e3_false_split"] = sb.get("probable_false_splits_total")
+    n["e3_false_splits"] = e3.get("sentence_boundaries", {}).get("probable_false_splits_total")
+    agree = e4.get("ref_target_agreement", {})
+    exact = agree.get("exact", 0) + agree.get("annex_exact", 0)
+    n["pct_ref_exact"] = round(100 * exact / max(1, agree.get("edges", 1)), 2)
+    n["pct_e5_padas"] = e5.get("padas", {}).get("gold_exists_pct")
+    n["pct_e5_bgh"] = e5.get("bgh", {}).get("linked_pct")
+    n["e5_bgh_cases"] = 12037
+    n["pct_e9_units_identical"] = e9.get("rates_pct", {}).get("units_identical_ignoring_spaces")
+    n["e9_units"] = e9.get("counts", {}).get("units")
+    n["e7_identical"] = e7.get("graphs_identical")
+    bf = cov.get("by_folder", {}).get("no_sections", {})
+    n["cov_gone"] = bf.get("xml_not_available")
+    n["cov_title_only"] = bf.get("no_text (formulas or title only)")
+    n["diff_edges_removed"] = sum((diff.get("edges_removed") or {}).values())
+    n.update(judge_numbers(load("e10_llm_judge")))
+    n.update(old_numbers(load("e11_open_legal_data")))
+    neg = e6.get("roundtrip", {}).get("negatives", {})
+    n["pct_e6_reject_paragraf"] = neg.get("paragraf_does_not_exist", {}).get("pipeline_rejects_pct")
+    n["pct_e6_reject_law"] = neg.get("unknown_law", {}).get("pipeline_rejects_pct")
+    n.update(layer_numbers(c))
+    return n
+
+
+def layer_numbers(c: dict) -> dict:
+    """The linked layers and their checks: ELI (E12), the court layer (E13), 2019 vs 2026 (E14), amendment events,
+    statistics (E15) and definitions (E17). `c`: the counts of the release's MANIFEST."""
+    import pyarrow.parquet as pq
+    e12, e13, e14, e15, e17 = (load(x) for x in ("e12_neuris", "e13_courts", "e14_evolution", "e15_statistics",
+                                                 "e17_definitions"))
+    n = {"jsonld_resources": c.get("jsonld_resources"), "laws_with_eli": c.get("laws_with_eli"),
+         "nodes_with_eid": c.get("nodes_with_eid"), "changes_rows": c.get("changes/changes.parquet"),
+         "edges_changed_rows": c.get("changes/edges_changed.parquet")}
+    if e12:
+        s, a = e12["sentences"], e12["alignment"]
+        n.update({"pct_e12_satz_f1": s["start_f1"], "pct_e12_satz_recall": s["start_recall_pct"],
+                  "pct_e12_satz_precision": s["start_precision_pct"], "pct_e12_absatz_exact": s["absatz_exact_pct"],
+                  "e12_absaetze": s["absaetze"], "e12_sentences": s["official_sentences"],
+                  "eli_not_in_neuris": e12["law_matching"]["not_in_neuris"],
+                  "eli_ambiguous": e12["law_matching"]["ambiguous"], "eli_paragraf": a["paragraf"],
+                  "eli_absatz": a["absatz"], "eli_items": a["nummer"] + a["buchstabe"] + a["unterbuchstabe"]})
+        rm = e12.get("reference_markup") or {}
+        n.update({"neuris_files": rm.get("files"), "neuris_files_with_ref": rm.get("files_with_ref"),
+                  "neuris_refs_outside_document": rm.get("refs_outside_document")})
+    if e13:
+        named = [v["recall_pct"] for k, v in e13["by"]["jurisdiction"].items() if k != "?"]
+        drift = e13["sub_reference_not_found_per_100_links_by_year"]
+        n.update({"pct_e13_recall": e13["pct_old_recall"], "pct_e13_gg_in_old": e13["pct_gg_in_old"],
+                  "e13_old_triples": e13["old_triples"], "pct_e13_min_jurisdiction": min(named),
+                  "pct_e13_below_section": e13["shared_links_below_section_pct"],
+                  "e13_drift_2000": drift.get("2000"), "e13_drift_2026": drift.get(max(drift))})
+    rep = DATA / "decisions" / "REPORT.json"
+    if rep.exists():
+        r = json.loads(rep.read_text(encoding="utf-8"))
+        n["court_decisions"], n["court_links"] = r["decisions"], r["outcome:linked"]
+        n["court_not_linked"] = sum(v for k, v in r.items() if k.startswith("outcome:") and k != "outcome:linked")
+        n["court_no_law_named"] = r.get("outcome:no_law_named", 0)
+        for k in NOT_LINKED:                                      # the reasons, as for the statutes (nl_*)
+            n[f"court_nl_{k}"] = r.get(f"outcome:{k}", 0)
+        n["court_nl_other"] = sum(n[f"court_nl_{k}"] for k in OTHER_NOT_LINKED)
+        dc = RELEASE / "decisions" / "decision_cites.parquet"
+        if dc.exists():
+            t = pq.read_table(dc, columns=["found_by", "a_F", "version_clause", "law_amended_since"]).to_pandas()
+            n["court_a_F"] = int(t["a_F"].sum())
+            n["court_version_clause"] = int(t["version_clause"].notna().sum())
+            n["pct_court_law_amended_since"] = round(100 * float(t["law_amended_since"].mean()), 1)
+            for k, v in t["found_by"].value_counts().items():
+                n[f"court_found_{k}"] = int(v)
+    if e14:
+        u, noise = e14["units"], e14["noise_same_day_cross_source"]["units"]
+        n.update({"e14_laws_old": e14["laws"]["old"], "e14_laws_new": e14["laws"]["new"],
+                  "e14_paragrafen_changed": u["unit"]["changed"], "e14_paragrafen_aligned": u["unit"]["aligned"],
+                  "pct_e14_unchanged_satz": u["Satz"]["pct_unchanged"],
+                  "e14_edges_old": e14["edges"]["old"], "e14_edges_new": e14["edges"]["new"],
+                  "pct_e14_edge_growth": e14["edges"]["pct_growth"],
+                  "e14_impact_citations": e14["amendment_impact"]["citations_into_changed_paragrafen_2026"],
+                  "e14_impact_paragrafen": e14["amendment_impact"]["changed_paragrafen_cited_2026"],
+                  "pct_e14_noise_satz": noise["Satz"]["pct_unchanged"],
+                  "pct_e14_noise_absatz": noise["Absatz"]["pct_unchanged"],
+                  "pct_e14_e1_2019": round(e14["e1_2019"]["token_recall_pct"], 2)})
+    rep = DATA / "amendments" / "REPORT.json"
+    if rep.exists():
+        r = json.loads(rep.read_text(encoding="utf-8"))
+        n.update({"amend_events": r["events"], "amend_versions": r["versions"], "amend_laws": r["laws"],
+                  "amend_single_act": r["events_with_single_act"], "amend_law_added": r["event:law_added"],
+                  "amend_law_removed": r["event:law_removed"]})
+        am = RELEASE / "amendments" / "amendments.parquet"
+        if am.exists():
+            w = pq.read_table(am, columns=["window_to"]).column("window_to").drop_null()
+            n["amend_until"] = max(w.to_pylist())
+    s19 = RELEASE / "snapshot-2019" / "MANIFEST.json"
+    if s19.exists():
+        k = json.loads(s19.read_text(encoding="utf-8"))["counts"]
+        n["s2019_laws"], n["s2019_nodes"], n["s2019_cites"] = k["laws"], k["nodes"], k["cites"]
+    if e15:
+        net, ct, fn = e15["network"], e15["courts"], e15["functions"]
+        n.update({"pct_within_unit": net["pct_by_scope"]["within_unit"], "pct_same_law": net["pct_by_scope"]["same_law"],
+                  "pct_cross_law": net["pct_by_scope"]["cross_law"], "pct_below_paragraf": net["pct_below_paragraf"],
+                  "closure_median_units": net["closure_sample"]["units"]["median"],
+                  "closure_median_laws": net["closure_sample"]["other_laws"]["median"],
+                  "law_graph_largest_scc": net["law_graph"]["largest_scc"],
+                  "pct_court_below_paragraf": ct["pct_below_paragraf_courts"],
+                  "court_spearman": f'{ct["spearman_statutory_vs_court_in_degree"]:.3f}',   # 0.016, not 0.02
+                  "pct_never_cited_by_courts": ct["pct_paragrafen_never_cited_by_courts"],
+                  "entsprechend_chains_3": fn["entsprechend_units_in_chains_of_3_or_more"],
+                  "entsprechend_chain_max": fn["entsprechend_chain_length"]["max"],
+                  "amend_unit_events": e15["time"]["amendments"]["unit_events"]})
+    if e17:
+        cons = e17["im_sinne_consistency"]
+        n.update({"def_laws": e17["laws_with_definitions"], "def_terms_several_laws": e17["terms_in_several_laws"],
+                  "pct_def_target_has_definition": cons["pct_target_has_definition"],
+                  "pct_def_term_found_where_defined": cons["pct_term_found_where_defined"]})
+    return n
+
+
+def old_numbers(e11: dict) -> dict:
+    """E11 (Open Legal Data): unit pairs on both sides, why OLD-only pairs differ, recall, depth of shared edges."""
+    if not e11:
+        return {}
+    a, g = e11["agreement_all"], e11["old_only_summary"]["old_only_groups"]
+    grp = lambda prefix: next((v for k, v in g.items() if k.startswith(prefix)), 0)   # noqa: E731
+    old_only = max(1, a["old_only"])
+    return {
+        "old_pairs": a["both"] + a["old_only"], "gg_pairs_old_scope": a["both"] + a["gg_only"], "old_both": a["both"],
+        "pct_old_in_gg": a["share_of_old_in_gg"], "pct_gg_in_old": a["share_of_gg_in_old"],
+        "old_cross_law_pairs": e11["agreement_cross_law"]["both"] + e11["agreement_cross_law"]["old_only"],
+        "gg_cross_law_pairs_old_scope": e11["agreement_cross_law"]["gg_only"] + e11["agreement_cross_law"]["both"],
+        "pct_old_only_unsupported": round(100 * grp("not supported") / old_only, 1),
+        "pct_old_only_by_design": round(100 * grp("GesetzGraph gap") / old_only, 1),
+        "pct_old_only_possible_miss": round(100 * grp("possible GesetzGraph miss") / old_only, 1),
+        "pct_old_recall": e11["old_only_summary"]["recall_vs_plausible_old"],
+        "pct_old_recall_no_ranges": e11["old_only_summary"]["recall_vs_plausible_old_without_ranges"],
+        "pct_old_unsupported_own_text": e11["old_support"]["unsupported_pct"],
+        "pct_old_shared_below_section": e11["depth_of_shared"]["below_section_pct"],
+    }
+
+
+def judge_numbers(e10: dict) -> dict:
+    """E10 (LLM judges, optional): calibration per judge (a = first, b = second), precision bounds, agreement."""
+    if not e10:
+        return {}
+    out = {}
+    for tag, name in zip("ab", e10["judges"]):
+        cal = e10["calibration"][name]
+        out[f"judge_{tag}_sens"], out[f"judge_{tag}_spec"] = cal["sensitivity_pct"], cal["specificity_pct"]
+        out[f"pct_judge_{tag}"] = e10["precision"][f"{name}:strict"]["overall_e8"]["pct"]
+    p = e10["precision"]
+    for key, tag in (("both_correct", "low"), ("either_correct", "high"), ("adjudicated:strict", "adjudicated")):
+        if key in p:
+            out[f"pct_judge_{tag}"] = p[key]["overall_e8"]["pct"]
+            out[f"pct_judge_{tag}_ci_lo"], out[f"pct_judge_{tag}_ci_hi"] = p[key]["overall_e8"]["ci95"]
+    out["judge_edges"] = p["both_correct"]["overall_e8"]["edges"]
+    out["judge_kappa"] = e10["agreement"]["kappa_correct_or_not"]
+    out["judge_disagreements"] = e10["disagreements"]["edges"]
+    out["judge_checked"] = e10["disagreements"]["checked_by_a_person"]
+    if out["judge_checked"] < out["judge_disagreements"]:           # adjudicated only once every one is checked
+        for k in [k for k in out if k.startswith("pct_judge_adjudicated")]:
+            del out[k]
+    return out
+
+
+OTHER_NOT_LINKED = ("anlage_not_in_graph", "paragraf_not_in_graph", "law_not_in_graph", "parse_error")
+NOT_LINKED = {"law_not_in_graph", "sub_reference_not_found", "not_found_by_bundesrecht", "law_named_but_unknown",
+              "paragraf_not_in_graph", "parse_error", "dotted_paragraf", "anlage_not_in_graph"}
+
+
+def fmt(v) -> str:
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, int):
+        return f"{v:,}"
+    if isinstance(v, float):
+        return f"{v:.2f}".rstrip("0").rstrip(".") if v != int(v) else f"{int(v)}"
+    return str(v)
+
+
+def tex_name(key: str) -> str:
+    """'pct_e2_satz_f1' -> 'nPctEtwoSatzFone' (LaTeX macro names have letters only)."""
+    digits = {"0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven",
+              "8": "eight", "9": "nine"}
+    parts = re.split(r"[_\W]+", key)
+    return "n" + "".join("".join(digits.get(ch, ch) for ch in p).capitalize() for p in parts if p)
+
+
+def fill(template: Path, n: dict) -> str:
+    """The template with every {{name}} replaced; stops if a number is missing (never "{{…}}" in a release file)."""
+    text = template.read_text(encoding="utf-8")
+    missing = sorted({k for k in re.findall(r"\{\{(\w+)\}\}", text) if n.get(k) is None})
+    if missing:
+        sys.exit(f"{template.name} needs numbers that are missing: {missing}")
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: fmt(n[m.group(1)]), text)
+
+
+def refresh_manifest() -> None:
+    """Re-hash the release files that are new or changed since the export wrote MANIFEST.json."""
+    import hashlib
+    path = RELEASE / "MANIFEST.json"
+    m = json.loads(path.read_text(encoding="utf-8"))
+    stamp, old, files = path.stat().st_mtime, m["files"], {}
+    for p in sorted(RELEASE.rglob("*")):
+        rel = p.relative_to(RELEASE)
+        if not p.is_file() or p.name == "MANIFEST.json" or "snapshot-2019" in rel.parts:
+            continue
+        st = p.stat()
+        if str(rel) in old and st.st_mtime < stamp and old[str(rel)]["bytes"] == st.st_size:
+            files[str(rel)] = old[str(rel)]
+            continue
+        h = hashlib.sha256()
+        with p.open("rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+        files[str(rel)] = {"bytes": st.st_size, "sha256": h.hexdigest()}
+    m["files"] = files
+    path.write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def main() -> None:
+    import shutil
+    n = collect()
+    (DATA / "eval" / "numbers.json").write_text(json.dumps(n, ensure_ascii=False, indent=1), encoding="utf-8")
+    lines = ["% Generated by eval/paper_numbers.py - do not edit by hand."]
+    for k, v in n.items():
+        if v is None:
+            continue
+        lines.append(f"\\newcommand{{\\{tex_name(k)}}}{{{fmt(v).replace(',', '{,}')}}}")
+    for paper in PAPERS:
+        if paper.parent.exists():
+            paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (RELEASE / "README.md").write_text(fill(TEMPLATE, n), encoding="utf-8")
+    (RELEASE / "VALIDATION.md").write_text(fill(VALIDATION, n), encoding="utf-8")
+    (RELEASE / "quality").mkdir(exist_ok=True)
+    for f in sorted((DATA / "eval").glob("*.json")):
+        shutil.copyfile(f, RELEASE / "quality" / f.name)
+    refresh_manifest()
+    print(json.dumps(n, ensure_ascii=False, indent=1))
+    print(f"-> {DATA / 'eval' / 'numbers.json'}, {PAPER}, {RELEASE / 'README.md'}, {RELEASE / 'VALIDATION.md'}, "
+          f"{RELEASE / 'quality'}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,7 @@
 # Python >= 3.10
 bundesrecht==0.1.4   # corpus loader + citation parser/normaliser (MIT), https://github.com/harshildarji/bundesrecht
 networkx>=3.4
+pandas>=2.0         # export, loader, eval
+pyarrow>=14         # Parquet files of the release and the layers
 datasets>=2.19       # only for src/preprocess/validate_dataset.py and the demo
 pytest>=8            # tests

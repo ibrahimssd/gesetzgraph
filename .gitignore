@@ -6,8 +6,10 @@ data/
 # Third-party library (installed from PyPI, see requirements.txt)
 bundesrecht/
 
-# Paper sources (kept separately)
+# Paper sources (kept separately; the ICAIL paper is under double-anonymous review)
 gesetzgraph-paper/
+paper-www2027/
+paper-icail2027/
 
 # Python / tooling
 __pycache__/
@@ -22,3 +24,9 @@ venv/
 
 # Internal planning documents
 release-readiness-report.md
+paper-v1-plan.md
+plan-*.md
+
+# Packaging artefacts (pip install .)
+build/
+*.egg-info/

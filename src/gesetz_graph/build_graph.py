@@ -6,7 +6,7 @@ Usage: bundesrecht-kg/src/build_graph.sh [args] (sources env.sh), or from bundes
 
     python -m gesetz_graph.build_graph                    # default codes: StVO and BGB
     python -m gesetz_graph.build_graph StVO BGB           # these codes (abbreviation, graph id or slug)
-    python -m gesetz_graph.build_graph --all              # every code in codes/complete/ that has § or Art.
+    python -m gesetz_graph.build_graph --all              # every document of codes/complete/ and codes/gii_new/
     python -m gesetz_graph.build_graph --all 100          # ... only the first 100
     python -m gesetz_graph.build_graph StVO --out /tmp/kg # other output folder
 
@@ -16,12 +16,21 @@ Writes to $BGKG_DATA/kg/ (default):
     codes_graph_structure.md    counts per code + a small example tree
     00_REPORT.md                summary, per-code table, citations, every conflict with examples, checks
     citation_spans.jsonl        every citation found in a text, its position and what became of it (explorer)
+    temporal_spans.jsonl        every dated expression in a text or footnote (dates.py)
+    definitions.jsonl           every legal definition marked in the text: term, node, pattern, scope (definitions.py)
 and a log to $BGKG_DATA/logs/build_graph_<time>.log.
 
-A build has two phases:
+A build has four phases:
     1. trees      every code: corpus record -> nodes + `contains` edges (tree.py), then the self-check
     2. citations  every code: `cites` edges (citations.py), then the Satz cross-check against bundesrecht's get_satz()
+    3. dates      every text node and footnote: its dated expressions (dates.py)
+    4. definitions  every Satz and list item: the legal definitions it marks (definitions.py)
 A failing code is logged and listed in the report; the run continues.
+
+Two corpora, one per point in time. The laws of the bundesrecht snapshot (1 May 2026) are resolved against that
+corpus; the laws published later (codes/gii_new/, converted from the official XML by preprocess/gii_to_records.py)
+against the extended corpus, which adds them. So "§ 1 BPolG" in a law of the snapshot still means the Bundespolizei-
+gesetz of 1994 (BGSG 1994, official abbreviation BPolG), and in a law of 2026 the new BPolG that replaced it.
 """
 from __future__ import annotations
 
@@ -41,13 +50,18 @@ import networkx as nx
 from bundesrecht import Bundesrecht
 
 from .citations import CitationStats, add_citation_edges, law_name_index
+from .dates import node_temporal_spans
+from .definitions import graph_definitions
 from .legal_text_segmenter import LegalTextSegmenter
-from .output import save_graph, save_spans, write_report, write_structure
+from .output import save_definitions, save_graph, save_spans, save_temporal_spans, write_report, write_structure
 from .tree import ABSATZ, CONTAINS, SATZ, add_code, corpus_counts
 
 DATA = Path(os.environ.get("BGKG_DATA", Path(__file__).resolve().parents[2] / "data"))
 LAW_LIST = DATA / "law_codes.json"
 CORPUS = DATA / "hf" / "bundesrecht" / "gesetze.jsonl"
+CORPUS_EXTENDED = DATA / "hf" / "bundesrecht" / "gesetze_extended.jsonl"   # + the laws of codes/gii_new/
+ANNEX_TEXTS = DATA / "codes" / "annex_texts.json"   # annex texts from the official XML (preprocess/annex_texts.py)
+BUILDABLE_FOLDERS = ("complete", "gii_new")
 DEFAULT_CODES = ["StVO 2013", "BGB"]   # built when no code is named; use --all or name codes for more
 MAX_SATZ_EXAMPLES = 10
 
@@ -75,14 +89,18 @@ def find_code(records: list[dict], name: str) -> dict:
 
 
 def choose_codes(records: list[dict], names: list[str], all_limit: int | None) -> list[dict]:
-    """The codes to build: named ones, every buildable one (--all), or the defaults."""
+    """The codes to build: named ones, every buildable one (--all), or the defaults.
+
+    Buildable: a document with sections, from the corpus (codes/complete/) or published later (codes/gii_new/).
+    Documents without § / Art. are built with generic units (Einheit); documents whose sections are only formulas
+    or a table of contents give no node below the Code and are left out (see build_trees)."""
     if all_limit is not None:
-        chosen = [r for r in records if r["folder"] == "complete" and (r.get("units") or 0) > 0]
+        chosen = [r for r in records if r["folder"] in BUILDABLE_FOLDERS]
         return chosen[:all_limit] if all_limit > 0 else chosen
     chosen = [find_code(records, n) for n in (names or DEFAULT_CODES)]
     for r in chosen:
-        if r["folder"] != "complete" or not r.get("units"):
-            sys.exit(f"{r['jurabk']!r} has no § / Art. units (folder {r['folder']}) - nothing to build")
+        if r["folder"] not in BUILDABLE_FOLDERS:
+            sys.exit(f"{r['jurabk']!r} has no sections (folder {r['folder']}) - nothing to build")
     return chosen
 
 
@@ -180,6 +198,7 @@ class Run:
     """What one build collects on its way: for the next phase and for the report."""
     built: list = field(default_factory=list)            # code IDs that were built, in order
     failed: dict = field(default_factory=dict)            # jurabk -> error
+    empty: list = field(default_factory=list)             # documents left out: no node below the Code (formulas only)
     check_problems: dict = field(default_factory=dict)    # jurabk -> problems found by the self-check
     nodes_by_code: dict = field(default_factory=dict)     # code ID -> its node IDs (so no phase scans the graph)
     absatz_index: dict = field(default_factory=dict)      # (Paragraf ID, Absatz text) -> Absatz node, all codes
@@ -197,31 +216,49 @@ def build(records: list[dict], out: Path, all_records: list[dict]) -> int:
     """
     start = time.time()
     log.info("loading bundesrecht with the local corpus %s", CORPUS)
-    lib = Bundesrecht(local_path=CORPUS)
+    libs = {"bundesrecht": Bundesrecht(local_path=CORPUS)}
+    if any(r.get("source") == "gii_xml" for r in records):
+        log.info("loading bundesrecht with the extended corpus %s", CORPUS_EXTENDED)
+        libs["gii_xml"] = Bundesrecht(local_path=CORPUS_EXTENDED)
     graph, run = nx.DiGraph(), Run()
+    annex_texts = json.loads(ANNEX_TEXTS.read_text(encoding="utf-8")) if ANNEX_TEXTS.exists() else {}
 
-    build_trees(graph, records, run)
-    link_citations(graph, lib, law_name_index(all_records), run)
+    build_trees(graph, records, run, annex_texts)
+    snapshot = [r for r in all_records if r.get("source", "bundesrecht") == "bundesrecht"]
+    later = [r for r in all_records if not r.get("superseded_by")]     # the newer law takes over its names
+    names = {"bundesrecht": law_name_index(snapshot), "gii_xml": law_name_index(later)}
+    link_citations(graph, libs, names, run)
+    temporal = [s for c in run.built for n in run.nodes_by_code[c] for s in node_temporal_spans(n, graph.nodes[n])]
+    definitions = [d for c in run.built for d in graph_definitions(graph, run.nodes_by_code[c])]
 
     out.mkdir(parents=True, exist_ok=True)
     save_graph(graph, run.built, out)
     save_spans(run.cites.spans, out)
+    save_temporal_spans(temporal, out)
+    save_definitions(definitions, out)
     write_structure(graph, run.built, out)
     write_report(graph, run.built, run.failed, run.check_problems, run.cites, run.satz, run.satz_examples,
-                 run.repairs, run.repair_examples, time.time() - start, out)
+                 run.repairs, run.repair_examples, time.time() - start, out, temporal, definitions)
     log.info("graph: %d nodes, %d edges (%d citations) -> %s", graph.number_of_nodes(), graph.number_of_edges(),
              run.cites.linked, out)
     return 1 if run.failed or run.check_problems else 0
 
 
-def build_trees(graph: nx.DiGraph, records: list[dict], run: Run) -> None:
-    """Phase 1: the tree of every code (sorted by abbreviation, so two runs give the same graph), self-checked."""
+def build_trees(graph: nx.DiGraph, records: list[dict], run: Run, annex_texts: dict | None = None) -> None:
+    """Phase 1: the tree of every code (sorted by abbreviation, so two runs give the same graph), self-checked.
+    A document that gives no node below its Code (only formulas) is left out and counted in run.empty."""
     segmenter = LegalTextSegmenter()
     for i, rec in enumerate(sorted(records, key=lambda r: r["jurabk"].lower()), 1):
         code_id, before = rec["graph_id"], graph.number_of_nodes()
         try:
             record = json.loads((DATA / rec["code_file"]).read_text(encoding="utf-8"))
-            tally, code_index = add_code(graph, record, code_id, segmenter)
+            source = rec.get("source", "bundesrecht")
+            tally, code_index = add_code(graph, record, code_id, segmenter, (annex_texts or {}).get(code_id), source)
+            if not any(True for _ in graph.successors(code_id)):
+                graph.remove_node(code_id)
+                run.empty.append(rec["jurabk"])
+                continue
+            graph.nodes[code_id].update({k: rec.get(k) or "" for k in ("successor_of", "superseded_by")})
             nodes = _added_nodes(graph, before, code_id)
             problems = self_check(graph, record, code_id, tally, nodes)
             if problems:
@@ -242,14 +279,18 @@ def build_trees(graph: nx.DiGraph, records: list[dict], run: Run) -> None:
             graph.remove_nodes_from(_added_nodes(graph, before, code_id))
 
 
-def link_citations(graph: nx.DiGraph, lib, names: dict[str, str], run: Run) -> None:
+def link_citations(graph: nx.DiGraph, libs: dict, names: dict[str, dict], run: Run) -> None:
     """Phase 2: the citations of every code (they may point into any code built in phase 1), and the
-    Satz cross-check against bundesrecht."""
+    Satz cross-check against bundesrecht. libs / names: per source ("bundesrecht", "gii_xml"), the resolver and the
+    name index of that point in time (module docstring)."""
     graph_ids = {graph.nodes[c]["jurabk"]: c for c in run.built}
     for i, code_id in enumerate(run.built, 1):
         jurabk, nodes = graph.nodes[code_id]["jurabk"], run.nodes_by_code[code_id]
+        source = graph.nodes[code_id].get("source", "bundesrecht")
+        lib = libs.get(source, libs["bundesrecht"])
         try:
-            add_citation_edges(graph, lib, code_id, jurabk, graph_ids, run.absatz_index, names, run.cites, nodes)
+            add_citation_edges(graph, lib, code_id, jurabk, graph_ids, run.absatz_index, names[source], run.cites,
+                               nodes)
             run.satz += satz_cross_check(graph, lib, code_id, jurabk, run.satz_examples, nodes)
         except Exception as e:
             run.failed[jurabk] = f"citations: {type(e).__name__}: {e}"

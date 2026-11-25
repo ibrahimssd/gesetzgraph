@@ -7,6 +7,7 @@
 // strongest citation flows), and the outline (one row per node in the order of the law, citations as arcs).
 
 const COLORS = {Root: "#111827", Group: "#5b6b82", Code: "#1f3a5f", Titel: "#7a8aa0", Paragraf: "#2a78d6",
+                Einheit: "#3d68b0", Anlage: "#6b5ca5",
                 Absatz: "#2f9c9c", Satz: "#4f9d4f", Nummer: "#d9962b", Buchstabe: "#d0663a", Unterbuchstabe: "#a8426b"};
 const TYPES = Object.keys(COLORS);
 const LEVEL_NAMES = {Root: "Root (all federal law)", Group: "Group (kind of law, letter)", Code: "Law (Code)"};
@@ -538,7 +539,7 @@ function showNode(n) {
   const canToggle = n.children > 0;
   render(`
     ${badge(n.type)}<span class="muted small">${law ? esc(law.jurabk + " — " + law.title) : ""}</span>
-    <h3>${esc(n.label)}${n.type === "Paragraf" && n.snippet ? ` <span class="muted" style="font-size:14px">${esc(n.snippet)}</span>` : ""}</h3>
+    <h3>${esc(n.label)}${(n.type === "Paragraf" || n.type === "Anlage") && n.snippet ? ` <span class="muted" style="font-size:14px">${esc(n.snippet)}</span>` : ""}</h3>
     <div class="nodeid">${esc(n.id)}</div>
     <div class="crumbs">${crumbs}</div>
     <div class="actions">

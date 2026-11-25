@@ -8,6 +8,10 @@ Copied from aimotion-parser/src/legal_text_segmenter.py (archived in ~/RAG-KG/ai
               by a period ("1. Januar", "die 2. Kammer") still do not end a sentence
   2026-11-05  two-letter abbreviations "x. Y." are not split  ("Krankenversicherung e. V. über …", "3 v. H. der …")
   2026-11-06  the unused token-budget option (tokenizer, max_segment_length) was removed
+  2026-11-23  gazette and other abbreviations added (GBl., Bundesgesetzbl., Reichsgesetzbl., RGBl., GMBl., VkBl.,
+              Unterabs., Nrn., Tab., Abt.): about 1,270 false splits such as "… 1990 (GBl." | "I Nr. 41 S. 618) …"
+  2026-11-23  short chunks are merged into a neighbour instead of being dropped, so no word is lost: the closing
+              word after a list ("ist.") and a sentence head before a list ("Wer") were dropped before
 """
 import re
 from typing import List
@@ -61,6 +65,9 @@ class LegalTextSegmenter:
         "Abschn", "Kap", "lit", "Rn", "Tz",
         # Publications / references
         "BGBl", "BAnz", "ABl", "ff", "Bek", "Bd", "S",
+        # Gazettes of older laws ("vom 27. Juni 1990 (GBl. I Nr. 41 S. 618)") and further structure words
+        "GBl", "Bundesgesetzbl", "Reichsgesetzbl", "RGBl", "GMBl", "VkBl", "MinBl", "Gesetzbl",
+        "Unterabs", "Nrn", "Tab", "Abt",
         # Common German discourse abbreviations
         "vgl", "ggf", "evtl", "bzw", "bspw", "ca",
         "sog", "usw", "ggü", "gem",
@@ -160,8 +167,26 @@ class LegalTextSegmenter:
         # 4. Restore all protected periods.
         chunks = [c.replace(self._DOT_SENTINEL, ".").strip() for c in chunks]
 
-        # 5. Drop very short noise (artifacts of malformed input).
-        return [c for c in chunks if len(c) >= self.min_chunk_chars]
+        # 5. Merge very short chunks into a neighbour (the previous one, else the next), so no word is lost.
+        return self._merge_short([c for c in chunks if c])
+
+    def _merge_short(self, chunks: List[str]) -> List[str]:
+        """Join chunks shorter than min_chunk_chars to the chunk before them (or after, for the first one)."""
+        out: List[str] = []
+        carry = ""
+        for c in chunks:
+            if carry:
+                c, carry = f"{carry} {c}", ""
+            if len(c) < self.min_chunk_chars:
+                if out:
+                    out[-1] = f"{out[-1]} {c}"
+                else:
+                    carry = c
+                continue
+            out.append(c)
+        if carry:
+            out.append(carry)             # the whole text is shorter than min_chunk_chars: keep it
+        return out
 
     def _split_after_cited_numbers(self, text: str) -> List[str]:
         """Split "… gemäß § 492 Absatz 6. Enthält …" after the cited number's period."""

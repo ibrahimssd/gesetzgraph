@@ -169,6 +169,17 @@ class GraphAPI:
         for short, codes in without_year.items():
             if len(codes) == 1:
                 api.code_by_name.setdefault(short, codes[0])
+        # The official abbreviation ("BPolG" for BGSG 1994, "BauGB" for BBauG), where it names exactly one law and
+        # is not already the jurabk of another law (the jurabk wins).
+        by_amtabk = defaultdict(list)
+        for n in api._codes():
+            amtabk = (graph.nodes[n].get("amtabk") or "").lower()
+            if amtabk:
+                by_amtabk[amtabk].append(n)
+        for amtabk, codes in by_amtabk.items():
+            if len(codes) == 1:
+                api.code_by_name.setdefault(amtabk, codes[0])
+                api.code_by_name.setdefault(amtabk.replace(" ", ""), codes[0])
         api._build_groups()
         return api
 
@@ -212,7 +223,8 @@ class GraphAPI:
         rows = []
         for code in self._codes():
             d = self.graph.nodes[code]
-            rows.append({"id": code, "jurabk": d["jurabk"], "title": d.get("label", ""), "url": d.get("url", ""),
+            rows.append({"id": code, "jurabk": d["jurabk"], "amtabk": d.get("amtabk", ""),
+                         "title": d.get("label", ""), "url": d.get("url", ""),
                          "kind": self.groups[self._group_chain(code)[1]]["kind"] if self.groups else "",
                          "paragrafen": self.paragrafen[code], "nodes": self.size[code],
                          "cites_out": len(self.cites_out.get(code, [])), "cites_in": len(self.cites_in.get(code, []))})
@@ -401,10 +413,50 @@ class GraphAPI:
 
     # ------------------------------------------------------------------ search
     CITATION_RE = re.compile(r"(?P<unit>§|Art\.?|Artikel)\s*(?P<num>\d+(?:\.\d+)*\s?[a-z]?)\b(?P<rest>.*)", re.I)
-    LEVEL_RE = re.compile(r"(Abs(?:atz|\.)?|Satz|S\.|Nr\.?|Nummer|Buchst(?:abe|\.)?|lit\.?)\s*(\d+[a-z]?|[a-z]{1,2})\b",
-                          re.I)
+    LEVEL_RE = re.compile(r"(Abs(?:atz|\.)?|Satz|S\.|Nr\.?|Nummer|Doppelbuchst(?:abe|\.)?|Buchst(?:abe|\.)?|lit\.?|\()"
+                          r"\s*(\d+[a-z]?|[IVX]{1,5}(?![a-z])|[a-z]{1,3})\b\)?", re.I)
     LEVEL_PART = {"abs": "Abs", "satz": "Satz", "s": "Satz", "nr": "Nr", "nummer": "Nr", "buchst": "Buchst",
-                  "lit": "Buchst"}
+                  "lit": "Buchst", "doppelbuchst": "Doppelbuchst", "(": "Abs"}
+    ROMAN = {"I": 1, "V": 5, "X": 10}
+
+    def lookup_citation(self, query: str, codes: list[str] | None = None) -> dict:
+        """Look up a typed citation strictly, for tools that must not accept a unit that does not exist.
+
+        Returns {"status", "node", "levels", "missing"}:
+          exact    every level the citation names was found; `node` is the cited node
+          partial  the law and § exist, but a lower level does not; `node` is the deepest node found and
+                   `missing` the first level that is not in the graph ("Abs 9")
+          missing  no citation, no law, or no such § / Art. (`node` is None)
+        `levels` lists the levels found, top down. Reads "Abs. 1", "(1)", "Abs. II", "Nr. 3", "Buchst. a",
+        "lit. a" and "Doppelbuchst. aa".
+        """
+        m = self.CITATION_RE.search(query)
+        if not m:
+            return {"status": "missing", "node": None, "levels": [], "missing": "no § or Art. in the query"}
+        rest_of_query = query[:m.start()] + " " + m.group("rest")
+        code = self._law_in(rest_of_query) or (codes[0] if codes and len(codes) == 1 else None)
+        if not code:
+            return {"status": "missing", "node": None, "levels": [], "missing": "law"}
+        unit = "§" if m.group("unit") == "§" else "Art"
+        node = f"{code}::{unit} {m.group('num').replace(' ', '')}"
+        if node not in self.graph:
+            return {"status": "missing", "node": None, "levels": [], "missing": node.split("::", 1)[1]}
+        levels = [node.split("::", 1)[1]]
+        for level, number in self.LEVEL_RE.findall(m.group("rest")):
+            key = self._level(level)
+            if key in ("abs", "(") and re.fullmatch(r"[IVX]+", number):
+                number = str(self._roman(number))
+            part = f"{self.LEVEL_PART[key]} {number}"
+            found = self._descendant_with_part(node, part)
+            if not found:
+                return {"status": "partial", "node": node, "levels": levels, "missing": part}
+            node = found
+            levels.append(part)
+        return {"status": "exact", "node": node, "levels": levels, "missing": None}
+
+    def _roman(self, s: str) -> int:
+        values = [self.ROMAN[c] for c in s.upper()]
+        return sum(-v if i + 1 < len(values) and v < values[i + 1] else v for i, v in enumerate(values))
 
     def search(self, query: str, codes: list[str] | None = None) -> list[dict]:
         """"§ 433 BGB", "BGB § 433 Abs. 1 Satz 2", "Art 3 GG" -> that node; anything else: nodes whose text
@@ -426,32 +478,24 @@ class GraphAPI:
                     break
         return hits
 
-    def resolve_citation(self, query: str, codes: list[str] | None = None) -> str | None:
+    def resolve_citation(self, query: str, codes: list[str] | None = None, strict: bool = False) -> str | None:
         """The node a typed citation names, or None. The law is a word of the query that is a law's abbreviation
-        (or the only chosen law); levels the query leaves out are skipped ("§ 2 Nr. 18 FZV" -> Satz 1 Nr 18)."""
-        m = self.CITATION_RE.search(query)
-        if not m:
+        (or the only chosen law); levels the query leaves out are skipped ("§ 2 Nr. 18 FZV" -> Satz 1 Nr 18).
+
+        By default a level that does not exist stops the lookup at the deepest node found (convenient for
+        browsing). strict=True returns None instead; lookup_citation says which level is missing.
+        """
+        r = self.lookup_citation(query, codes)
+        if r["status"] == "partial" and strict:
             return None
-        rest_of_query = query[:m.start()] + " " + m.group("rest")
-        code = self._law_in(rest_of_query) or (codes[0] if codes and len(codes) == 1 else None)
-        if not code:
-            return None
-        unit = "§" if m.group("unit") == "§" else "Art"
-        node = f"{code}::{unit} {m.group('num').replace(' ', '')}"
-        if node not in self.graph:
-            return None
-        for level, number in self.LEVEL_RE.findall(m.group("rest")):
-            part = f"{self.LEVEL_PART[self._level(level)]} {number}"
-            found = self._descendant_with_part(node, part)
-            if not found:
-                break
-            node = found
-        return node
+        return r["node"]
 
     def _level(self, word: str) -> str:
-        """'Absatz', 'Abs.', 'Nr.', 'Nummer', 'S.', 'lit.' -> the key of LEVEL_PART."""
+        """'Absatz', 'Abs.', '(', 'Nr.', 'Nummer', 'S.', 'lit.', 'Doppelbuchst.' -> the key of LEVEL_PART."""
         w = word.lower().rstrip(".")
-        for key in ("buchst", "nummer", "abs", "satz", "nr", "lit", "s"):
+        if w == "(":
+            return "("
+        for key in ("doppelbuchst", "buchst", "nummer", "abs", "satz", "nr", "lit", "s"):
             if w.startswith(key):
                 return key
         return w
@@ -511,8 +555,10 @@ def short_label(node: str, d: dict) -> str:
         return d.get("jurabk", node)
     if kind == "Titel":
         return d.get("label", "")[:40]
-    if kind == "Paragraf":
+    if kind in ("Paragraf", "Anlage"):
         return d.get("label", node.rsplit("::", 1)[-1])
+    if kind == "Einheit":                       # "I.", "Regel 1", or "(ohne Bezeichnung)" for untitled text
+        return d.get("label", node.rsplit("::", 1)[-1])[:40]
     part = node.rsplit("::", 1)[-1]
     return part.replace("Doppelbuchst ", "")
 

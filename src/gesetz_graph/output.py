@@ -7,6 +7,8 @@
     codes_graph_structure.md   node counts per code + one example tree
     00_REPORT.md               what was built, what was linked, and every conflict with examples
     citation_spans.jsonl       every citation found in a text, where it is and what became of it (explorer)
+    temporal_spans.jsonl       every dated expression in a text or footnote (dates.py)
+    definitions.jsonl          every legal definition marked in the text (definitions.py)
 
 Example of one node in codes_graph.json:
 
@@ -33,10 +35,14 @@ import networkx as nx
 from .citations import FROM_GRAPH, NOT_LINKED_REASONS, CitationStats
 from .tree import ABSATZ, CITES, CONTAINS, PARAGRAF, REPAIRS
 
-TYPES_IN_ORDER = ["Root", "Code", "Titel", "Paragraf", "Absatz", "Satz", "Nummer", "Buchstabe", "Unterbuchstabe"]
+TYPES_IN_ORDER = ["Root", "Code", "Titel", "Paragraf", "Einheit", "Anlage", "Absatz", "Satz", "Nummer", "Buchstabe",
+                  "Unterbuchstabe"]
 # Node attributes written to JSON, in this order ("type" and "code" are implied by the tree).
 JSON_FIELDS = ["label", "titel", "number", "numbered", "text", "own_text", "marker", "schluss", "repealed",
-               "jurabk", "url", "level"]
+               "text_omitted", "zu", "text_source", "jurabk", "amtabk", "kurztitel", "url", "level", "source",
+               "successor_of", "superseded_by", "fussnoten",
+               # the law's dates (Code nodes, dates.py)
+               "ausfertigung_datum", "fundstelle", "last_amended", "neugefasst", "text_valid_from", "abrufdatum", "stand"]
 
 
 # ----------------------------------------------------------------------------- graph files
@@ -65,6 +71,12 @@ def _node_to_dict(graph: nx.DiGraph, node: str) -> dict:
                 cite[flag] = True
         if e.get("bundesrecht_note"):
             cite["bundesrecht_note"] = e["bundesrecht_note"]
+        if e.get("reference_function"):              # "gilt entsprechend", "im Sinne des" … (functions.py)
+            cite["reference_function"] = e["reference_function"]
+        if e.get("version_clause"):                  # "in der Fassung … vom …" etc. after the cited law (dates.py)
+            cite["version_clause"] = e["version_clause"]
+            if e.get("version_date"):
+                cite["version_date"] = e["version_date"]
         cites.append(cite)
     if cites:
         item["cites"] = cites
@@ -159,9 +171,32 @@ def _short(node: str) -> str:
     return node.replace("::", " ")
 
 
+def save_temporal_spans(spans: list[dict], out: Path) -> None:
+    """temporal_spans.jsonl: one line per dated expression (dates.node_temporal_spans), e.g.
+
+    {"node": "WISSFG::§ 3::Abs 2::Satz 2", "field": "own_text", "start": 184, "end": 279,
+     "text": "zuletzt durch Artikel 10 des Gesetzes vom 9. Dezember 2010 (BGBl. I S. 1885) geändert worden ist",
+     "kind": "zuletzt_geaendert", "date": "2010-12-09"}
+    """
+    with (out / "temporal_spans.jsonl").open("w", encoding="utf-8") as f:
+        for span in spans:
+            f.write(json.dumps(span, ensure_ascii=False) + "\n")
+
+
+def save_definitions(definitions: list[dict], out: Path) -> None:
+    """definitions.jsonl: one line per legal definition (definitions.graph_definitions), e.g.
+
+    {"node": "BGB::§ 13::Abs 1::Satz 1", "field": "own_text", "term": "Verbraucher", "term_key": "verbraucher",
+     "start": 0, "end": 11, "pattern": "titled", "scope": "law"}
+    """
+    with (out / "definitions.jsonl").open("w", encoding="utf-8") as f:
+        for d in definitions:
+            f.write(json.dumps(d, ensure_ascii=False) + "\n")
+
+
 def write_report(graph: nx.DiGraph, built: list[str], failed: dict, check_problems: dict, cites: CitationStats,
                  satz: Counter, satz_examples: list, repairs: Counter, repair_examples: dict,
-                 seconds: float, out: Path) -> None:
+                 seconds: float, out: Path, temporal: list | None = None, definitions: list | None = None) -> None:
     """00_REPORT.md, one section after the other (each section function returns its Markdown lines)."""
     sections = [
         _summary(graph, built, failed, check_problems, cites, satz, repairs, seconds),
@@ -172,6 +207,8 @@ def write_report(graph: nx.DiGraph, built: list[str], failed: dict, check_proble
         _taken_from_graph(cites),
         _satz_differences(satz, satz_examples),
         _layout_repairs(repairs, repair_examples),
+        _dates(graph, built, cites, temporal or []),
+        _definitions(definitions or []),
         _checks(check_problems, failed),
     ]
     lines = [line for section in sections for line in section]
@@ -291,6 +328,46 @@ def _layout_repairs(repairs, repair_examples) -> list[str]:
             "| Repair | Count | What it means | Examples |", "|---|---|---|---|",
             *[f"| `{k}` | {n:,} | {REPAIRS.get(k, '')} | {', '.join(f'`{_short(x)}`' for x in repair_examples.get(k, [])[:3])} |"
               for k, n in repairs.most_common()], ""]
+
+
+def _dates(graph, built, cites, temporal) -> list[str]:
+    """How many laws carry each date, and the dated expressions found in the texts (dates.py)."""
+    laws = [graph.nodes[c] for c in built]
+    fields = ["ausfertigung_datum", "fundstelle", "last_amended", "neugefasst", "text_valid_from", "abrufdatum"]
+    kinds = Counter(s["kind"] for s in temporal)
+    by_field = Counter(s["field"] for s in temporal)
+    return ["## Dates", "",
+            "The law's own dates (Code nodes) and every dated expression in the texts and footnotes "
+            "(`temporal_spans.jsonl`).", "",
+            "| Law date | Laws with it |", "|---|---|",
+            *[f"| `{f}` | {sum(1 for d in laws if d.get(f)):,} of {len(laws):,} |" for f in fields],
+            f"| status notes (`stand`) | {sum(len(d.get('stand') or []) for d in laws):,} in "
+            f"{sum(1 for d in laws if d.get('stand')):,} laws |",
+            f"| Paragraf/Einheit/Anlage with footnotes | "
+            f"{sum(1 for _, d in graph.nodes(data=True) if d.get('fussnoten') and d['type'] != 'Code'):,} |", "",
+            "| Kind of dated expression | Count |", "|---|---|",
+            *[f"| `{k}` | {n:,} |" for k, n in kinds.most_common()],
+            f"| (in field: {', '.join(f'{f} {n:,}' for f, n in by_field.most_common())}) | |", "",
+            "Reference functions on `cites` edges (the words around the citation, functions.py): "
+            + (", ".join(f"`{k}` {n:,}" for k, n in cites.reference_functions.most_common()) or "none") + ".", "",
+            "Version clauses on `cites` edges (right after the cited law): "
+            + (", ".join(f"`{k}` {n:,}" for k, n in cites.version_clauses.most_common()) or "none") + ".", ""]
+
+
+def _definitions(definitions) -> list[str]:
+    """How many legal definitions each pattern found, with an example each (definitions.py)."""
+    patterns = Counter(d["pattern"] for d in definitions)
+    example = {}
+    for d in definitions:
+        example.setdefault(d["pattern"], d)
+    return ["## Legal definitions", "",
+            f"{len(definitions):,} definitions of {len({d['term_key'] for d in definitions}):,} distinct terms "
+            f"(`definitions.jsonl`), only where the text marks them.", "",
+            "| Pattern | Count | Example |", "|---|---|---|",
+            *[f"| `{k}` | {n:,} | \"{example[k]['term']}\" in `{_short(example[k]['node'])}` |"
+              for k, n in patterns.most_common()],
+            f"| (scope: {', '.join(f'{s} {n:,}' for s, n in Counter(d['scope'] for d in definitions).most_common())}) | | |",
+            ""]
 
 
 def _checks(check_problems, failed) -> list[str]:

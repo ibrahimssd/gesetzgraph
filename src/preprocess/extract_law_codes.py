@@ -6,7 +6,8 @@ The list is used by the graph builder (src/gesetz_graph) to find a code by name 
 the folder (complete / no_sections) and file come from src/preprocess/filter_codes.py.
 
 Reads $BGKG_DATA/hf/bundesrecht/gesetze.jsonl (offline, no network) and, if present,
-$BGKG_DATA/codes/_index.json (written by filter_codes.py) and writes
+$BGKG_DATA/codes/_index.json (written by filter_codes.py) and $BGKG_DATA/codes/gii_new/_index.json (the laws
+published after the corpus snapshot, converted from the official XML by gii_to_records.py), and writes
 
     $BGKG_DATA/law_codes.json              {"generated", "source", "count", "folders", "codes": [...]}
     $BGKG_DATA/law_codes.csv               same records, one row per law
@@ -17,7 +18,10 @@ Record fields:
     jurabk, amtabk, slug (folder name on gesetze-im-internet.de, e.g. 'stvo_2013'), gesetze_id,
     langtitel, kurztitel, ausfertigung_datum,
     html_url (full-text page), index_url, download_url (XML zip),
-    sections, units (§ + Art.), folder (complete / no_sections / null), code_file
+    sections, units (§ + Art.), folder (complete / no_sections / gii_new / null), code_file,
+    source       "bundesrecht" (the corpus snapshot of 1 May 2026) or "gii_xml" (converted from the official XML)
+    successor_of / superseded_by   a law of gii_new that replaces a corpus law with the same official abbreviation
+                 (BPolG of 22 October 2026 replaces BGSG 1994, whose amtabk is BPolG)
 
 Usage (after `source env.sh`):
     python src/preprocess/extract_law_codes.py
@@ -38,11 +42,13 @@ from filter_codes import law_title, law_url, safe_filename
 DATA = Path(os.environ.get("BGKG_DATA", Path(__file__).resolve().parents[2] / "data"))
 DEFAULT_INPUT = DATA / "hf" / "bundesrecht" / "gesetze.jsonl"
 DEFAULT_INDEX = DATA / "codes" / "_index.json"
+GII_NEW_INDEX = DATA / "codes" / "gii_new" / "_index.json"
 LOG_FILE = DATA / "logs" / "extract_law_codes.log"
 BASE_URL = "https://www.gesetze-im-internet.de"
 
 FIELDS = ["graph_id", "jurabk", "amtabk", "slug", "gesetze_id", "langtitel", "kurztitel", "ausfertigung_datum",
-          "html_url", "index_url", "download_url", "sections", "units", "folder", "code_file"]
+          "html_url", "index_url", "download_url", "sections", "units", "folder", "code_file", "source",
+          "successor_of", "superseded_by"]
 
 log = logging.getLogger("extract_law_codes")
 
@@ -66,6 +72,7 @@ def extract(input_path: Path, index_path: Path) -> list:
 
     with input_path.open(encoding="utf-8") as f:
         records = [law_record(law, (index or {}).get(law["jurabk"])) for law in map(json.loads, f)]
+    records += gii_new_records(records)
 
     for key in ("graph_id", "slug", "jurabk"):  # every lookup key must be unique
         dups = [k for k, v in Counter(r[key] for r in records).items() if v > 1]
@@ -99,7 +106,37 @@ def law_record(law: dict, entry: dict | None) -> dict:
         "units": entry.get("units") if entry else None,
         "folder": entry["folder"] if entry else None,
         "code_file": f"codes/{entry['file']}" if entry else None,
+        "source": "bundesrecht",
+        "successor_of": "",
+        "superseded_by": "",
     }
+
+
+def gii_new_records(corpus: list[dict]) -> list[dict]:
+    """Records of the laws in codes/gii_new/ (none if gii_to_records.py has not run).
+
+    A new law replaces a corpus law when both carry the same official abbreviation (amtabk); yearly series such as
+    "RWBestV 2025" / "RWBestV 2026" have different ones and are separate laws.
+    """
+    if not GII_NEW_INDEX.exists():
+        return []
+    by_amtabk = {}
+    for r in corpus:
+        if r["amtabk"]:
+            by_amtabk.setdefault(r["amtabk"], []).append(r)
+    out = []
+    for jurabk, entry in json.loads(GII_NEW_INDEX.read_text(encoding="utf-8")).items():
+        law = json.loads((DATA / entry["file"]).read_text(encoding="utf-8"))
+        rec = law_record(law, {"units": entry["units"], "folder": "gii_new",
+                               "file": entry["file"].split("codes/", 1)[1]})
+        rec["source"] = "gii_xml"
+        rec["download_url"] = (law.get("quelle") or {}).get("download_url") or ""
+        old = by_amtabk.get(rec["amtabk"], []) if rec["amtabk"] else []
+        if len(old) == 1:
+            rec["successor_of"] = old[0]["jurabk"]
+            old[0]["superseded_by"] = rec["jurabk"]
+        out.append(rec)
+    return out
 
 
 def write(records: list, output_dir: Path, input_path: Path):

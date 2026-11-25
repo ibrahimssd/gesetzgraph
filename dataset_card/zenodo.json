@@ -1,0 +1,54 @@
+{
+  "_comment": "Draft metadata for the Zenodo record of the GesetzGraph release (upload in the Zenodo web form or via its API). TODO before use: publication_date; ORCIDs if wanted. The description has no numbers on purpose: the dataset card carries them.",
+  "metadata": {
+    "upload_type": "dataset",
+    "title": "GesetzGraph: A Sentence-Level Citation Graph of German Federal Law",
+    "version": "1.0.0",
+    "language": "deu",
+    "license": "odbl-1.0",
+    "access_right": "open",
+    "creators": [
+      {
+        "name": "Siddig, Ibrahim",
+        "affiliation": "AImotion Bavaria, Technische Hochschule Ingolstadt"
+      },
+      {
+        "name": "Tugeev, Sviatoslav",
+        "affiliation": "AImotion Bavaria, Technische Hochschule Ingolstadt"
+      },
+      {
+        "name": "Georges, Munir",
+        "affiliation": "AImotion Bavaria, Technische Hochschule Ingolstadt"
+      }
+    ],
+    "description": "<p>GesetzGraph is a citation graph of German federal law. Every law is a strict tree from the law down to the sentence (Satz) and the lettered sub-item, and every reference in the text that can be resolved without guessing is an edge to the unit it names; every reference that is not linked is logged with its reason.</p><p>Linked layers, kept apart from the graph's two relations: the citations of the court decisions of Open Legal Data resolved to the same nodes; the official ELI identifiers and LegalDocML.de element IDs (NeuRIS); dates and version clauses; legal definitions; reference functions; the graph of 2019-06-10 and the amendment events since (from the daily archive of gesetze-im-internet.de).</p><p>Formats: Parquet (with JSONL copies), JSON-LD with the ELI ontology, Neo4j import files. The dataset card (README.md) describes every file and field; VALIDATION.md lists every quality check with its method and result. Not legal advice: the texts are those of the snapshot.</p>",
+    "keywords": [
+      "German law",
+      "statutes",
+      "legal citations",
+      "knowledge graph",
+      "citation network",
+      "ELI",
+      "court decisions",
+      "linked data"
+    ],
+    "related_identifiers": [
+      {
+        "identifier": "https://huggingface.co/datasets/ibrahimssd11/gesetzgraph",
+        "relation": "isIdenticalTo",
+        "resource_type": "dataset"
+      },
+      {
+        "identifier": "https://github.com/ibrahimssd/gesetzgraph",
+        "relation": "isDerivedFrom",
+        "resource_type": "software"
+      },
+      {
+        "identifier": "https://huggingface.co/datasets/harshildarji/bundesrecht",
+        "relation": "isDerivedFrom",
+        "resource_type": "dataset"
+      }
+    ],
+    "notes": "Built from the bundesrecht corpus (ODbL 1.0, snapshot 2026-05-01), the official XML of gesetze-im-internet.de, Open Legal Data (ODbL 1.0), NeuRIS identifiers and the QuantLaw archive of gesetze-im-internet.de (BSD-3-Clause). Released under the Open Database License 1.0; the code is Apache-2.0."
+  }
+}
