@@ -179,6 +179,8 @@ def layer_numbers(c: dict) -> dict:
                   "eli_ambiguous": e12["law_matching"]["ambiguous"], "eli_paragraf": a["paragraf"],
                   "eli_absatz": a["absatz"], "eli_items": a["nummer"] + a["buchstabe"] + a["unterbuchstabe"]})
         rm = e12.get("reference_markup") or {}
+        et = e12.get("eli_template") or {}
+        n.update({"eli_template_match": et.get("template_match"), "pct_eli_template_match": et.get("pct_template_match")})
         n.update({"neuris_files": rm.get("files"), "neuris_files_with_ref": rm.get("files_with_ref"),
                   "neuris_refs_outside_document": rm.get("refs_outside_document")})
     if e13:
@@ -188,6 +190,18 @@ def layer_numbers(c: dict) -> dict:
                   "e13_old_triples": e13["old_triples"], "pct_e13_min_jurisdiction": min(named),
                   "pct_e13_below_section": e13["shared_links_below_section_pct"],
                   "e13_drift_2000": drift.get("2000"), "e13_drift_2026": drift.get(max(drift))})
+    # laws NeuRIS does not (yet) give an ELI, and how much of the citing points into them
+    laws = pq.read_table(RELEASE / "laws.parquet", columns=["id", "eli_work"]).to_pandas()
+    no_eli = set(laws.loc[laws["eli_work"].isna(), "id"])
+    if c.get("laws_with_eli") and no_eli:
+        n["laws_without_eli"] = len(no_eli)
+        ct = pq.read_table(RELEASE / "cites.parquet", columns=["target_code", "cross_code"]).to_pandas()
+        cross = ct[ct["cross_code"] == True]                                       # noqa: E712
+        n["pct_cross_into_no_eli"] = round(100 * float(cross["target_code"].isin(no_eli).mean()), 1)
+        dc = RELEASE / "decisions" / "decision_cites.parquet"
+        if dc.exists():
+            t = pq.read_table(dc, columns=["target"]).to_pandas()["target"].str.split("::", n=1).str[0]
+            n["pct_court_into_no_eli"] = round(100 * float(t.isin(no_eli).mean()), 1)
     rep = DATA / "decisions" / "REPORT.json"
     if rep.exists():
         r = json.loads(rep.read_text(encoding="utf-8"))

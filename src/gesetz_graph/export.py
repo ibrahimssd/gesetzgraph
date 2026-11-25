@@ -230,6 +230,7 @@ def sha256(path: Path) -> str:
 
 # ------------------------------------------------------------------------------------------- layers and JSON-LD
 ELI_NS, GG_NS = "http://data.europa.eu/eli/ontology#", "urn:gesetzgraph:1.0.0:"
+GG_VOCAB = "urn:gesetzgraph:vocab:"                   # GesetzGraph's own properties (gg:eid)
 NEURIS_URI = "https://www.ris.bund.de/"           # the base of the FRBR URIs in NeuRIS's own XML (FRBRuri)
 
 
@@ -238,9 +239,12 @@ def _iri(node: str) -> str:
     return GG_NS + quote(node, safe=":")
 
 
-def write_jsonld(graph, eli: dict, path: Path) -> int:
+def write_jsonld(graph, eli: dict, path: Path, eids: dict | None = None) -> int:
     """gesetzgraph.jsonld.gz: laws as eli:LegalResource, every other node as eli:LegalResourceSubdivision with
-    eli:is_part_of its parent and eli:cites its citations (ELI ontology 1.4). Streamed; returns the number of resources."""
+    eli:is_part_of its parent and eli:cites its citations (ELI ontology 1.4), and gg:eid, the LegalDocML.de element ID
+    NeuRIS gives the unit (in NeuRIS's version of the law, matched by printed label). Streamed; returns the number of
+    resources."""
+    eids = eids or {}
     parent = {t: s for s, t, d in graph.edges(data=True) if d["relation"] == "contains"}
     cites = {}
     for s, t, d in graph.edges(data=True):
@@ -249,8 +253,9 @@ def write_jsonld(graph, eli: dict, path: Path) -> int:
     n = 0
     with gzip.open(path, "wt", encoding="utf-8") as f:
         f.write('{"@context": {"eli": "%s", "owl": "http://www.w3.org/2002/07/owl#", '
+                '"gg": "%s", '
                 '"eli:is_part_of": {"@type": "@id"}, "eli:cites": {"@type": "@id"}, "owl:sameAs": {"@type": "@id"}},\n'
-                ' "@graph": [\n' % ELI_NS)
+                ' "@graph": [\n' % (ELI_NS, GG_VOCAB))
         first = True
         for node, d in graph.nodes(data=True):
             if node == "Root":
@@ -264,7 +269,8 @@ def write_jsonld(graph, eli: dict, path: Path) -> int:
                           "owl:sameAs": NEURIS_URI + e["eli_work"] if e.get("eli_work") else None})
             else:
                 r.update({"@type": "eli:LegalResourceSubdivision", "eli:id_local": node,
-                          "eli:is_part_of": _iri(parent[node]) if parent.get(node) not in (None, "Root") else None})
+                          "eli:is_part_of": _iri(parent[node]) if parent.get(node) not in (None, "Root") else None,
+                          "gg:eid": eids.get(node)})
             if node in cites:
                 r["eli:cites"] = [_iri(t) for t in cites[node]]
             f.write(("" if first else ",\n") + json.dumps({k: v for k, v in r.items() if v is not None},
@@ -340,7 +346,7 @@ def main() -> None:
     if not args.no_neo4j:
         write_neo4j(out / "nodes.parquet", out / "cites.parquet", out / "neo4j")
     if not args.no_layers:
-        counts["jsonld_resources"] = write_jsonld(graph, eli, out / "gesetzgraph.jsonld.gz")
+        counts["jsonld_resources"] = write_jsonld(graph, eli, out / "gesetzgraph.jsonld.gz", eids)
         counts["laws_with_eli"], counts["nodes_with_eid"] = len(eli), len(eids)
         counts.update(copy_layers(graph, out))
 

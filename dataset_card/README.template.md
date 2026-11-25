@@ -221,7 +221,13 @@ Each provision has the snapshot's text. How the texts changed over time is in th
 GesetzGraph never makes up an ELI; it reuses the identifiers that NeuRIS, the federal legal information portal
 ([rechtsinformationen.bund.de](https://docs.rechtsinformationen.bund.de)), publishes. A law is matched to NeuRIS by its
 abbreviation ({{laws_with_eli}} laws; {{eli_not_in_neuris}} are not in NeuRIS, among them BGB, GG, StPO, ZPO, HGB,
-EStG, AO and SGB V; {{eli_ambiguous}} with several candidates are left out):
+EStG, AO and SGB V; {{eli_ambiguous}} with several candidates are left out). The {{laws_without_eli}} laws without an ELI
+receive {{pct_cross_into_no_eli}} % of the citations between laws and {{pct_court_into_no_eli}} % of the court links;
+for them, the node IDs of GesetzGraph are the only identifiers. GesetzGraph does not make up ELIs for them: ELIs are
+minted by the official publisher only, and they cannot be derived from the promulgation reference (the template
+"BGBl I 2013, 367" → `eli/bund/bgbl-1/2013/s367` reproduces {{pct_eli_template_match}} % of NeuRIS's own ELIs; see
+VALIDATION.md, E12). When NeuRIS holds a law, a rerun of the ELI step adds its ELI; node IDs do not change. An ELI names
+a law or one of its elements; the links between them are GesetzGraph's:
 
 - `eli_work` (`laws.parquet`): the law, e.g. `eli/bund/bgbl-1/2013/s367` (StVO 2013);
 - `eli_expression`: the consolidated version NeuRIS serves, e.g. `eli/bund/bgbl-1/2013/s367/2024-12-11/1/deu`;
@@ -232,7 +238,8 @@ EStG, AO and SGB V; {{eli_ambiguous}} with several candidates are left out):
 `gesetzgraph.jsonld.gz` is the graph in JSON-LD with the [ELI ontology](https://op.europa.eu/en/web/eu-vocabularies/eli)
 (1.4): a law is an `eli:LegalResource` (`eli:id_local`, `eli:title`, `eli:date_document`, `eli:published_in`,
 `owl:sameAs` its ELI), every other node an `eli:LegalResourceSubdivision` with `eli:is_part_of` its parent and
-`eli:cites` its citation targets. Node IRIs are `urn:gesetzgraph:{{version}}:` plus the node ID.
+`eli:cites` its citation targets, and `gg:eid` (namespace `urn:gesetzgraph:vocab:`) its NeuRIS eId where it has one.
+Node IRIs are `urn:gesetzgraph:{{version}}:` plus the node ID.
 
 ## Court decisions
 

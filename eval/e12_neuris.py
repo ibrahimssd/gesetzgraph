@@ -14,6 +14,9 @@ Reads data/eli/ (gesetz_graph.eli: laws_eli.parquet, node_eids.parquet, sentence
 2. Reach. Laws with a NeuRIS ELI; units with an eId, per type; laws NeuRIS does not hold (BGB, GG, … in 2026).
 3. Reference markup. How many of NeuRIS's LegalDocML.de files contain a reference element (`<akn:ref>`), and whether
    any points outside its own document: does the official source already link provisions? (It does not.)
+4. ELI template. Could the work ELI be derived from the promulgation reference ("BGBl I 2013, 367" ->
+   eli/bund/bgbl-1/2013/s367)? Share of NeuRIS's own work ELIs the template reproduces: the evidence for minting no ELI
+   for the laws NeuRIS lacks (they are minted by the official publisher only, and the template does not hold).
 """
 from __future__ import annotations
 
@@ -29,7 +32,32 @@ from common import DATA, pct, wilson, write_result   # noqa: E402
 from e2_official_xml import start_sig                 # noqa: E402
 
 ELI = DATA / "eli"
+RELEASE_LAWS = DATA / "release" / "1.0.0" / "laws.parquet"
 NEURIS_XML = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "neuris" / "xml"
+
+
+def eli_template(laws_path: Path) -> dict:
+    """How many work ELIs equal the template eli/bund/bgbl-{1,2}/<year>/s<first page> of the law's `fundstelle`."""
+    import re
+    import pyarrow.parquet as pq
+    laws = pq.read_table(laws_path, columns=["fundstelle", "eli_work"]).to_pylist()
+    c, examples = Counter(), {}
+    for r in laws:
+        if not r["eli_work"]:
+            continue
+        c["laws_with_eli"] += 1
+        m = re.match(r"BGBl (I|II) (\d{4}), (\d+)", r["fundstelle"] or "")
+        guess = f"eli/bund/bgbl-{1 if m.group(1) == 'I' else 2}/{m.group(2)}/s{m.group(3)}" if m else None
+        if guess == r["eli_work"]:
+            c["template_match"] += 1
+        else:
+            kind = ("no page reference (since 2023: issue number)" if not m and "Nr" in (r["fundstelle"] or "")
+                    else "historical (date + FNA number)" if "/hist/" in r["eli_work"]
+                    else "other gazette (BAnz, …)" if not m
+                    else "another page of the act (Artikelgesetz)")
+            c[f"mismatch: {kind}"] += 1
+            examples.setdefault(kind, [r["fundstelle"], r["eli_work"]])
+    return {**dict(c), "pct_template_match": pct(c["template_match"], c["laws_with_eli"]), "examples": examples}
 
 
 def reference_markup(folder: Path) -> dict:
@@ -81,6 +109,7 @@ def main() -> None:
         "laws_with_eli": len(laws), "law_matching": report.get("laws"),
         "eids": len(eids), "alignment": {k: v for k, v in report.items() if k != "laws"},
         "reference_markup": reference_markup(NEURIS_XML) if NEURIS_XML.exists() else None,
+        "eli_template": eli_template(RELEASE_LAWS) if RELEASE_LAWS.exists() else None,
         "examples": examples,
     }
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, ensure_ascii=False, indent=1))
