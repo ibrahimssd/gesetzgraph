@@ -76,6 +76,12 @@ def collect() -> dict:
     n.update(report_numbers())
     n["not_linked"] = sum(v for k, v in n.items() if k.startswith("nl_") and k[3:] in NOT_LINKED)
     n["nl_other"] = sum(n.get(f"nl_{k}", 0) for k in OTHER_NOT_LINKED)      # small reasons, one row in the paper
+    # share of the single references found in the laws that were linked (E4 funnel; a reference to the citing unit
+    # itself is left out; "already_linked" = an earlier reference in the same text already made the edge)
+    funnel = e4.get("funnel_outcomes", {})
+    if funnel:
+        n["linked_refs"] = funnel.get("linked", 0) + funnel.get("already_linked", 0)
+        n["pct_linked_refs"] = round(100 * n["linked_refs"] / (n["linked_refs"] + n["not_linked"]), 1)
 
     # nodes and laws (from the release files)
     import pyarrow.parquet as pq
@@ -208,6 +214,9 @@ def layer_numbers(c: dict) -> dict:
         n["court_decisions"], n["court_links"] = r["decisions"], r["outcome:linked"]
         n["court_not_linked"] = sum(v for k, v in r.items() if k.startswith("outcome:") and k != "outcome:linked")
         n["court_no_law_named"] = r.get("outcome:no_law_named", 0)
+        found = n["court_links"] + n["court_not_linked"]
+        n["pct_court_linked"] = round(100 * n["court_links"] / found, 1)
+        n["pct_court_linked_law_named"] = round(100 * n["court_links"] / (found - n["court_no_law_named"]), 1)
         for k in NOT_LINKED:                                      # the reasons, as for the statutes (nl_*)
             n[f"court_nl_{k}"] = r.get(f"outcome:{k}", 0)
         n["court_nl_other"] = sum(n[f"court_nl_{k}"] for k in OTHER_NOT_LINKED)
