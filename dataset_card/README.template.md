@@ -344,7 +344,8 @@ The graph keeps every date the law writes down; dates are read, never inferred.
 
 ## Versions over time
 
-This release is one snapshot: the texts of {{snapshot}}. The next release adds the graph of 2019-06-10, built with the
+This release is one snapshot: the texts of {{snapshot}}. The next release, planned for 2027, adds the graph of
+2019-06-10, built with the
 same code from QuantLaw's daily archive of gesetze-im-internet.de, and the history of every unit since: when it changed,
 and through which amending act.
 
@@ -459,8 +460,8 @@ GesetzGraph is a derived database, released under the
 |---|---|---|
 | {{version}} | {{export_date}} | first release |
 
-New versions are built for new corpus snapshots, each archived with its own DOI. The next release adds the graph of 2019
-and the history of every unit since: when it changed, and through which amending act.
+New versions are built for new corpus snapshots, each archived with its own DOI. The next release, planned for 2027, adds the
+graph of 2019 and the history of every unit since: when it changed, and through which amending act.
 
 ## Citation
 
