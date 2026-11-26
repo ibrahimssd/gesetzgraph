@@ -38,8 +38,6 @@ release). `python eval/paper_numbers.py` collects every number on this page from
 |---|---|---|---|---|
 | E13 courts | Open Legal Data's case → law edges ({{e13_old_triples}} decision–law–§ triples in scope) | the court layer as (decision, law, §) triples | recall {{pct_e13_recall}} % (at least {{pct_e13_min_jurisdiction}} % in every jurisdiction); {{pct_e13_gg_in_old}} % of ours are in OLD; {{pct_e13_below_section}} % of the shared links go below the § | `e13_courts.py`, `e13_courts.json` |
 | E13 version drift | decision dates | citations of parts that no longer exist, per 100 links, by decision year | {{e13_drift_2000}} (decisions of 2000) → {{e13_drift_2026}} (2026) | same |
-| E14 2019 snapshot | the source of 2019 | E1 on the 2019 graph | {{pct_e14_e1_2019}} % of the words kept | `e14_evolution.py`, `e14_evolution.json` |
-| E14 noise floor | the same day from two sources (this release vs the archive's 2026-05-01) | the 2019 → 2026 comparison run on one day | {{pct_e14_noise_satz}} % of the Sätze, {{pct_e14_noise_absatz}} % of the Absätze identical | same |
 | E17 definitions | the citations "X im Sinne des § Y" | does § Y hold an extracted definition (of X) | {{pct_def_target_has_definition}} % hold one, {{pct_def_term_found_where_defined}} % of those of X (descriptive; a lower bound) | `e17_definitions.py`, `e17_definitions.json` |
 
 ## Build

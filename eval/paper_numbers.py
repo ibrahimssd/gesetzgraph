@@ -310,6 +310,7 @@ def judge_numbers(e10: dict) -> dict:
     return out
 
 
+NEXT_RELEASE_ONLY = {"e14_evolution.json"}       # results about the 2019 graph and 2019 -> 2026 (next release)
 OTHER_NOT_LINKED = ("anlage_not_in_graph", "paragraf_not_in_graph", "law_not_in_graph", "parse_error")
 NOT_LINKED = {"law_not_in_graph", "sub_reference_not_found", "not_found_by_bundesrecht", "law_named_but_unknown",
               "paragraf_not_in_graph", "parse_error", "dotted_paragraf", "anlage_not_in_graph"}
@@ -381,6 +382,9 @@ def main() -> None:
     (RELEASE / "VALIDATION.md").write_text(fill(VALIDATION, n), encoding="utf-8")
     (RELEASE / "quality").mkdir(exist_ok=True)
     for f in sorted((DATA / "eval").glob("*.json")):
+        if f.name in NEXT_RELEASE_ONLY:                       # 2019 -> 2026: not part of release 1.0.0
+            (RELEASE / "quality" / f.name).unlink(missing_ok=True)
+            continue
         shutil.copyfile(f, RELEASE / "quality" / f.name)
     refresh_manifest()
     print(json.dumps(n, ensure_ascii=False, indent=1))

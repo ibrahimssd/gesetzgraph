@@ -31,8 +31,7 @@ __all__ = ["load", "GesetzGraph"]
 
 FILES = ("nodes.parquet", "cites.parquet", "laws.parquet")
 LAYERS = {"definitions": "definitions.parquet", "decisions": "decisions/decisions.parquet",
-          "decision_cites": "decisions/decision_cites.parquet", "changes": "changes/changes.parquet",
-          "edges_changed": "changes/edges_changed.parquet"}
+          "decision_cites": "decisions/decision_cites.parquet"}
 
 
 def load(path: str | Path, texts: bool = True) -> "GesetzGraph":
@@ -205,7 +204,7 @@ class GesetzGraph:
         return f
 
     def layer(self, name: str) -> pd.DataFrame:
-        """A whole layer table (definitions, decisions, changes, edges_changed; decision_cites has ~10M
+        """A whole layer table (definitions, decisions; decision_cites has ~10M
         rows: use court_citations)."""
         if name not in self._layers:
             self._layers[name] = pd.read_parquet(self._layer_file(name))

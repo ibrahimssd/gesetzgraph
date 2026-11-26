@@ -30,8 +30,6 @@ configs:
   data_files: decisions/decisions.parquet
 - config_name: decision_cites
   data_files: decisions/decision_cites.parquet
-- config_name: changes
-  data_files: changes/changes.parquet
 ---
 
 # GesetzGraph {{version}}: a sentence-level citation graph of German federal law
@@ -46,8 +44,7 @@ the sentence and the lettered item, and every reference that can be resolved wit
   {{cites}} citation edges ({{cites_cross}} between laws), each with the reference it came from and how it was resolved.
 - **References not linked are listed too**, each with the reason ({{not_linked}} in the laws), so nothing is guessed.
 - **Linked layers:** {{court_links}} citations from {{court_decisions}} court decisions resolved to the same units;
-  the official ELI identifiers of {{laws_with_eli}} laws; dates, legal definitions and the function of each reference;
-  the graph of 2019 and what changed since.
+  the official ELI identifiers of {{laws_with_eli}} laws; dates, legal definitions and the function of each reference.
 - **Checked without annotators**, against sources the graph is not built from (see [Quality](#quality) and
   `VALIDATION.md`).
 
@@ -68,7 +65,6 @@ that tyres must meet "den Anforderungen des § 36 Absatz 4 der Straßenverkehrs-
 | Text kept from the source | {{pct_e1_word_recall}} % of the words, none added |
 | Court decisions | {{court_decisions}} decisions, {{court_links}} citations linked to units |
 | Official identifiers | {{laws_with_eli}} laws with an ELI, {{nodes_with_eid}} units with a LegalDocML.de eId |
-| Time | the graph of 2019-06-10 next to this one, and the status of every §, Absatz and Satz between the two |
 | Build | one command, {{build_seconds}} s on one CPU core, byte-identical when repeated |
 
 > **Not legal advice.** The texts are those of {{snapshot}} (plus documents published until {{gii_until}}). Laws
@@ -113,13 +109,10 @@ kg.closure("BGB::§ 437::Abs 1::Satz 1", hops=2) # units reached in at most two 
 | `definitions` (`definitions.parquet`) | {{definitions}} | a legal definition the text marks: term, unit, pattern |
 | `decisions` (`decisions/decisions.parquet`) | {{court_decisions}} | a court decision: court, date, file number, ECLI |
 | `decision_cites` (`decisions/decision_cites.parquet`) | {{court_links}} | a citation in a decision, linked to a unit |
-| `changes` (`changes/changes.parquet`) | {{changes_rows}} | a §, Absatz or Satz of 2019 or 2026 and how it changed |
 | `citation_spans.jsonl` | {{spans}} | a citation found in a text, with every reference it gave and what became of it (linked, or why not) |
 | `temporal_spans.jsonl` | {{temporal_spans}} | a dated expression in a text or footnote |
 | `decisions/decision_unlinked.jsonl.gz` | {{court_not_linked}} | a citation in a decision that was not linked, with the reason |
-| `changes/edges_changed.parquet` | {{edges_changed_rows}} | a citation edge added or removed between 2019 and 2026 |
 | `gesetzgraph.jsonld.gz` | {{jsonld_resources}} | the graph in JSON-LD with the ELI ontology |
-| `snapshot-2019/` | | the graph of 2019-06-10 in the same format |
 | `neo4j/` | | `nodes.csv`, `contains.csv`, `cites.csv` for `neo4j-admin database import` |
 | `nodes.jsonl.gz`, `cites.jsonl.gz` | | the same rows as the Parquet files, as JSON lines |
 | `VALIDATION.md`, `quality/` | | every quality check with its method and result; the result files |
@@ -351,35 +344,9 @@ The graph keeps every date the law writes down; dates are read, never inferred.
 
 ## Versions over time
 
-The release holds two snapshots built with the same code: this graph (texts of {{snapshot}}) and `snapshot-2019/`
-(texts of 2019-06-10: {{s2019_laws}} documents, {{s2019_nodes}} units, {{s2019_cites}} citation edges), built from
-QuantLaw's daily archive of gesetze-im-internet.de
-([QuantLaw/gesetze-im-internet](https://github.com/QuantLaw/gesetze-im-internet)).
-
-`changes` compares them: every Paragraf (or Einheit, Anlage), Absatz and Satz of either snapshot, aligned by the law's
-document number (BJNR…) and the unit's path below the law. Of the {{e14_paragrafen_aligned}} units in both snapshots,
-{{e14_paragrafen_changed}} changed. Comparing two sources of the same day gives the noise floor:
-{{pct_e14_noise_satz}} % of the sentences are identical.
-
-<details>
-<summary>All columns of <code>changes</code> and <code>edges_changed</code></summary>
-
-| `changes` column | Meaning |
-|---|---|
-| `law`, `path`, `level` | the law's document number, the unit's path below it, the level (`unit`, `Absatz`, `Satz`) |
-| `id_old`, `id_new` | the node ID in 2019 and in 2026 |
-| `status` | `unchanged`, `changed`, `added`, `removed`, `moved` (same text now elsewhere), `moved_here` (its new place), `added_with_law`, `removed_with_law` |
-| `similarity` | for `changed`: the share of words kept (0–1) |
-| `moved_to` | for `moved`: where the text is now |
-| `cited_by_new`, `cited_by_laws_new` | for changed §§: citations into them in 2026, and from how many laws |
-| `in_release` | the 2026 ID exists in this release (`changes` is built from the archive's copy of {{snapshot}}, so an ID can differ) |
-
-`edges_changed` lists citation edges `added` or `removed` between 2019 and 2026 (`source`, `target` as law-number
-paths, `change`).
-
-</details>
-
-The next release adds the history of every unit in between: when it changed, and through which amending act.
+This release is one snapshot: the texts of {{snapshot}}. The next release adds the graph of 2019-06-10, built with the
+same code from QuantLaw's daily archive of gesetze-im-internet.de, and the history of every unit since: when it changed,
+and through which amending act.
 
 ## Coverage
 
@@ -408,7 +375,6 @@ were resolved faithfully, against sources GesetzGraph is not built from. The cod
 | E11 law → law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
 | E13 decision → law | Open Legal Data's case citations ({{e13_old_triples}} decision–law–§ triples) | recall {{pct_e13_recall}} %; at least {{pct_e13_min_jurisdiction}} % in every jurisdiction |
 | E9 converter | the corpus records it reproduces | {{pct_e9_units_identical}} % of {{e9_units}} §§ identical |
-| E14 2019 snapshot | the source; the same day from two sources | {{pct_e14_e1_2019}} % of the words kept; {{pct_e14_noise_satz}} % of the Sätze identical |
 | E7 rebuild | a second build | byte-identical: {{e7_identical}} |
 | E10 two LLM judges (supporting only) | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
 
@@ -470,7 +436,7 @@ citations that the gold of such datasets refers to. Checked against each dataset
 | [GerLayQA](https://aclanthology.org/2024.eacl-long.122/) (EACL 2024) | German | 21k laymen's questions with lawyers' answers grounded in law-book paragraphs | gold at the level of the §; GesetzGraph resolves citations below it, to Absatz, Satz and Nummer |
 | [GerLeRB](https://dl.gi.de/handle/20.500.12116/47929) (RVI 2025) | German | 367 questions, each with at least one relevant paragraph among 90,798 statutory paragraphs | retrieval with § gold; GesetzGraph adds the units below the § and the citations between them |
 | [BenGER](https://aclanthology.org/2026.findings-emnlp.1266/) (Findings of EMNLP 2026) | German | 596 exam-style case tasks and 531 short doctrinal tasks on subsumption | a reasoning benchmark; GesetzGraph is the statute structure such answers rest on |
-| [Temporal statutory QA](https://github.com/TUMLegalTech/temporal_bias) (Prior et al., [arXiv 2605.23497](https://arxiv.org/abs/2605.23497), ICAIL 2026) | German | 312 expert-validated, time-sensitive questions on BGB, StPO, AO, EStG, BauGB and HGB | GesetzGraph has the graph of 2019 and what changed since, not every version in between |
+| [Temporal statutory QA](https://github.com/TUMLegalTech/temporal_bias) (Prior et al., [arXiv 2605.23497](https://arxiv.org/abs/2605.23497), ICAIL 2026) | German | 312 expert-validated, time-sensitive questions on BGB, StPO, AO, EStG, BauGB and HGB | GesetzGraph 1.0 is one snapshot; the next release adds the history of every unit since 2019 |
 
 </details>
 
@@ -482,7 +448,6 @@ citations that the gold of such datasets refers to. Checked against each dataset
 | official XML of [gesetze-im-internet.de](https://www.gesetze-im-internet.de) | documents published later, {{n_anlage_xml}} annex texts | official works (§ 5 UrhG) |
 | [Open Legal Data](https://openlegaldata.io) (dump of 2026-05-20) | the court layer (metadata, each citation's string and position; no decision texts) | ODbL 1.0 |
 | [NeuRIS](https://docs.rechtsinformationen.bund.de) | ELI and eId identifiers only (no texts) | no licence stated (trial service) |
-| [QuantLaw/gesetze-im-internet](https://github.com/QuantLaw/gesetze-im-internet) | the 2019 snapshot and the 2019 → 2026 changes | BSD-3-Clause (archive); texts are official works |
 
 GesetzGraph is a derived database, released under the
 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code that builds it is Apache-2.0:
@@ -494,8 +459,8 @@ GesetzGraph is a derived database, released under the
 |---|---|---|
 | {{version}} | {{export_date}} | first release |
 
-New versions are built for new corpus snapshots, each archived with its own DOI. The next release adds the history of
-every unit since 2019: when it changed, and through which amending act.
+New versions are built for new corpus snapshots, each archived with its own DOI. The next release adds the graph of 2019
+and the history of every unit since: when it changed, and through which amending act.
 
 ## Citation
 
