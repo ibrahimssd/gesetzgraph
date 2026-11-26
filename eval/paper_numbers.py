@@ -149,6 +149,9 @@ def collect() -> dict:
     exact = agree.get("exact", 0) + agree.get("annex_exact", 0)
     n["pct_ref_exact"] = round(100 * exact / max(1, agree.get("edges", 1)), 2)
     n["pct_e5_padas"] = e5.get("padas", {}).get("gold_exists_pct")
+    pr = e5.get("padas", {}).get("rows", {})     # PaDaS: all rows; those to federal law with one target are checked
+    n["e5_padas_rows"], n["e5_padas_evaluated"] = pr.get("rows"), pr.get("evaluated")
+    n["e5_padas_exist"] = e5.get("padas", {}).get("gold_node_exists", {}).get("ok")
     n["pct_e5_bgh"] = e5.get("bgh", {}).get("linked_pct")
     n["e5_bgh_cases"] = 12037
     n["pct_e9_units_identical"] = e9.get("rates_pct", {}).get("units_identical_ignoring_spaces")
@@ -194,6 +197,7 @@ def layer_numbers(c: dict) -> dict:
         drift = e13["sub_reference_not_found_per_100_links_by_year"]
         n.update({"pct_e13_recall": e13["pct_old_recall"], "pct_e13_gg_in_old": e13["pct_gg_in_old"],
                   "e13_old_triples": e13["old_triples"], "pct_e13_min_jurisdiction": min(named),
+                  "e13_old_out_of_scope": e13["old_out_of_scope"].get("law not in GesetzGraph", 0),
                   "pct_e13_below_section": e13["shared_links_below_section_pct"],
                   "e13_drift_2000": drift.get("2000"), "e13_drift_2026": drift.get(max(drift))})
     # laws NeuRIS does not (yet) give an ELI, and how much of the citing points into them
@@ -217,7 +221,7 @@ def layer_numbers(c: dict) -> dict:
         found = n["court_links"] + n["court_not_linked"]
         n["pct_court_linked"] = round(100 * n["court_links"] / found, 1)
         n["pct_court_linked_law_named"] = round(100 * n["court_links"] / (found - n["court_no_law_named"]), 1)
-        for k in NOT_LINKED:                                      # the reasons, as for the statutes (nl_*)
+        for k in sorted(NOT_LINKED):                              # the reasons, as for the statutes (nl_*)
             n[f"court_nl_{k}"] = r.get(f"outcome:{k}", 0)
         n["court_nl_other"] = sum(n[f"court_nl_{k}"] for k in OTHER_NOT_LINKED)
         dc = RELEASE / "decisions" / "decision_cites.parquet"
@@ -272,6 +276,8 @@ def old_numbers(e11: dict) -> dict:
     grp = lambda prefix: next((v for k, v in g.items() if k.startswith(prefix)), 0)   # noqa: E731
     old_only = max(1, a["old_only"])
     return {
+        "old_edges": e11["old"]["edges"], "old_edges_million": round(e11["old"]["edges"] / 1e6, 1),
+        "old_law_sourced": e11["old"]["law_sourced"],
         "old_pairs": a["both"] + a["old_only"], "gg_pairs_old_scope": a["both"] + a["gg_only"], "old_both": a["both"],
         "pct_old_in_gg": a["share_of_old_in_gg"], "pct_gg_in_old": a["share_of_gg_in_old"],
         "old_cross_law_pairs": e11["agreement_cross_law"]["both"] + e11["agreement_cross_law"]["old_only"],

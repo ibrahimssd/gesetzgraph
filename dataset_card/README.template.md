@@ -376,9 +376,9 @@ were resolved faithfully, against sources GesetzGraph is not built from. The cod
 | E2 text | the official XML (laws unchanged since the snapshot) | recall {{pct_e2_recall}} %, precision {{pct_e2_precision}} % |
 | E12 sentence boundaries | NeuRIS's sentence-end markers ({{e12_sentences}} sentences, {{e12_absaetze}} Absätze) | F1 {{pct_e12_satz_f1}} %; {{pct_e12_absatz_exact}} % of the Absätze split exactly alike |
 | E4 citation edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
-| E5 references | the PaDaS-Lab gold annotations | {{pct_e5_padas}} % found in the graph |
+| E5 references | the PaDaS-Lab gold annotations ({{e5_padas_evaluated}} of their {{e5_padas_rows}} references cite federal law with one target) | for {{pct_e5_padas}} % of them the cited unit exists in the graph |
 | E11 law → law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
-| E13 decision → law | Open Legal Data's case citations ({{e13_old_triples}} decision–law–§ triples) | recall {{pct_e13_recall}} %; at least {{pct_e13_min_jurisdiction}} % in every jurisdiction |
+| E13 decision → law | Open Legal Data's case citations of the laws in the graph ({{e13_old_triples}} decision–law–§ triples; {{e13_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_e13_recall}} %; at least {{pct_e13_min_jurisdiction}} % in every jurisdiction |
 | E9 converter | the corpus records it reproduces | {{pct_e9_units_identical}} % of {{e9_units}} §§ identical |
 | E7 rebuild | a second build | byte-identical: {{e7_identical}} |
 | E10 two LLM judges (supporting only) | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
