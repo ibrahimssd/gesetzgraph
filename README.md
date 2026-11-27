@@ -22,8 +22,8 @@ checks them.
 ## Data
 
 - Hugging Face: https://huggingface.co/datasets/ibrahimssd11/gesetzgraph (from the release on) — Parquet, JSONL,
-  JSON-LD (ELI ontology) and Neo4j files, with the dataset card (datasheet) and `VALIDATION.md`.
-- Zenodo: *DOI at release* (the frozen version).
+  JSON-LD (ELI ontology) and Neo4j files, with the dataset card (datasheet) and `VALIDATION.md`; each release is a
+  tagged revision (`v1.0.0`) with its own DOI.
 
 ```python
 import gesetzgraph as gg                      # pip install .   (pandas + pyarrow)

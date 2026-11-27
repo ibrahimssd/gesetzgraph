@@ -465,7 +465,7 @@ GesetzGraph is a derived database, released under the
 |---|---|---|
 | {{version}} | {{export_date}} | first release |
 
-New versions are built for new corpus snapshots, each archived with its own DOI. The next release, planned for 2027, adds the
+New versions are built for new corpus snapshots, each a tagged revision of this dataset with its own DOI. The next release, planned for 2027, adds the
 graph of 2019 and the history of every unit since: when it changed, and through which amending act.
 
 ## Citation
