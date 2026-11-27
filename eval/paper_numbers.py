@@ -160,6 +160,12 @@ def collect() -> dict:
     bf = cov.get("by_folder", {}).get("no_sections", {})
     n["cov_gone"] = bf.get("xml_not_available")
     n["cov_title_only"] = bf.get("no_text (formulas or title only)")
+    # every listed document not in the graph: no text (gone from the portal, or title / formulas only), or text
+    # without units that a later release can recover
+    groups = [cov.get("by_folder", {}).get(f, {}) for f in ("no_sections", "sections_without_units")]
+    n["cov_missing"] = sum(sum(g.values()) for g in groups)
+    n["cov_no_text"] = sum(g.get("xml_not_available", 0) + g.get("no_text (formulas or title only)", 0) for g in groups)
+    n["cov_recoverable"] = n["cov_missing"] - n["cov_no_text"]
     n["diff_edges_removed"] = sum((diff.get("edges_removed") or {}).values())
     n.update(judge_numbers(load("e10_llm_judge")))
     n.update(old_numbers(load("e11_open_legal_data")))
