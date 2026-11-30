@@ -13,7 +13,7 @@
     g = kg.to_networkx()                               # the full graph (needs networkx)
 
     kg.court_citations("STVO2013::§ 2", within=True)   # court decisions citing § 2 StVO or a part of it
-    kg.layer("definitions")                            # a layer as a DataFrame (see LAYERS)
+    kg.layer("footnotes")                              # a layer as a DataFrame (see LAYERS)
 
 Only pandas and pyarrow are needed (networkx for to_networkx). Node IDs, columns and the meaning of each field are
 described in the dataset card.
@@ -30,7 +30,7 @@ __version__ = "1.0.0"
 __all__ = ["load", "GesetzGraph"]
 
 FILES = ("nodes.parquet", "cites.parquet", "laws.parquet")
-LAYERS = {"footnotes": "footnotes.parquet", "definitions": "definitions.parquet",
+LAYERS = {"footnotes": "footnotes.parquet",
           "decisions": "decisions/decisions.parquet", "decision_cites": "decisions/decision_cites.parquet"}
 
 
@@ -203,7 +203,7 @@ class GesetzGraph:
         return f
 
     def layer(self, name: str) -> pd.DataFrame:
-        """A whole layer table (definitions, decisions; decision_cites has ~10M
+        """A whole layer table (footnotes, decisions; decision_cites has ~10M
         rows: use court_citations)."""
         if name not in self._layers:
             self._layers[name] = pd.read_parquet(self._layer_file(name))

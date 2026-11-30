@@ -105,10 +105,12 @@ def collect() -> dict:
     # release; the paper says so)
     with (KG / "temporal_spans.jsonl").open(encoding="utf-8") as f:
         n["temporal_spans"] = sum(1 for _ in f)
-    defs = pq.read_table(RELEASE / "definitions.parquet", columns=["term_key", "pattern"]).to_pandas()
-    n["definitions"], n["definition_terms"] = len(defs), int(defs["term_key"].nunique())
+    # legal definitions: in the build, not in release 1.0.0 (an ICAIL study compares them with LLMs)
+    with (KG / "definitions.jsonl").open(encoding="utf-8") as f:
+        defs = [json.loads(line) for line in f]
+    n["definitions"], n["definition_terms"] = len(defs), len({d["term_key"] for d in defs})
     for k in ("list_quoted", "list_colon", "list_plain", "im_sinne", "titled", "parenthetical"):
-        n[f"def_{k}"] = int((defs["pattern"] == k).sum())
+        n[f"def_{k}"] = sum(d["pattern"] == k for d in defs)
 
     # quality
     n["pct_e1_word_recall"] = round(e1.get("token_recall_pct", 0), 2)
@@ -299,7 +301,8 @@ def judge_numbers(e10: dict) -> dict:
     return out
 
 
-NEXT_RELEASE_ONLY = {"e14_evolution.json"}       # results about the 2019 graph and 2019 -> 2026 (next release)
+NEXT_RELEASE_ONLY = {"e14_evolution.json",      # results about the 2019 graph and 2019 -> 2026 (next release)
+                     "e17_definitions.json"}    # legal definitions: build only (ICAIL study), not in release 1.0.0
 OTHER_NOT_LINKED = ("anlage_not_in_graph", "paragraf_not_in_graph", "law_not_in_graph", "parse_error")
 NOT_LINKED = {"law_not_in_graph", "sub_reference_not_found", "not_found_by_bundesrecht", "law_named_but_unknown",
               "paragraf_not_in_graph", "parse_error", "dotted_paragraf", "anlage_not_in_graph"}

@@ -26,8 +26,6 @@ configs:
   data_files: laws.parquet
 - config_name: footnotes
   data_files: footnotes.parquet
-- config_name: definitions
-  data_files: definitions.parquet
 - config_name: decisions
   data_files: decisions/decisions.parquet
 - config_name: decision_cites
@@ -50,7 +48,7 @@ the sentence and the lettered item, and every reference that can be resolved wit
   {{cites}} citation edges ({{cites_cross}} between laws), each with the reference it came from and how it was resolved.
 - **References not linked are listed too**, each with the reason ({{not_linked}} in the laws), so nothing is guessed.
 - **Linked layers:** {{court_links}} citations from {{court_decisions}} court decisions resolved to the same units;
-  the official ELI identifiers of {{laws_with_eli}} laws; legal definitions.
+  the official ELI identifiers of {{laws_with_eli}} laws.
 - **Checked without annotators**, against sources the graph is not built from (see [Quality](#quality) and
   `VALIDATION.md`).
 
@@ -113,7 +111,6 @@ kg.closure("BGB::§ 437::Abs 1::Satz 1", hops=2) # units reached in at most two 
 | `cites` (`cites.parquet`) | {{cites}} | a citation edge: from the unit that contains a reference to the unit it names |
 | `laws` (`laws.parquet`) | {{codes}} | a document: abbreviations, title, footnotes, ELI, sizes, citation counts |
 | `footnotes` (`footnotes.parquet`) | {{n_with_fussnoten}} | the editorial footnotes of a unit: where it applies or not, deviations by the Länder, first application |
-| `definitions` (`definitions.parquet`) | {{definitions}} | a legal definition the text marks: term, unit, pattern |
 | `decisions` (`decisions/decisions.parquet`) | {{court_decisions}} | a court decision: court, date, file number, ECLI |
 | `decision_cites` (`decisions/decision_cites.parquet`) | {{court_links}} | a citation in a decision, linked to a unit |
 | `citation_spans.jsonl` | {{spans}} | a citation found in a text, with every reference it gave and what became of it (linked, or why not) |
@@ -290,23 +287,6 @@ GesetzGraph reuses the identifiers that NeuRIS, the federal legal information po
 `eli:cites` its citation targets and `gg:eid` (namespace `urn:gesetzgraph:vocab:`) its eId. IRIs are
 `urn:gesetzgraph:{{version}}:` plus the node ID.
 
-## Legal definitions
-
-`definitions` holds the {{definitions}} definitions ({{definition_terms}} distinct terms) that the text marks as such;
-nothing is inferred.
-
-| `pattern` | Definitions | Example |
-|---|---|---|
-| `list_quoted` | {{def_list_quoted}} | "Im Sinne dieses Gesetzes ist 1. „Verbraucher“ …" |
-| `list_colon` | {{def_list_colon}} | "2. Erzeuger: jede Person, die …" |
-| `list_plain` | {{def_list_plain}} | "3. Unternehmer eine natürliche … Person, die …" |
-| `im_sinne` | {{def_im_sinne}} | "Kraftfahrzeuge im Sinne dieses Gesetzes sind …" |
-| `titled` | {{def_titled}} | § 13 BGB, titled "Verbraucher": "Verbraucher ist jede …" |
-| `parenthetical` | {{def_parenthetical}} | "… die Bundesnetzagentur (Regulierungsbehörde)" (the least certain pattern) |
-
-Columns: `term`, `term_key` (lower case), `node`, `code`, `field` and `start`/`end` (where the term stands),
-`pattern`, `scope` (`law`, `part` or `section`: where the definition applies).
-
 ## Versions over time
 
 This release is one snapshot: the texts of {{snapshot}}. The next release, planned for 2027, adds the graph of
@@ -345,7 +325,7 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
 | Q13 law → law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
 | Q14 two LLM judges (supporting only) | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
 | Q15 decision → law | Open Legal Data's case citations of the laws in the graph ({{e13_old_triples}} decision–law–§ triples; {{e13_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_e13_recall}} %; at least {{pct_e13_min_jurisdiction}} % in every jurisdiction |
-| Q18 rebuild | a second build | byte-identical: {{e7_identical}} |
+| Q17 rebuild | a second build | byte-identical: {{e7_identical}} |
 
 **Known limits**
 
@@ -358,7 +338,6 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
 - **Sentences** are split automatically ({{pct_e3_false_split}} % probable false splits).
 - **One snapshot of the text.** A reference to an earlier version ("in der am … geltenden Fassung", "a.F." in a
   decision) is linked to the snapshot's text; the version it names comes with the next release.
-- **Definitions** are taken only where the text marks them; `parenthetical` is the least certain pattern.
 
 ## Intended uses
 

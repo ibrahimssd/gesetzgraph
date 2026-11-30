@@ -5,7 +5,7 @@ sources say: the official XML, the sentence ends that NeuRIS marks, the referenc
 gold annotations, Open Legal Data's citation graphs and a second build. Two LLM judges add supporting evidence. No
 check is tuned on the data it reports.
 
-The checks are numbered Q1–Q19 in the order of this page. Each names its script (in `eval/` of the code repository) and its result file (in `quality/` of this
+The checks are numbered Q1–Q18 in the order of this page. Each names its script (in `eval/` of the code repository) and its result file (in `quality/` of this
 release). `python eval/paper_numbers.py` collects every number on this page from those files; none is typed by hand.
 
 ## Text and structure
@@ -38,14 +38,13 @@ release). `python eval/paper_numbers.py` collects every number on this page from
 |---|---|---|---|---|
 | Q15 decision → law | Open Legal Data's case → law edges ({{e13_old_triples}} decision–law–§ triples citing laws in the graph; {{e13_old_out_of_scope}} cite laws not in it) | the court layer as (decision, law, §) triples | recall {{pct_e13_recall}} % (at least {{pct_e13_min_jurisdiction}} % in every jurisdiction); {{pct_e13_gg_in_old}} % of ours are in OLD; {{pct_e13_below_section}} % of the shared links go below the § | `e13_courts.py`, `e13_courts.json` |
 | Q16 version drift | decision dates | citations of parts that no longer exist, per 100 links, by decision year | {{e13_drift_2000}} (decisions of 2000) → {{e13_drift_2026}} (2026) | same |
-| Q17 definitions | the citations "X im Sinne des § Y" | does § Y hold an extracted definition (of X) | {{pct_def_target_has_definition}} % hold one, {{pct_def_term_found_where_defined}} % of those of X (descriptive; a lower bound) | `e17_definitions.py`, `e17_definitions.json` |
 
 ## Build
 
 | | Method | Result | Script, result file |
 |---|---|---|---|
-| Q18 reproducibility | a second full build from scratch; SHA-256 of nodes and edges | byte-identical: {{e7_identical}} | `e7_reproducibility.py`, `e7_reproducibility.json` |
-| Q19 coverage | what the official XML has for documents not in the graph | {{codes_no_sections}} documents without sections: {{cov_gone}} no longer online, {{cov_title_only}} title only | `coverage_study.py`, `coverage_study.json` |
+| Q17 reproducibility | a second full build from scratch; SHA-256 of nodes and edges | byte-identical: {{e7_identical}} | `e7_reproducibility.py`, `e7_reproducibility.json` |
+| Q18 coverage | what the official XML has for documents not in the graph | {{codes_no_sections}} documents without sections: {{cov_gone}} no longer online, {{cov_title_only}} title only | `coverage_study.py`, `coverage_study.json` |
 
 ## Descriptive statistics
 

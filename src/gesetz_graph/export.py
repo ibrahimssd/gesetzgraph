@@ -12,7 +12,6 @@ Writes:
     laws.parquet            one row per law (Code): abbreviations, titles, source, footnotes, ELI, sizes, citation counts
     citation_spans.jsonl    every citation found in a text, its character offsets and outcome (from the build, without
                             the version clause (next release), the resolver's note and from_graph)
-    definitions.parquet     every legal definition marked in the text: term, node, offsets, pattern, scope
     gesetzgraph.jsonld.gz   the graph in the ELI ontology (JSON-LD): laws, subdivisions, is_part_of, cites; laws link
                             to their official NeuRIS ELI with owl:sameAs (GesetzGraph's own IDs are urn:gesetzgraph:…)
     decisions/              the court layer (gesetz_graph/decisions.py), if built
@@ -69,10 +68,6 @@ CITE_COLUMNS = [
     ("source", pa.string()), ("target", pa.string()), ("source_type", pa.string()), ("target_level", pa.string()),
     ("source_code", pa.string()), ("target_code", pa.string()), ("cross_code", pa.bool_()),
     ("cited_ref", pa.string()), ("rule", pa.string()),
-]
-DEFINITION_COLUMNS = [
-    ("term", pa.string()), ("term_key", pa.string()), ("node", pa.string()), ("code", pa.string()),
-    ("field", pa.string()), ("start", pa.int32()), ("end", pa.int32()), ("pattern", pa.string()), ("scope", pa.string()),
 ]
 LAW_COLUMNS = [
     ("id", pa.string()), ("jurabk", pa.string()), ("amtabk", pa.string()), ("kurztitel", pa.string()),
@@ -147,14 +142,6 @@ def law_rows(graph, eli: dict | None = None):
                **{k: (eli or {}).get(c, {}).get(k) for k in ("eli_work", "eli_expression", "neuris_name")},
                "paragrafen": kinds[c, "Paragraf"], "einheiten": kinds[c, "Einheit"], "anlagen": kinds[c, "Anlage"],
                "nodes": sizes[c], "cites_out": out[c], "cites_in": inc[c], "cites_in_from_other_laws": inc_other[c]}
-
-
-def definition_rows(path: Path):
-    """Rows of definitions.parquet, from the build's definitions.jsonl (the law is the first part of the node ID)."""
-    with path.open(encoding="utf-8") as f:
-        for line in f:
-            d = json.loads(line)
-            yield {**{k: d.get(k) for k, _ in DEFINITION_COLUMNS}, "code": d["node"].split("::")[0]}
 
 
 def write_table(rows, columns, path: Path, jsonl: Path | None = None, batch: int = 200_000) -> int:
@@ -348,8 +335,8 @@ def main() -> None:
     (out / "temporal_spans.jsonl").unlink(missing_ok=True)      # next release (dates in the texts)
     counts["anlage_text_gii_xml"] = sum(1 for _, d in graph.nodes(data=True)
                                         if d["type"] == "Anlage" and d.get("text_source") == "gii_xml")
-    counts["definitions"] = write_table(definition_rows(args.kg / "definitions.jsonl"), DEFINITION_COLUMNS,
-                                        out / "definitions.parquet")
+    # legal definitions stay in the build (data/kg/definitions.jsonl): an ICAIL study compares them with LLMs
+    (out / "definitions.parquet").unlink(missing_ok=True)
     if not args.no_neo4j:
         write_neo4j(out / "nodes.parquet", out / "cites.parquet", out / "neo4j")
     if not args.no_layers:

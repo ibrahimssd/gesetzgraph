@@ -18,7 +18,7 @@ Reads the build under test (data/kg: definitions.jsonl, citation_spans.jsonl, co
    Measured on the full build (2026-11-24): only about a third of the cited units hold a marked definition. "X im Sinne
    des § Y" mostly points to where X is described or regulated ("Renten im Sinne des § 55 Abs. 1 Satz 2 BeamtVG"),
    not to a definition. So these rates describe how laws use "im Sinne"; they are not a recall measure of the
-   definition patterns (the precision of the patterns is checked with a judge sample, E10).
+   definition patterns (their precision is not measured yet; the ICAIL study T6 compares them with LLMs).
 """
 from __future__ import annotations
 

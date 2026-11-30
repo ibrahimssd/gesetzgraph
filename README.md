@@ -11,7 +11,7 @@ the unit it names:
   reference that is not linked is logged with its reason. Edges also say which version a reference names
   (`version_clause`) where the text says so.
 - **Linked layers** (separate tables, keyed by node ID): citations of 424k court decisions (Open Legal Data) resolved to
-  the same nodes; the official ELI identifiers and LegalDocML.de eIds (NeuRIS); dates; legal definitions. The graph of
+  the same nodes; the official ELI identifiers and LegalDocML.de eIds (NeuRIS). The graph of
   2019-06-10, what changed since and the amendment events per provision (when it changed, through which act) are built
   by the code from QuantLaw's archive of gesetze-im-internet.de and come with the next release.
 
@@ -31,7 +31,7 @@ kg = gg.load("path/to/release")
 kg.lookup("§ 62 Abs. 3 Satz 1 Nr. 1 AufenthG")    # {'status': 'exact', 'node': 'AUFENTHG2004::§ 62::Abs 3::Satz 1::Nr 1', …}
 kg.cited_by("STGB::§ 86", within=True)            # what cites § 86 StGB or a part of it
 kg.court_citations("STVO2013::§ 2::Abs 3a")       # court decisions citing it
-kg.layer("definitions")                           # the legal definitions the laws mark
+kg.layer("footnotes")                             # the editorial footnotes of the units
 ```
 
 More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
