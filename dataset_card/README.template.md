@@ -266,14 +266,14 @@ text of the Open Legal Data dump.
 | `jurisdiction`, `level_of_appeal`, `state` | the court's branch, its level, and its federal state (Open Legal Data's numeric ID) |
 | `date`, `file_number`, `type` | the decision's date, file number (Aktenzeichen) and kind ("Urteil", "Beschluss", …) |
 | `n_citations`, `n_refs`, `n_linked` | citations found, single references they gave, references linked |
-| `n_old_markers` | Open Legal Data's own citation markers in the decision |
+| `n_open_legal_data_markers` | the citation markers Open Legal Data found in the decision (its own extractor, linked to the § only) |
 
 | `decision_cites` column | Meaning |
 |---|---|
 | `decision_id`, `start`, `end`, `text` | the decision, the position of the citation in its text, the citation as written |
 | `ref`, `target`, `target_level`, `rule` | as for `cites` |
-| `found_by` | `ours` (only our finder), `old_marker` (only Open Legal Data's markers) or `both` |
-| `law_from_old` | the law was taken from Open Legal Data's marker (false for every row of this release) |
+| `found_by` | who found the citation: `ours` (only our finder), `open_legal_data` (only one of Open Legal Data's markers, resolved by our resolver) or `both` (our finder and a marker at the same place) |
+| `law_from_open_legal_data` | the citation names no law, and the law came from Open Legal Data's marker (false for every row of this release) |
 | `a_F` | the citation names an earlier version, "a.F." ({{court_a_F}} links) |
 | `version_clause`, `version_date` | as for `cites` ({{court_version_clause}} links) |
 | `law_amended_since` | the cited law was amended after the decision date ({{pct_court_law_amended_since}} % of the links): the court may have applied an earlier wording |

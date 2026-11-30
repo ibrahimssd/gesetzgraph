@@ -12,10 +12,10 @@ Open Legal Data (OLD) keeps, per decision, the full text (`markdown_content`) an
 citations name an Absatz, Satz or Nummer ("§ 73 Abs. 1 Satz 1 AsylG"). This module links them to the nodes the
 citation names, with the build's own resolution (link_text.TextLinker), from two sources per decision:
 
-    ours        our finder on the full text (every citation it finds, also those OLD missed)
-    old_marker  OLD's markers, resolved by us. A marker without a law name ("§ 5 der Verordnung") is retried with the
-                law OLD assigned to it (`law_from_old`)
-    both        a citation found by both (overlapping offsets)
+    ours             our finder on the full text (every citation it finds, also those OLD missed)
+    open_legal_data  OLD's markers, resolved by us. A marker without a law name ("§ 5 der Verordnung") is retried
+                     with the law OLD assigned to it (`law_from_open_legal_data`)
+    both             a citation found by both (overlapping offsets)
 
 Court spellings are read first, keeping every offset in OLD's text: non-breaking spaces, Roman Absatz numbers
 ("§ 434 I 2 BGB" -> "§ 434 Abs. 1 Satz 2 BGB") and Halbsatz ("Satz 1 2. Halbsatz" is cited down to the Satz).
@@ -212,8 +212,8 @@ class DecisionLinker:
                 linked = [mk for mk in (markers[i] for i in hit) if any(r["outcome"] == "linked" for r in mk["refs"])]
                 if linked:
                     refs, from_old = linked[0]["refs"], linked[0]["from_old"]
-            merged.append({**sp, "refs": refs, "found_by": "both" if hit else "ours", "law_from_old": from_old})
-        merged += [{**mk, "found_by": "old_marker", "law_from_old": mk["from_old"]}
+            merged.append({**sp, "refs": refs, "found_by": "both" if hit else "ours", "law_from_open_legal_data": from_old})
+        merged += [{**mk, "found_by": "open_legal_data", "law_from_open_legal_data": mk["from_old"]}
                    for i, mk in enumerate(markers) if i not in used]
 
         date = str(row.get("date") or "")[:10]
@@ -231,7 +231,7 @@ class DecisionLinker:
                     "ref": r.get("ref"), "target": target, "outcome": r["outcome"],
                     "target_level": self.text.tree.nodes[target]["type"] if target else None,
                     "rule": (r.get("from_graph") or "resolver") if target else None,
-                    "found_by": sp["found_by"], "law_from_old": bool(sp["law_from_old"]), "a_F": a_f,
+                    "found_by": sp["found_by"], "law_from_open_legal_data": bool(sp["law_from_open_legal_data"]), "a_F": a_f,
                     "version_clause": clause[0] if clause else None, "version_date": clause[1] if clause else None,
                     "law_amended_since": bool(target and date and amended and date < amended)})
         court = row.get("court") or {}
@@ -241,7 +241,7 @@ class DecisionLinker:
                   "state": None if court.get("state") is None else str(court.get("state")), "date": date or None,
                   "file_number": row.get("file_number"), "type": row.get("type"),
                   "n_citations": len(merged), "n_refs": len(rows), "n_linked": sum(r["target"] is not None for r in rows),
-                  "n_old_markers": len(markers)}
+                  "n_open_legal_data_markers": len(markers)}
         return record, rows
 
 
@@ -250,10 +250,10 @@ DECISION_COLUMNS = [("decision_id", pa.int64()), ("slug", pa.string()), ("ecli",
                     ("court_slug", pa.string()), ("jurisdiction", pa.string()), ("level_of_appeal", pa.string()),
                     ("state", pa.string()), ("date", pa.string()), ("file_number", pa.string()), ("type", pa.string()),
                     ("n_citations", pa.int32()), ("n_refs", pa.int32()), ("n_linked", pa.int32()),
-                    ("n_old_markers", pa.int32())]
+                    ("n_open_legal_data_markers", pa.int32())]
 CITE_COLUMNS = [("decision_id", pa.int64()), ("start", pa.int32()), ("end", pa.int32()), ("text", pa.string()),
                 ("ref", pa.string()), ("target", pa.string()), ("target_level", pa.string()), ("rule", pa.string()),
-                ("found_by", pa.string()), ("law_from_old", pa.bool_()), ("a_F", pa.bool_()),
+                ("found_by", pa.string()), ("law_from_open_legal_data", pa.bool_()), ("a_F", pa.bool_()),
                 ("version_clause", pa.string()), ("version_date", pa.string()), ("law_amended_since", pa.bool_())]
 _LINKER: DecisionLinker | None = None
 

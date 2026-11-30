@@ -457,8 +457,8 @@ citations of the 423,941 decisions of Open Legal Data (dump of 20 May 2026, ODbL
 keeps the full text and its own markers, but links only to the §; this links to the node the citation names.
 
 - Two sources per decision: our finder on the full text (`found_by = ours`) and Open Legal Data's markers resolved by
-  us (`old_marker`); `both` where they overlap. A marker without a law name is retried with the law Open Legal Data
-  gave it (`law_from_old`).
+  us (`open_legal_data`); `both` where they overlap. A marker without a law name is retried with the law Open Legal Data
+  gave it (`law_from_open_legal_data`).
 - Court spellings first, keeping every offset in Open Legal Data's `markdown_content`: non-breaking spaces, Roman
   Absatz numbers ("§ 434 I 2 BGB"), Halbsatz.
 - A citation without a law ("nach § 5") is `no_law_named`; relative references ("Absatz 2") are not read.
@@ -469,7 +469,7 @@ keeps the full text and its own markers, but links only to the §; this links to
 | File | Content |
 |---|---|
 | `decisions.parquet` | one row per decision: Open Legal Data id, slug, ECLI, court, jurisdiction, level, state, date, file number, type, and counts (citations, references, linked, Open Legal Data markers). No text |
-| `decision_cites.parquet` | one row per linked reference: decision, offsets and text, `ref`, `target`, `target_level`, `rule`, `found_by`, `law_from_old`, `a_F`, `version_clause`, `version_date`, `law_amended_since` |
+| `decision_cites.parquet` | one row per linked reference: decision, offsets and text, `ref`, `target`, `target_level`, `rule`, `found_by`, `law_from_open_legal_data`, `a_F`, `version_clause`, `version_date`, `law_amended_since` |
 | `decision_unlinked.jsonl` | every reference not linked, with its outcome (EU or state law, `no_law_named`, `sub_reference_not_found`, …) |
 | `REPORT.json` | counts per outcome and the run time |
 
