@@ -164,10 +164,9 @@ those of {{snapshot}}, or of {{gii_until}} for the laws with `source` `gii_xml` 
 
 | `nodes` column | Meaning |
 |---|---|
-| `id`, `type`, `code`, `parent_id` | the unit's ID, its type, its law's ID, its parent's ID |
+| `id`, `type`, `code`, `parent_id` | the unit's ID, its type, its law's ID, its parent's ID. A list item without a printed number gets its position in parentheses (`Nr (2)`); its text keeps a leading dash if it has one |
 | `seq`, `depth` | reading order in the whole graph; depth in the tree |
 | `text`, `own_text`, `schluss` | see "Texts" above |
-| `marker` | only for Nummer units (empty for all others): how the item is marked: `number` ("1."), `dash` ("–") or `none` (no mark) |
 | `eid` | the LegalDocML.de element ID from NeuRIS (see [Official identifiers](#official-identifiers-eli)) |
 
 | `footnotes` column | Meaning |

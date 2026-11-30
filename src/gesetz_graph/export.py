@@ -54,10 +54,10 @@ SNAPSHOT = "2026-05-01"
 NODE_COLUMNS = [
     ("id", pa.string()), ("type", pa.string()), ("code", pa.string()), ("parent_id", pa.string()),
     ("seq", pa.int64()), ("depth", pa.int16()),
-    ("text", pa.large_string()), ("own_text", pa.large_string()), ("schluss", pa.string()), ("marker", pa.string()),
+    ("text", pa.large_string()), ("own_text", pa.large_string()), ("schluss", pa.string()),
     ("eid", pa.string()),
 ]
-TEXT_ATTRS = ("text", "own_text", "schluss", "marker")
+TEXT_ATTRS = ("text", "own_text", "schluss")
 HEADED = ("Paragraf", "Anlage", "Einheit", "Titel")      # own_text = the heading line: label + titel
 FOOTNOTE_COLUMNS = [("node_id", pa.string()), ("code", pa.string()), ("fussnoten", pa.string())]
 FLAGS = ("absatz_from_graph", "satz_from_graph", "nummer_from_graph", "anlage_from_graph")
