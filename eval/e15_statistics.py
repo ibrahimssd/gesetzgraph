@@ -6,7 +6,8 @@
 
 Everything is computed from the published files (nodes/cites/laws/definitions.parquet, decisions/, changes/,
 amendments/), so anyone with the release gets the same numbers. Dates and versions (the laws' dates, version clauses,
-dates in the texts) are not in release 1.0.0; they come with the next release, and their statistics with it.
+dates in the texts) are not in release 1.0.0; they come with the next release, and their statistics with it. The
+reference functions also come with the next release: their statistics are read from the build's citation_spans.jsonl.
 
 - corpus: documents by kind (Gesetz, Verordnung, Bekanntmachung, Vertrag, other: from the title); sizes (§ per law,
   Absätze per §, Sätze per Absatz, words per Satz).
@@ -32,7 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import DATA, pct, write_result   # noqa: E402
+from common import DATA, KG, pct, write_result   # noqa: E402
 
 KINDS = [("Vertrag", r"Abkommen|Übereinkommen|Vertrag|Protokoll|Konvention|Notenwechsel"),
          ("Bekanntmachung", r"Bekanntmachung"), ("Verordnung", r"[Vv]erordnung|Anordnung"),
@@ -158,15 +159,27 @@ def main() -> None:
                                         "longest_shortest_chain": quantiles(depth)}
 
     # ---------------------------------------------------------------- functions and definitions
-    fn = cites.reference_function.value_counts().to_dict()
-    ent = cites[cites.reference_function == "entsprechend"]
+    # the function of each edge, from the build's spans (not in release 1.0.0); an edge keeps the last one, as in the build
+    edge_fn = {}
+    with (KG / "citation_spans.jsonl").open(encoding="utf-8") as f:
+        for line in f:
+            sp = json.loads(line)
+            if sp.get("reference_function"):
+                for r in sp["refs"]:
+                    if r.get("outcome") == "linked":
+                        edge_fn[sp["node"], r["target"]] = sp["reference_function"]
+    import pandas as pd
+    funcs = pd.DataFrame([(s, t, v) for (s, t), v in edge_fn.items()], columns=["source", "target", "reference_function"])
+    funcs["su"], funcs["tu"] = funcs.source.map(unit_of), funcs.target.map(unit_of)
+    fn = funcs.reference_function.value_counts().to_dict()
+    ent = funcs[funcs.reference_function == "entsprechend"]
     eg = nx.DiGraph()
     eg.add_edges_from(set(zip(ent.su, ent.tu)) - {(u, u) for u in ent.su})
     chain = [max(nx.single_source_shortest_path_length(eg, u).values()) for u in eg.nodes]
-    im = cites[cites.reference_function == "im_sinne"].groupby("tu").size().sort_values(ascending=False)
+    im = funcs[funcs.reference_function == "im_sinne"].groupby("tu").size().sort_values(ascending=False)
     defs = pq.read_table(R / "definitions.parquet").to_pandas()
     res["functions"] = {
-        "edges_by_function": fn, "edges_with_function": int(cites.reference_function.notna().sum()),
+        "edges_by_function": fn, "edges_with_function": len(funcs),
         "entsprechend_units": eg.number_of_nodes(), "entsprechend_chain_length": quantiles(chain),
         "entsprechend_units_in_chains_of_3_or_more": sum(1 for c in chain if c >= 3),
         "im_sinne_top_targets": [(u, int(n)) for u, n in im.head(15).items()],

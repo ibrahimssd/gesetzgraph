@@ -10,15 +10,17 @@ Writes:
     footnotes.parquet       one row per unit below the law with editorial footnotes (the law's own are in laws)
     cites.parquet           one row per citation edge: source, target and how it was resolved (`rule`)
     laws.parquet            one row per law (Code): abbreviations, titles, source, footnotes, ELI, sizes, citation counts
-    citation_spans.jsonl    every citation found in a text, its character offsets and outcome (copied from the build)
+    citation_spans.jsonl    every citation found in a text, its character offsets and outcome (from the build, without
+                            the reference function and version clause: next release)
     definitions.parquet     every legal definition marked in the text: term, node, offsets, pattern, scope
     gesetzgraph.jsonld.gz   the graph in the ELI ontology (JSON-LD): laws, subdivisions, is_part_of, cites; laws link
                             to their official NeuRIS ELI with owl:sameAs (GesetzGraph's own IDs are urn:gesetzgraph:…)
     decisions/              the court layer (gesetz_graph/decisions.py), if built
     (the 2019 graph, the 2019 -> 2026 changes (gesetz_graph/changes.py), the amendment events
     (preprocess/amendment_events.py) and the dates and versions (the laws' dates and status notes, the version
-    clauses of citations and court citations, the dates in the texts: temporal_spans.jsonl) are not part of
-    release 1.0.0; they come with the next release, on versions over time)
+    clauses of citations and court citations, the dates in the texts: temporal_spans.jsonl) and the reference
+    functions (what a citation does: "gilt entsprechend", "im Sinne des", …) are not part of release 1.0.0; they
+    come with the next release)
     snapshot-2019/          the graph of 2019-06-10 in the same format (export.py --kg data/kg-2019 --snapshot 2019-06-10)
     nodes.jsonl.gz, cites.jsonl.gz      the same rows as JSON lines
     neo4j/                  nodes.csv, contains.csv, cites.csv for `neo4j-admin database import`
@@ -59,13 +61,13 @@ NODE_COLUMNS = [
 ]
 TEXT_ATTRS = ("text", "own_text", "schluss")
 HEADED = ("Paragraf", "Anlage", "Einheit", "Titel")      # own_text = the heading line: label + titel
+NEXT_RELEASE_SPAN_KEYS = ("reference_function", "version_clause", "version_date")
 FOOTNOTE_COLUMNS = [("node_id", pa.string()), ("code", pa.string()), ("fussnoten", pa.string())]
 FLAGS = ("absatz_from_graph", "satz_from_graph", "nummer_from_graph", "anlage_from_graph")
 CITE_COLUMNS = [
     ("source", pa.string()), ("target", pa.string()), ("source_type", pa.string()), ("target_level", pa.string()),
     ("source_code", pa.string()), ("target_code", pa.string()), ("cross_code", pa.bool_()),
     ("ref", pa.string()), ("rule", pa.string()), ("bundesrecht_note", pa.string()),
-    ("reference_function", pa.string()),
 ]
 DEFINITION_COLUMNS = [
     ("term", pa.string()), ("term_key", pa.string()), ("node", pa.string()), ("code", pa.string()),
@@ -121,8 +123,7 @@ def cite_rows(graph):
         yield {"source": s, "target": t, "source_type": graph.nodes[s]["type"], "target_level": d["target_level"],
                "source_code": graph.nodes[s]["code"], "target_code": graph.nodes[t]["code"],
                "cross_code": bool(d.get("cross_code")), "ref": d.get("ref"), "rule": rule_of(d),
-               "bundesrecht_note": d.get("bundesrecht_note") or None,
-               "reference_function": d.get("reference_function") or None}
+               "bundesrecht_note": d.get("bundesrecht_note") or None}
 
 
 def law_rows(graph, eli: dict | None = None):
@@ -196,9 +197,9 @@ def write_neo4j(nodes: Path, cites: Path, folder: Path) -> None:
                     wc.writerow([r["parent_id"], r["id"], "CONTAINS"])
     with (folder / "cites.csv").open("w", encoding="utf-8", newline="") as fe:
         we = csv.writer(fe)
-        cols = ["target_level", "cross_code", "ref", "rule", "bundesrecht_note", "reference_function"]
+        cols = ["target_level", "cross_code", "ref", "rule", "bundesrecht_note"]
         we.writerow([":START_ID", ":END_ID", ":TYPE", "target_level", "cross_code:boolean", "ref", "rule",
-                     "bundesrecht_note", "reference_function"])
+                     "bundesrecht_note"])
         for batch in pq.ParquetFile(cites).iter_batches(columns=["source", "target", *cols]):
             for r in batch.to_pylist():
                 we.writerow([r["source"], r["target"], "CITES", *["" if r[k] is None else r[k] for k in cols]])
@@ -330,7 +331,13 @@ def main() -> None:
         "cites": write_table(cite_rows(graph), CITE_COLUMNS, out / "cites.parquet", out / "cites.jsonl.gz"),
         "laws": write_table(law_rows(graph, eli), LAW_COLUMNS, out / "laws.parquet"),
     }
-    shutil.copyfile(args.kg / "citation_spans.jsonl", out / "citation_spans.jsonl")
+    with (args.kg / "citation_spans.jsonl").open(encoding="utf-8") as fi, \
+         (out / "citation_spans.jsonl").open("w", encoding="utf-8") as fo:
+        for line in fi:                     # reference function and version clause come with the next release
+            span = json.loads(line)
+            for k in NEXT_RELEASE_SPAN_KEYS:
+                span.pop(k, None)
+            fo.write(json.dumps(span, ensure_ascii=False) + "\n")
     (out / "temporal_spans.jsonl").unlink(missing_ok=True)      # next release (dates in the texts)
     counts["anlage_text_gii_xml"] = sum(1 for _, d in graph.nodes(data=True)
                                         if d["type"] == "Anlage" and d.get("text_source") == "gii_xml")

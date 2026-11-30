@@ -47,9 +47,10 @@ def report_numbers() -> dict:
     for reason, n in re.findall(r"^\| `(\w+)` \| ([\d,]+) \|", text, re.M):
         if reason in NOT_LINKED:
             out.setdefault(f"nl_{reason}", int(n.replace(",", "")))
-    # version clauses on cites edges: in the build, not in release 1.0.0 (they come with the next release)
-    m = re.search(r"^Version clauses on `cites` edges[^:]*:(.*)$", text, re.M)
-    out["cites_version_clause"] = sum(int(x.replace(",", "")) for x in re.findall(r"` ([\d,]+)", m.group(1)))
+    # version clauses and reference functions on cites edges: in the build, not in release 1.0.0 (next release)
+    for key, label in (("cites_version_clause", "Version clauses"), ("cites_reference_function", "Reference functions")):
+        m = re.search(r"^" + label + r" on `cites` edges[^:]*:(.*)$", text, re.M)
+        out[key] = sum(int(x.replace(",", "")) for x in re.findall(r"` ([\d,]+)", m.group(1)))
     return out
 
 
@@ -108,10 +109,6 @@ def collect() -> dict:
     n["definitions"], n["definition_terms"] = len(defs), int(defs["term_key"].nunique())
     for k in ("list_quoted", "list_colon", "list_plain", "im_sinne", "titled", "parenthetical"):
         n[f"def_{k}"] = int((defs["pattern"] == k).sum())
-    rf = pq.read_table(RELEASE / "cites.parquet", columns=["reference_function"]).to_pandas()["reference_function"]
-    n["cites_reference_function"] = int(rf.notna().sum())
-    for k in ("entsprechend", "im_sinne", "abweichend", "nach_massgabe", "unberuehrt", "vorbehaltlich", "unbeschadet"):
-        n[f"rf_{k}"] = int((rf == k).sum())
 
     # quality
     n["pct_e1_word_recall"] = round(e1.get("token_recall_pct", 0), 2)

@@ -50,7 +50,7 @@ the sentence and the lettered item, and every reference that can be resolved wit
   {{cites}} citation edges ({{cites_cross}} between laws), each with the reference it came from and how it was resolved.
 - **References not linked are listed too**, each with the reason ({{not_linked}} in the laws), so nothing is guessed.
 - **Linked layers:** {{court_links}} citations from {{court_decisions}} court decisions resolved to the same units;
-  the official ELI identifiers of {{laws_with_eli}} laws; legal definitions and the function of each reference.
+  the official ELI identifiers of {{laws_with_eli}} laws; legal definitions.
 - **Checked without annotators**, against sources the graph is not built from (see [Quality](#quality) and
   `VALIDATION.md`).
 
@@ -201,21 +201,6 @@ from the tree, which is built from the same corpus, the level is taken from the 
 | `absatz_from_graph` | {{rule_absatz_from_graph}} | an Absatz the resolver keeps inside the one before it |
 | `anlage_from_graph` | {{rule_anlage_from_graph}} | an annex ("Anlage 2 StVO"): the law confirmed by the resolver, the annex by the tree |
 
-Where the text says so, an edge also carries **what the reference does** (`reference_function`, {{cites_reference_function}}
-edges):
-
-| `reference_function` | Edges | Example |
-|---|---|---|
-| `entsprechend` | {{rf_entsprechend}} | "§ 5 gilt entsprechend" (applies analogously) |
-| `im_sinne` | {{rf_im_sinne}} | "Verbraucher im Sinne des § 13" (the meaning is taken from there) |
-| `abweichend` | {{rf_abweichend}} | "abweichend von § 3" |
-| `nach_massgabe` | {{rf_nach_massgabe}} | "nach Maßgabe des § 7" |
-| `unberuehrt` | {{rf_unberuehrt}} | "§ 9 bleibt unberührt" |
-| `vorbehaltlich` | {{rf_vorbehaltlich}} | "vorbehaltlich des § 4" |
-| `unbeschadet` | {{rf_unbeschadet}} | "unbeschadet des § 2" |
-
-A plain "nach § 5" has no function.
-
 <details>
 <summary>All columns of <code>cites</code>, and the references that are not linked</summary>
 
@@ -227,7 +212,6 @@ A plain "nach § 5" has no function.
 | `ref` | the reference in canonical form, e.g. `§ 36 Abs. 4 StVZO 2012` |
 | `rule` | how it was resolved (table above) |
 | `bundesrecht_note` | the resolver's own note, word for word |
-| `reference_function` | what the reference does |
 
 References that are not linked are in `citation_spans.jsonl` with their reason: {{not_linked}} single references,
 for example the law is written out but not in the name index ({{nl_law_named_but_unknown}}), the cited part does not
@@ -314,9 +298,7 @@ nothing is inferred.
 | `parenthetical` | {{def_parenthetical}} | "… die Bundesnetzagentur (Regulierungsbehörde)" (the least certain pattern) |
 
 Columns: `term`, `term_key` (lower case), `node`, `code`, `field` and `start`/`end` (where the term stands),
-`pattern`, `scope` (`law`, `part` or `section`: where the definition applies). An edge with
-`reference_function = im_sinne` points to where a word's meaning is taken from: a marked definition, or more often a
-unit that describes the thing.
+`pattern`, `scope` (`law`, `part` or `section`: where the definition applies).
 
 ## Versions over time
 
@@ -326,7 +308,8 @@ same code from QuantLaw's daily archive of gesetze-im-internet.de, and the histo
 and through which amending act. It also brings the dates and versions: each law's dates and status notes (signing,
 promulgation, latest amendment, new promulgation), the version a reference or a court citation names ("in der Fassung
 vom …", "a.F."), whether a law was amended after a decision that cites it, and the dates written in the texts
-(deadlines, entry into force).
+(deadlines, entry into force). It also says what a reference does, where the text says so: "gilt entsprechend"
+(applies analogously), "im Sinne des" (takes the meaning from there), "abweichend von", "bleibt unberührt", …
 
 ## Coverage
 
