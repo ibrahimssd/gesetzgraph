@@ -6,24 +6,25 @@
     python -m gesetz_graph.export --kg DIR --out DIR --version 1.0.0
 
 Writes:
-    nodes.parquet           one row per node: id, type, code, parent, seq, depth and the node attributes
+    nodes.parquet           one row per node: id, type, code, parent_id, seq, depth, its texts and its NeuRIS eId
+    footnotes.parquet       one row per unit below the law with editorial footnotes (the law's own are in laws)
     cites.parquet           one row per citation edge: source, target and how it was resolved (`rule`)
-    laws.parquet            one row per law (Code): abbreviations, titles, source, dates, sizes, citation counts
+    laws.parquet            one row per law (Code): abbreviations, titles, source, footnotes, ELI, sizes, citation counts
     citation_spans.jsonl    every citation found in a text, its character offsets and outcome (copied from the build)
-    temporal_spans.jsonl    every dated expression in a text or footnote, with its kind and ISO date (copied)
     definitions.parquet     every legal definition marked in the text: term, node, offsets, pattern, scope
     gesetzgraph.jsonld.gz   the graph in the ELI ontology (JSON-LD): laws, subdivisions, is_part_of, cites; laws link
                             to their official NeuRIS ELI with owl:sameAs (GesetzGraph's own IDs are urn:gesetzgraph:…)
     decisions/              the court layer (gesetz_graph/decisions.py), if built
-    (the 2019 graph, the 2019 -> 2026 changes (gesetz_graph/changes.py) and the amendment events
-    (preprocess/amendment_events.py) are not part of release 1.0.0; they come with the next release)
-                            are not part of release 1.0.0 (they come with the next release)
+    (the 2019 graph, the 2019 -> 2026 changes (gesetz_graph/changes.py), the amendment events
+    (preprocess/amendment_events.py) and the dates and versions (the laws' dates and status notes, the version
+    clauses of citations and court citations, the dates in the texts: temporal_spans.jsonl) are not part of
+    release 1.0.0; they come with the next release, on versions over time)
     snapshot-2019/          the graph of 2019-06-10 in the same format (export.py --kg data/kg-2019 --snapshot 2019-06-10)
     nodes.jsonl.gz, cites.jsonl.gz      the same rows as JSON lines
     neo4j/                  nodes.csv, contains.csv, cites.csv for `neo4j-admin database import`
     MANIFEST.json           version, build date, counts per type and SHA-256 of every file
 
-`contains` edges are not a separate table: each node's `parent` column is its contains parent, and `seq` orders
+`contains` edges are not a separate table: each node's `parent_id` column is its contains parent, and `seq` orders
 the nodes as they appear in the law (reading order), so the tree is rebuilt with a sort and a group-by.
 """
 from __future__ import annotations
@@ -46,40 +47,34 @@ import pyarrow.parquet as pq
 DATA = Path(os.environ.get("BGKG_DATA", Path(__file__).resolve().parents[2] / "data"))
 VERSION = "1.0.0"
 SNAPSHOT = "2026-05-01"
-GII_SNAPSHOT = "2026-11-18"              # the official XML of the laws published after the corpus snapshot
 
-# Node columns, in order (missing attributes are null). See src/gesetz_graph/README.md, "Schema".
+# Node columns, in order (missing attributes are null). The build keeps more attributes per node (label, titel,
+# number, repealed, …; see src/gesetz_graph/README.md, "Schema"); the release keeps the texts: a heading (label and
+# titel of a Paragraf, Anlage, Einheit or Titel) is the unit's own_text. The law's own fields are in laws.parquet.
 NODE_COLUMNS = [
-    ("id", pa.string()), ("type", pa.string()), ("code", pa.string()), ("parent", pa.string()),
+    ("id", pa.string()), ("type", pa.string()), ("code", pa.string()), ("parent_id", pa.string()),
     ("seq", pa.int64()), ("depth", pa.int16()),
-    ("label", pa.string()), ("titel", pa.string()), ("number", pa.string()), ("numbered", pa.bool_()),
     ("text", pa.large_string()), ("own_text", pa.large_string()), ("schluss", pa.string()), ("marker", pa.string()),
-    ("repealed", pa.bool_()), ("text_omitted", pa.bool_()), ("zu", pa.string()), ("text_source", pa.string()),
-    ("level", pa.string()),
-    ("jurabk", pa.string()), ("amtabk", pa.string()), ("kurztitel", pa.string()), ("url", pa.string()),
-    ("source", pa.string()), ("successor_of", pa.string()), ("superseded_by", pa.string()),
-    ("fussnoten", pa.string()), ("eid", pa.string()), ("snapshot", pa.string()),
+    ("eid", pa.string()),
 ]
+TEXT_ATTRS = ("text", "own_text", "schluss", "marker")
+HEADED = ("Paragraf", "Anlage", "Einheit", "Titel")      # own_text = the heading line: label + titel
+FOOTNOTE_COLUMNS = [("node_id", pa.string()), ("code", pa.string()), ("fussnoten", pa.string())]
 FLAGS = ("absatz_from_graph", "satz_from_graph", "nummer_from_graph", "anlage_from_graph")
 CITE_COLUMNS = [
     ("source", pa.string()), ("target", pa.string()), ("source_type", pa.string()), ("target_level", pa.string()),
     ("source_code", pa.string()), ("target_code", pa.string()), ("cross_code", pa.bool_()),
     ("ref", pa.string()), ("rule", pa.string()), ("bundesrecht_note", pa.string()),
-    ("version_clause", pa.string()), ("version_date", pa.string()), ("reference_function", pa.string()),
+    ("reference_function", pa.string()),
 ]
-STAND = pa.list_(pa.struct([("typ", pa.string()), ("text", pa.string()), ("date", pa.string()),
-                            ("effective", pa.string())]))
 DEFINITION_COLUMNS = [
     ("term", pa.string()), ("term_key", pa.string()), ("node", pa.string()), ("code", pa.string()),
     ("field", pa.string()), ("start", pa.int32()), ("end", pa.int32()), ("pattern", pa.string()), ("scope", pa.string()),
 ]
 LAW_COLUMNS = [
     ("id", pa.string()), ("jurabk", pa.string()), ("amtabk", pa.string()), ("kurztitel", pa.string()),
-    ("title", pa.string()), ("url", pa.string()), ("source", pa.string()), ("ausfertigung_datum", pa.string()),
-    ("fundstelle", pa.string()), ("last_amended", pa.string()), ("neugefasst", pa.string()),
-    ("text_valid_from", pa.string()), ("abrufdatum", pa.string()), ("stand", STAND), ("fussnoten", pa.string()),
+    ("title", pa.string()), ("url", pa.string()), ("source", pa.string()), ("fussnoten", pa.string()),
     ("eli_work", pa.string()), ("eli_expression", pa.string()), ("neuris_name", pa.string()),
-    ("successor_of", pa.string()), ("superseded_by", pa.string()),
     ("paragrafen", pa.int32()), ("einheiten", pa.int32()), ("anlagen", pa.int32()), ("nodes", pa.int32()),
     ("cites_out", pa.int32()), ("cites_in", pa.int32()), ("cites_in_from_other_laws", pa.int32()),
 ]
@@ -90,10 +85,9 @@ def rule_of(edge: dict) -> str:
     return next((f for f in FLAGS if edge.get(f)), "resolver")
 
 
-def node_rows(graph, eids: dict | None = None, snapshot: str = SNAPSHOT):
+def node_rows(graph, eids: dict | None = None):
     """Rows of nodes.parquet, in reading order (the order the builder added the nodes). eids: node -> NeuRIS eId."""
     eids = eids or {}
-    later = {c for c in graph.successors("Root") if graph.nodes[c].get("source") == "gii_xml"}
     parent, depth = {}, {"Root": 0}
     for s, t, d in graph.edges(data=True):
         if d["relation"] == "contains":
@@ -101,21 +95,23 @@ def node_rows(graph, eids: dict | None = None, snapshot: str = SNAPSHOT):
     for seq, (n, d) in enumerate(graph.nodes(data=True)):
         p = parent.get(n)
         depth[n] = depth[p] + 1 if p in depth else 0
-        row = {"id": n, "type": d["type"], "code": d.get("code"), "parent": p, "seq": seq, "depth": depth[n]}
-        for name, typ in NODE_COLUMNS[6:-2]:
+        row = {"id": n, "type": d["type"], "code": d.get("code"), "parent_id": p, "seq": seq, "depth": depth[n]}
+        for name in TEXT_ATTRS:
             v = d.get(name)
-            if v in ("", None):
-                v = None
-            elif typ == pa.bool_():
-                v = v in (True, "True")
-            else:
-                v = str(v)
-            row[name] = v
-        if row["own_text"] is None and d["type"] in ("Satz", "Absatz"):
+            row[name] = None if v in ("", None) else str(v)
+        if d["type"] in HEADED:
+            row["own_text"] = " ".join(str(x).strip() for x in (d.get("label"), d.get("titel")) if x and str(x).strip()) or None
+        elif row["own_text"] is None and d["type"] in ("Satz", "Absatz"):
             row["own_text"] = row["text"]
         row["eid"] = eids.get(n)
-        row["snapshot"] = (GII_SNAPSHOT if d.get("code") in later else snapshot) if n != "Root" else None
         yield row
+
+
+def footnote_rows(graph):
+    """Rows of footnotes.parquet: the editorial footnotes of the units below the law (the law's are in laws)."""
+    for n, d in graph.nodes(data=True):
+        if d["type"] not in ("Root", "Code") and d.get("fussnoten"):
+            yield {"node_id": n, "code": d.get("code"), "fussnoten": str(d["fussnoten"])}
 
 
 def cite_rows(graph):
@@ -126,11 +122,10 @@ def cite_rows(graph):
                "source_code": graph.nodes[s]["code"], "target_code": graph.nodes[t]["code"],
                "cross_code": bool(d.get("cross_code")), "ref": d.get("ref"), "rule": rule_of(d),
                "bundesrecht_note": d.get("bundesrecht_note") or None,
-               "version_clause": d.get("version_clause") or None, "version_date": d.get("version_date") or None,
                "reference_function": d.get("reference_function") or None}
 
 
-def law_rows(graph, law_list: dict, eli: dict | None = None):
+def law_rows(graph, eli: dict | None = None):
     sizes, out, inc, inc_other = Counter(), Counter(), Counter(), Counter()
     kinds = Counter()
     for n, d in graph.nodes(data=True):
@@ -145,15 +140,10 @@ def law_rows(graph, law_list: dict, eli: dict | None = None):
             inc_other[ct] += cs != ct
     for c in graph.successors("Root"):
         d = graph.nodes[c]
-        rec = law_list.get(c, {})
         yield {"id": c, "jurabk": d["jurabk"], "amtabk": d.get("amtabk") or None, "kurztitel": d.get("kurztitel") or None,
                "title": d.get("label"), "url": d.get("url") or None, "source": d.get("source"),
-               "ausfertigung_datum": d.get("ausfertigung_datum") or rec.get("ausfertigung_datum") or None,
-               **{k: d.get(k) or None for k in ("fundstelle", "last_amended", "neugefasst", "text_valid_from",
-                                                 "abrufdatum", "fussnoten")},
-               "stand": d.get("stand") or None,
+               "fussnoten": d.get("fussnoten") or None,
                **{k: (eli or {}).get(c, {}).get(k) for k in ("eli_work", "eli_expression", "neuris_name")},
-               "successor_of": d.get("successor_of") or None, "superseded_by": d.get("superseded_by") or None,
                "paragrafen": kinds[c, "Paragraf"], "einheiten": kinds[c, "Einheit"], "anlagen": kinds[c, "Anlage"],
                "nodes": sizes[c], "cites_out": out[c], "cites_in": inc[c], "cites_in_from_other_laws": inc_other[c]}
 
@@ -192,24 +182,23 @@ def write_neo4j(nodes: Path, cites: Path, folder: Path) -> None:
     """CSV files for `neo4j-admin database import full --nodes=nodes.csv --relationships=contains.csv
     --relationships=cites.csv` (text columns included; node label = type)."""
     folder.mkdir(parents=True, exist_ok=True)
-    keep = ["label", "titel", "number", "text", "own_text", "repealed", "jurabk", "amtabk", "source"]
+    keep = ["text", "own_text"]
     with (folder / "nodes.csv").open("w", encoding="utf-8", newline="") as fn, \
          (folder / "contains.csv").open("w", encoding="utf-8", newline="") as fc:
         wn, wc = csv.writer(fn), csv.writer(fc)
         wn.writerow(["id:ID", ":LABEL", "code", "seq:long", *keep])
         wc.writerow([":START_ID", ":END_ID", ":TYPE"])
-        for batch in pq.ParquetFile(nodes).iter_batches(columns=["id", "type", "code", "parent", "seq", *keep]):
+        for batch in pq.ParquetFile(nodes).iter_batches(columns=["id", "type", "code", "parent_id", "seq", *keep]):
             for r in batch.to_pylist():
                 wn.writerow([r["id"], r["type"], r["code"] or "", r["seq"],
                              *["" if r[k] is None else r[k] for k in keep]])
-                if r["parent"]:
-                    wc.writerow([r["parent"], r["id"], "CONTAINS"])
+                if r["parent_id"]:
+                    wc.writerow([r["parent_id"], r["id"], "CONTAINS"])
     with (folder / "cites.csv").open("w", encoding="utf-8", newline="") as fe:
         we = csv.writer(fe)
-        cols = ["target_level", "cross_code", "ref", "rule", "bundesrecht_note", "version_clause", "version_date",
-                "reference_function"]
+        cols = ["target_level", "cross_code", "ref", "rule", "bundesrecht_note", "reference_function"]
         we.writerow([":START_ID", ":END_ID", ":TYPE", "target_level", "cross_code:boolean", "ref", "rule",
-                     "bundesrecht_note", "version_clause", "version_date", "reference_function"])
+                     "bundesrecht_note", "reference_function"])
         for batch in pq.ParquetFile(cites).iter_batches(columns=["source", "target", *cols]):
             for r in batch.to_pylist():
                 we.writerow([r["source"], r["target"], "CITES", *["" if r[k] is None else r[k] for k in cols]])
@@ -266,8 +255,7 @@ def write_jsonld(graph, eli: dict, path: Path, eids: dict | None = None) -> int:
             if d["type"] == "Code":
                 e = eli.get(node, {})
                 r.update({"@type": "eli:LegalResource", "eli:id_local": d.get("jurabk"), "eli:title": d.get("label"),
-                          "eli:title_short": d.get("amtabk") or None, "eli:date_document": d.get("ausfertigung_datum") or None,
-                          "eli:published_in": d.get("fundstelle") or None,
+                          "eli:title_short": d.get("amtabk") or None,
                           "owl:sameAs": NEURIS_URI + e["eli_work"] if e.get("eli_work") else None})
             else:
                 r.update({"@type": "eli:LegalResourceSubdivision", "eli:id_local": node,
@@ -288,14 +276,18 @@ def copy_layers(graph, out: Path) -> dict:
     import pyarrow.compute as pc
     ids = pa.array(sorted(graph.nodes))
     counts = {}
-    layers = {"decisions": [("decisions.parquet", None), ("decision_cites.parquet", None)]}
+    # (file, ID column for `in_release`, columns left for the next release: versions and dates)
+    layers = {"decisions": [("decisions.parquet", None, ()),
+                            ("decision_cites.parquet", None, ("a_F", "version_clause", "version_date",
+                                                               "law_amended_since"))]}
     for folder, files in layers.items():
         src = DATA / folder
         if not src.exists():
             continue
         (out / folder).mkdir(parents=True, exist_ok=True)
-        for name, id_col in files:
+        for name, id_col, later in files:
             t = pq.read_table(src / name)
+            t = t.drop_columns([c for c in later if c in t.column_names])
             if id_col:
                 t = t.append_column("in_release", pc.fill_null(pc.is_in(t[id_col], value_set=ids), False))
             pq.write_table(t, out / folder / name, compression="zstd")
@@ -330,17 +322,18 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     with (args.kg / "codes_graph.pkl").open("rb") as f:
         graph = pickle.load(f)
-    law_list = {r["graph_id"]: r for r in json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]}
 
     eli, eids = ({}, {}) if args.no_layers else load_eli()
     counts = {
-        "nodes": write_table(node_rows(graph, eids, args.snapshot), NODE_COLUMNS, out / "nodes.parquet",
-                             out / "nodes.jsonl.gz"),
+        "nodes": write_table(node_rows(graph, eids), NODE_COLUMNS, out / "nodes.parquet", out / "nodes.jsonl.gz"),
+        "footnotes": write_table(footnote_rows(graph), FOOTNOTE_COLUMNS, out / "footnotes.parquet"),
         "cites": write_table(cite_rows(graph), CITE_COLUMNS, out / "cites.parquet", out / "cites.jsonl.gz"),
-        "laws": write_table(law_rows(graph, law_list, eli), LAW_COLUMNS, out / "laws.parquet"),
+        "laws": write_table(law_rows(graph, eli), LAW_COLUMNS, out / "laws.parquet"),
     }
-    for spans in ("citation_spans.jsonl", "temporal_spans.jsonl"):
-        shutil.copyfile(args.kg / spans, out / spans)
+    shutil.copyfile(args.kg / "citation_spans.jsonl", out / "citation_spans.jsonl")
+    (out / "temporal_spans.jsonl").unlink(missing_ok=True)      # next release (dates in the texts)
+    counts["anlage_text_gii_xml"] = sum(1 for _, d in graph.nodes(data=True)
+                                        if d["type"] == "Anlage" and d.get("text_source") == "gii_xml")
     counts["definitions"] = write_table(definition_rows(args.kg / "definitions.jsonl"), DEFINITION_COLUMNS,
                                         out / "definitions.parquet")
     if not args.no_neo4j:

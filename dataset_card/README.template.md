@@ -24,6 +24,8 @@ configs:
   data_files: cites.parquet
 - config_name: laws
   data_files: laws.parquet
+- config_name: footnotes
+  data_files: footnotes.parquet
 - config_name: definitions
   data_files: definitions.parquet
 - config_name: decisions
@@ -48,7 +50,7 @@ the sentence and the lettered item, and every reference that can be resolved wit
   {{cites}} citation edges ({{cites_cross}} between laws), each with the reference it came from and how it was resolved.
 - **References not linked are listed too**, each with the reason ({{not_linked}} in the laws), so nothing is guessed.
 - **Linked layers:** {{court_links}} citations from {{court_decisions}} court decisions resolved to the same units;
-  the official ELI identifiers of {{laws_with_eli}} laws; dates, legal definitions and the function of each reference.
+  the official ELI identifiers of {{laws_with_eli}} laws; legal definitions and the function of each reference.
 - **Checked without annotators**, against sources the graph is not built from (see [Quality](#quality) and
   `VALIDATION.md`).
 
@@ -107,14 +109,14 @@ kg.closure("BGB::§ 437::Abs 1::Satz 1", hops=2) # units reached in at most two 
 
 | Table (config) / file | Rows | One row is |
 |---|---|---|
-| `nodes` (`nodes.parquet`) | {{nodes}} | a unit of a law: its ID, type, parent, text and attributes |
+| `nodes` (`nodes.parquet`) | {{nodes}} | a unit of a law: its ID, type, parent and texts |
 | `cites` (`cites.parquet`) | {{cites}} | a citation edge: from the unit that contains a reference to the unit it names |
-| `laws` (`laws.parquet`) | {{codes}} | a document: abbreviations, title, dates, ELI, sizes, citation counts |
+| `laws` (`laws.parquet`) | {{codes}} | a document: abbreviations, title, footnotes, ELI, sizes, citation counts |
+| `footnotes` (`footnotes.parquet`) | {{n_with_fussnoten}} | the editorial footnotes of a unit: where it applies or not, deviations by the Länder, first application |
 | `definitions` (`definitions.parquet`) | {{definitions}} | a legal definition the text marks: term, unit, pattern |
 | `decisions` (`decisions/decisions.parquet`) | {{court_decisions}} | a court decision: court, date, file number, ECLI |
 | `decision_cites` (`decisions/decision_cites.parquet`) | {{court_links}} | a citation in a decision, linked to a unit |
 | `citation_spans.jsonl` | {{spans}} | a citation found in a text, with every reference it gave and what became of it (linked, or why not) |
-| `temporal_spans.jsonl` | {{temporal_spans}} | a dated expression in a text or footnote |
 | `decisions/decision_unlinked.jsonl.gz` | {{court_not_linked}} | a citation in a decision that was not linked, with the reason |
 | `gesetzgraph.jsonld.gz` | {{jsonld_resources}} | the graph in JSON-LD with the ELI ontology |
 | `neo4j/` | | `nodes.csv`, `contains.csv`, `cites.csv` for `neo4j-admin database import` |
@@ -150,37 +152,36 @@ is the law's abbreviation in capitals without spaces or punctuation (`StVO 2013`
 (`Nr (1)`), and a number the law repeats gets a suffix (`Nr 4 (2)`; {{n_suffix}} units). IDs follow the law's own
 numbering; they are not ELIs (see [Official identifiers](#official-identifiers-eli)).
 
-**Texts.** `text` is the complete unit, list items included. `own_text` (Absatz, Satz) is the unit without its list
-items; references are searched there, so a reference inside an item is found once, in the item. A Nummer or
-Buchstabe also has `schluss`, the words after its own sub-list.
+**Texts.** `text` is the complete unit, list items included; for an Anlage, its whole body. `own_text` is the unit's
+own words, without its children: for an Absatz or Satz the text without its list items (references are searched
+there, so a reference inside an item is found once, in the item); for a Paragraf, Anlage, Einheit or Titel its heading
+line, printed label and title ("§ 5 Auslandstaten gegen inländische Rechtsgüter", "Anlage 1 (zu § 2 Abs. 2)",
+"Erster Abschnitt …"). A Nummer or Buchstabe also has `schluss`, the words after its own sub-list. The texts are
+those of {{snapshot}}, or of {{gii_until}} for the laws with `source` `gii_xml` (in `laws`).
 
 <details>
-<summary>All columns of <code>nodes</code> and <code>laws</code></summary>
+<summary>All columns of <code>nodes</code>, <code>footnotes</code> and <code>laws</code></summary>
 
 | `nodes` column | Meaning |
 |---|---|
-| `id`, `type`, `code`, `parent` | the unit's ID, its type, its law's ID, its parent's ID |
+| `id`, `type`, `code`, `parent_id` | the unit's ID, its type, its law's ID, its parent's ID |
 | `seq`, `depth` | reading order in the whole graph; depth in the tree |
-| `label`, `titel`, `number` | the printed label ("§ 5"), the unit's own heading, its number |
-| `numbered` | Absatz: whether it has a printed number "(n)" |
 | `text`, `own_text`, `schluss` | see "Texts" above |
-| `marker` | Nummer: how the item is marked (`number`, `dash`, `none`) |
-| `repealed` | Paragraf: repealed ("weggefallen"; {{n_repealed}} units) |
-| `text_omitted` | Paragraf whose text is only a dash ({{n_text_omitted}} units) |
-| `zu`, `text_source` | Anlage: the provision it belongs to; where its text comes from (`bundesrecht` or `gii_xml`) |
-| `level` | Titel: the outline level ("Erster", "Art", …) |
-| `jurabk`, `amtabk`, `kurztitel`, `url`, `source` | Code: abbreviation, official abbreviation, short title, link to gesetze-im-internet.de, source of the text (`bundesrecht` or `gii_xml`) |
-| `successor_of`, `superseded_by` | Code: the law it replaced, or that replaced it |
-| `fussnoten` | the footnotes, one per line ({{n_with_fussnoten}} units below the Code have them) |
+| `marker` | only for Nummer units (empty for all others): how the item is marked: `number` ("1."), `dash` ("–") or `none` (no mark) |
 | `eid` | the LegalDocML.de element ID from NeuRIS (see [Official identifiers](#official-identifiers-eli)) |
-| `snapshot` | the date of the text |
+
+| `footnotes` column | Meaning |
+|---|---|
+| `node_id`, `code` | the unit (below the law) and its law's ID |
+| `fussnoten` | its editorial footnotes, one per line (the law's own are in `laws`) |
 
 | `laws` column | Meaning |
 |---|---|
-| `id`, `jurabk`, `amtabk`, `kurztitel`, `title`, `url`, `source` | as for the Code unit |
-| `ausfertigung_datum`, `fundstelle`, `last_amended`, `neugefasst`, `text_valid_from`, `abrufdatum`, `stand`, `fussnoten` | the law's dates and status notes (see [Dates](#dates)) |
+| `id`, `title` | the law's ID (the Code unit) and its full title |
+| `jurabk`, `amtabk`, `kurztitel`, `url` | abbreviation, official abbreviation, short title, link to gesetze-im-internet.de (from the [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) corpus) |
+| `source` | where the text comes from: `bundesrecht` (the corpus) or `gii_xml` (the official XML, for laws published later) |
+| `fussnoten` | the law's editorial footnotes, one per line |
 | `eli_work`, `eli_expression`, `neuris_name` | the ELI and the name in NeuRIS (see [Official identifiers](#official-identifiers-eli)) |
-| `successor_of`, `superseded_by` | the law it replaced, or that replaced it |
 | `paragrafen`, `einheiten`, `anlagen`, `nodes` | sizes |
 | `cites_out`, `cites_in`, `cites_in_from_other_laws` | citation counts |
 
@@ -202,7 +203,7 @@ from the tree, which is built from the same corpus, the level is taken from the 
 | `anlage_from_graph` | {{rule_anlage_from_graph}} | an annex ("Anlage 2 StVO"): the law confirmed by the resolver, the annex by the tree |
 
 Where the text says so, an edge also carries **what the reference does** (`reference_function`, {{cites_reference_function}}
-edges) and **which version of the cited law it names** (`version_clause`, {{cites_version_clause}} edges):
+edges):
 
 | `reference_function` | Edges | Example |
 |---|---|---|
@@ -214,16 +215,7 @@ edges) and **which version of the cited law it names** (`version_clause`, {{cite
 | `vorbehaltlich` | {{rf_vorbehaltlich}} | "vorbehaltlich des § 4" |
 | `unbeschadet` | {{rf_unbeschadet}} | "unbeschadet des § 2" |
 
-| `version_clause` | Edges | Example |
-|---|---|---|
-| `fassung_vom` | {{vc_fassung_vom}} | "in der Fassung der Bekanntmachung vom …" |
-| `fassung_bis` | {{vc_fassung_bis}} | "in der bis zum 31. Dezember 2007 geltenden Fassung" |
-| `fassung_ab` | {{vc_fassung_ab}} | "in der ab dem … geltenden Fassung" |
-| `zuletzt_geaendert` | {{vc_zuletzt_geaendert}} | "das zuletzt durch … vom … geändert worden ist" |
-| `jeweils_geltend` | {{vc_jeweils_geltend}} | "in der jeweils geltenden Fassung" |
-
-A plain "nach § 5" has no function. An edge with a version clause still points to the snapshot's text, which may
-differ from the version named.
+A plain "nach § 5" has no function.
 
 <details>
 <summary>All columns of <code>cites</code>, and the references that are not linked</summary>
@@ -236,7 +228,6 @@ differ from the version named.
 | `ref` | the reference in canonical form, e.g. `§ 36 Abs. 4 StVZO 2012` |
 | `rule` | how it was resolved (table above) |
 | `bundesrecht_note` | the resolver's own note, word for word |
-| `version_clause`, `version_date` | the version named, and its date |
 | `reference_function` | what the reference does |
 
 References that are not linked are in `citation_spans.jsonl` with their reason: {{not_linked}} single references,
@@ -274,9 +265,6 @@ text of the Open Legal Data dump.
 | `ref`, `target`, `target_level`, `rule` | as for `cites` |
 | `found_by` | who found the citation: `ours` (only our finder), `open_legal_data` (only one of Open Legal Data's markers, resolved by our resolver) or `both` (our finder and a marker at the same place) |
 | `law_from_open_legal_data` | the citation names no law, and the law came from Open Legal Data's marker (false for every row of this release) |
-| `a_F` | the citation names an earlier version, "a.F." ({{court_a_F}} links) |
-| `version_clause`, `version_date` | as for `cites` ({{court_version_clause}} links) |
-| `law_amended_since` | the cited law was amended after the decision date ({{pct_court_law_amended_since}} % of the links): the court may have applied an earlier wording |
 
 Citations that are not linked are in `decision_unlinked.jsonl.gz` with their reason, most often that no law is named
 ({{court_no_law_named}}; "§ 5 Abs. 2" alone, which a reader resolves from the context).
@@ -331,27 +319,15 @@ Columns: `term`, `term_key` (lower case), `node`, `code`, `field` and `start`/`e
 `reference_function = im_sinne` points to where a word's meaning is taken from: a marked definition, or more often a
 unit that describes the thing.
 
-## Dates
-
-The graph keeps every date the law writes down; dates are read, never inferred.
-
-- **The law's dates** (`laws`): `ausfertigung_datum` (signing; {{laws_with_ausfertigung_datum}} laws), `fundstelle`
-  (promulgation, e.g. `BGBl I 2013, 367`; {{laws_with_fundstelle}}), `last_amended` (latest amending act;
-  {{laws_with_last_amended}}), `neugefasst` (latest new promulgation; {{laws_with_neugefasst}}), `text_valid_from`
-  ("Textnachweis ab"; {{laws_with_text_valid_from}}), `abrufdatum` (retrieval date), and `stand`, every status note
-  with the date of the act it names and the date it takes effect ({{stand_notes}} notes in {{laws_with_stand}} laws).
-- **Dates in the texts** (`temporal_spans.jsonl`, {{temporal_spans}}): each with its unit, position, ISO date and a kind
-  read from the nearest words: version clauses (`fassung_vom` {{ts_fassung_vom}}, `fassung_bis` {{ts_fassung_bis}},
-  `fassung_ab` {{ts_fassung_ab}}, `zuletzt_geaendert` {{ts_zuletzt_geaendert}}, `jeweils_geltend`
-  {{ts_jeweils_geltend}}), entry into force or expiry (`in_force` {{ts_in_force}}), `until` ({{ts_until}}), `from`
-  ({{ts_from}}), dates of cited acts (`act_date` {{ts_act_date}}) and other dates (`date` {{ts_date}}).
-
 ## Versions over time
 
 This release is one snapshot: the texts of {{snapshot}}. The next release, planned for 2027, adds the graph of
 2019-06-10, built with the
 same code from QuantLaw's daily archive of gesetze-im-internet.de, and the history of every unit since: when it changed,
-and through which amending act.
+and through which amending act. It also brings the dates and versions: each law's dates and status notes (signing,
+promulgation, latest amendment, new promulgation), the version a reference or a court citation names ("in der Fassung
+vom …", "a.F."), whether a law was amended after a decision that cites it, and the dates written in the texts
+(deadlines, entry into force).
 
 ## Coverage
 
@@ -393,7 +369,7 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
   §§; filter `source_type = "Anlage"` in `cites` where precision matters.
 - **Sentences** are split automatically ({{pct_e3_false_split}} % probable false splits).
 - **One snapshot of the text.** A reference to an earlier version ("in der am … geltenden Fassung", "a.F." in a
-  decision) is linked to the snapshot's text and flagged.
+  decision) is linked to the snapshot's text; the version it names comes with the next release.
 - **Definitions** are taken only where the text marks them; `parenthetical` is the least certain pattern.
 
 ## Intended uses

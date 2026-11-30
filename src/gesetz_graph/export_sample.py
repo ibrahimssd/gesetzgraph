@@ -12,7 +12,7 @@ Neo4j import work on it unchanged:
 - every citation edge that starts or ends in a full law;
 - the other end of those edges in other laws, with its ancestors up to the law, so that every edge resolves and
   every node has its parent ("context" laws: only these nodes, not the whole law);
-- the citation spans found in the full laws;
+- the footnotes of the sample's units, and the citation spans found in the full laws;
 - laws.parquet: one row per full or context law, with an added column `sample` = "full" | "context". Its counts
   (nodes, cites_out, …) are those of the full release.
 
@@ -34,7 +34,8 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-from gesetz_graph.export import CITE_COLUMNS, DATA, LAW_COLUMNS, NODE_COLUMNS, VERSION, sha256, write_neo4j, write_table
+from gesetz_graph.export import (CITE_COLUMNS, DATA, FOOTNOTE_COLUMNS, LAW_COLUMNS, NODE_COLUMNS, VERSION, sha256,
+                                 write_neo4j, write_table)
 
 DEFAULT_LAWS = ["STVO2013", "STVG", "FEV2010", "FZV2023", "STVZO2012", "BKATV2013", "OWIG1968",
                 "GG", "UWG2004", "BPOLG", "BGSG1994", "BEGSCHLG", "AARKZUSTANO"]
@@ -59,6 +60,7 @@ Counts in `laws.parquet` (nodes, cites_out, cites_in, …) are those of the full
 
 ## Files
 - `nodes.parquet`, `cites.parquet`, `laws.parquet` (also `nodes.jsonl.gz`, `cites.jsonl.gz`)
+- `footnotes.parquet`: the editorial footnotes of the sample's units below the law
 - `citation_spans.jsonl`: every citation found in the full laws, with character offsets and its outcome
   (linked, or the reason it was not linked)
 - `neo4j/`: CSV files for `neo4j-admin database import full --nodes=neo4j/nodes.csv
@@ -130,7 +132,7 @@ def main() -> None:
     cites = cites.filter(keep)
 
     nodes = pq.read_table(rel / "nodes.parquet")
-    parent = dict(zip(nodes["id"].to_pylist(), nodes["parent"].to_pylist()))
+    parent = dict(zip(nodes["id"].to_pylist(), nodes["parent_id"].to_pylist()))
     wanted = set(pc.filter(nodes["id"], pc.is_in(nodes["code"], pa.array(sorted(full)))).to_pylist())
     for end in ("source", "target"):                       # the other end of each edge, with its ancestors
         for nid in cites[end].to_pylist():
@@ -139,7 +141,7 @@ def main() -> None:
                 nid = parent.get(nid)
     nodes = nodes.filter(pc.is_in(nodes["id"], pa.array(sorted(wanted)))).sort_by("seq")
     codes = set(c for c in nodes["code"].to_pylist() if c)
-    missing = [n for n, p in zip(nodes["id"].to_pylist(), nodes["parent"].to_pylist()) if p and p not in wanted]
+    missing = [n for n, p in zip(nodes["id"].to_pylist(), nodes["parent_id"].to_pylist()) if p and p not in wanted]
     dangling = [e for e in cites["source"].to_pylist() + cites["target"].to_pylist() if e not in wanted]
     assert not missing and not dangling, (missing[:5], dangling[:5])
 
@@ -151,6 +153,9 @@ def main() -> None:
         "cites": write_table(cites.to_pylist(), CITE_COLUMNS, out / "cites.parquet", out / "cites.jsonl.gz"),
         "laws": write_table(laws.to_pylist(), [*LAW_COLUMNS, ("sample", pa.string())], out / "laws.parquet"),
     }
+    footnotes = pq.read_table(rel / "footnotes.parquet")
+    footnotes = footnotes.filter(pc.is_in(footnotes["node_id"], pa.array(sorted(wanted))))
+    counts["footnotes"] = write_table(footnotes.to_pylist(), FOOTNOTE_COLUMNS, out / "footnotes.parquet")
     with (rel / "citation_spans.jsonl").open(encoding="utf-8") as fi, \
          (out / "citation_spans.jsonl").open("w", encoding="utf-8") as fo:
         for line in fi:

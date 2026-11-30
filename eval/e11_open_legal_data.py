@@ -200,15 +200,15 @@ def main() -> None:
     for r in laws:
         if m := re.search(r"/(BJNR\w{9})", r["url"] or ""):
             by_bjnr.setdefault(m.group(1), r["id"])
-    nodes = pq.read_table(RELEASE / "nodes.parquet", columns=["id", "type", "parent", "text"]).to_pylist()
+    nodes = pq.read_table(RELEASE / "nodes.parquet", columns=["id", "type", "parent_id", "text"]).to_pylist()
     unit_of_id, unit_text = {}, defaultdict(str)          # § / Art. nodes carry no text: their Absätze do
     for n in nodes:
         if n["type"] in ("Paragraf", "Anlage") and (u := gg_unit(n["id"])):
             unit_of_id[n["id"]] = u
             unit_text[u] += n["text"] or ""
     for n in nodes:
-        if n["type"] == "Absatz" and n["parent"] in unit_of_id:
-            unit_text[unit_of_id[n["parent"]]] += " " + (n["text"] or "")
+        if n["type"] == "Absatz" and n["parent_id"] in unit_of_id:
+            unit_text[unit_of_id[n["parent_id"]]] += " " + (n["text"] or "")
     gg_units = set(unit_of_id.values())
     del nodes
 

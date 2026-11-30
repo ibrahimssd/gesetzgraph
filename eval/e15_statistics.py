@@ -4,19 +4,19 @@
 
     python eval/e15_statistics.py [--release DIR]      -> data/eval/e15_statistics.json
 
-Everything is computed from the published files (nodes/cites/laws/definitions.parquet, temporal_spans.jsonl,
-decisions/, changes/, amendments/), so anyone with the release gets the same numbers.
+Everything is computed from the published files (nodes/cites/laws/definitions.parquet, decisions/, changes/,
+amendments/), so anyone with the release gets the same numbers. Dates and versions (the laws' dates, version clauses,
+dates in the texts) are not in release 1.0.0; they come with the next release, and their statistics with it.
 
-- corpus: documents by kind (Gesetz, Verordnung, Bekanntmachung, Vertrag, other: from the title) and by decade of
-  signing; sizes (§ per law, Absätze per §, Sätze per Absatz, words per Satz).
+- corpus: documents by kind (Gesetz, Verordnung, Bekanntmachung, Vertrag, other: from the title); sizes (§ per law,
+  Absätze per §, Sätze per Absatz, words per Satz).
 - network: edges within the §, within the law, across laws; by source and target level; in-degree of provisions and
   of laws (from other laws); the 25 most cited provisions and laws; the 30 largest law -> law flows; at law level:
   reciprocity, strongly connected components, PageRank; at § level: citation closure (how many §§ and laws one needs
   to read a § completely, following citations transitively) on a sample of 2,000 §§, and the longest chains.
 - functions: edges per reference function; chains of `entsprechend` (a § applied analogously that itself applies
   another analogously); the most-used `im_sinne` targets; definitions per pattern and the terms defined most often.
-- time: version clauses (static / dynamic references); citations per § by decade of signing; 2019 -> 2026 and
-  amendment events per year (from changes/ and amendments/).
+- time (if changes/ or amendments/ are in the release): 2019 -> 2026 and amendment events per year.
 - courts: links by jurisdiction and level; depth of court citations vs statute citations; Spearman correlation of a
   provision's statutory in-degree with its court citations; §§ never cited by a court; links per decision year.
 """
@@ -91,21 +91,19 @@ def main() -> None:
     R = args.release
     res = {}
 
-    nodes = pq.read_table(R / "nodes.parquet", columns=["id", "type", "code", "parent", "text", "own_text"]).to_pandas()
+    nodes = pq.read_table(R / "nodes.parquet", columns=["id", "type", "code", "parent_id", "text", "own_text"]).to_pandas()
     laws = pq.read_table(R / "laws.parquet").to_pandas()
     cites = pq.read_table(R / "cites.parquet").to_pandas()
 
     # ---------------------------------------------------------------- corpus
     laws["kind"] = laws.title.map(kind_of)
-    laws["decade"] = laws.ausfertigung_datum.fillna("").str[:3] + "0s"
     types = nodes.type.value_counts()
-    child_counts = nodes.groupby("parent").size()
+    child_counts = nodes.groupby("parent_id").size()
     absaetze_per_par = child_counts[child_counts.index.isin(nodes[nodes.type == "Paragraf"].id)]
-    saetze_per_abs = nodes[nodes.type == "Satz"].groupby("parent").size()
+    saetze_per_abs = nodes[nodes.type == "Satz"].groupby("parent_id").size()
     words = nodes[nodes.type == "Satz"].own_text.fillna(nodes.text).fillna("").str.split().str.len()
     res["corpus"] = {
         "documents_by_kind": laws.kind.value_counts().to_dict(),
-        "documents_by_decade": laws.decade.value_counts().sort_index().to_dict(),
         "node_types": types.to_dict(),
         "paragrafen_per_law": quantiles(laws.paragrafen.tolist()),
         "absaetze_per_paragraf": quantiles(absaetze_per_par.tolist()),
@@ -177,16 +175,7 @@ def main() -> None:
     }
 
     # ---------------------------------------------------------------- time
-    vc = cites.version_clause.value_counts().to_dict()
-    tspans = Counter(json.loads(line)["kind"] for line in (R / "temporal_spans.jsonl").open(encoding="utf-8"))
-    out_per_law = cites.groupby("source_code").size()
-    laws["cites_per_paragraf"] = laws.id.map(out_per_law).fillna(0) / laws.paragrafen.clip(lower=1)
-    res["time"] = {
-        "version_clauses": vc, "static_references": sum(v for k, v in vc.items() if k != "jeweils_geltend"),
-        "dynamic_references": vc.get("jeweils_geltend", 0), "temporal_spans": dict(tspans),
-        "cites_per_paragraf_by_decade": laws[laws.paragrafen > 0].groupby("decade").cites_per_paragraf.median()
-        .round(2).to_dict(),
-    }
+    res["time"] = {}
     if (R / "changes" / "changes.parquet").exists():
         ch = pq.read_table(R / "changes" / "changes.parquet").to_pandas()
         res["time"]["changes_2019_2026"] = {lv: g.status.value_counts().to_dict() for lv, g in ch.groupby("level")}

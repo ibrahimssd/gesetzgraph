@@ -22,7 +22,6 @@ from __future__ import annotations
 import json
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,11 +47,10 @@ def report_numbers() -> dict:
     for reason, n in re.findall(r"^\| `(\w+)` \| ([\d,]+) \|", text, re.M):
         if reason in NOT_LINKED:
             out.setdefault(f"nl_{reason}", int(n.replace(",", "")))
+    # version clauses on cites edges: in the build, not in release 1.0.0 (they come with the next release)
+    m = re.search(r"^Version clauses on `cites` edges[^:]*:(.*)$", text, re.M)
+    out["cites_version_clause"] = sum(int(x.replace(",", "")) for x in re.findall(r"` ([\d,]+)", m.group(1)))
     return out
-
-
-TEMPORAL_KINDS = ["fassung_vom", "fassung_bis", "fassung_ab", "zuletzt_geaendert", "jeweils_geltend", "in_force",
-                  "until", "from", "act_date", "date"]   # dates.py; the first five are version clauses
 
 
 def collect() -> dict:
@@ -85,15 +83,12 @@ def collect() -> dict:
 
     # nodes and laws (from the release files)
     import pyarrow.parquet as pq
-    nodes = pq.read_table(RELEASE / "nodes.parquet", columns=["id", "type", "repealed", "text_omitted",
-                                                               "text_source"]).to_pandas()
+    nodes = pq.read_table(RELEASE / "nodes.parquet", columns=["id"]).to_pandas()
     laws = pq.read_table(RELEASE / "laws.parquet").to_pandas()
     cites = pq.read_table(RELEASE / "cites.parquet", columns=["cross_code", "source_type"]).to_pandas()
     n["cites_cross"] = int(cites["cross_code"].sum())
     n["cites_from_anlage"] = int((cites["source_type"] == "Anlage").sum())
-    n["n_repealed"] = int((nodes["repealed"] == True).sum())           # noqa: E712
-    n["n_text_omitted"] = int((nodes["text_omitted"] == True).sum())   # noqa: E712 (null = False)
-    n["n_anlage_xml"] = int((nodes["text_source"] == "gii_xml").sum())
+    n["n_anlage_xml"] = c["anlage_text_gii_xml"]                       # annex texts from the official XML
     # a repeated number: "…::Nr 4 (2)" (positional IDs of unnumbered items, "…::Nr (1)", are not counted)
     n["n_suffix"] = int(nodes["id"].str.rsplit("::", n=1).str[-1].str.match(r"^\S+ [^ (]+ \(\d+\)$").sum())
     corpus_laws = laws[laws["source"] == "bundesrecht"]
@@ -104,21 +99,11 @@ def collect() -> dict:
     n["codes_no_sections"] = sum(1 for r in law_list if r["folder"] == "no_sections")
     n["laws_with_anlage"] = int((laws["anlagen"] > 0).sum())
 
-    # dates (dates.py): the laws' own dates, dated expressions in the texts, version clauses on edges
-    for col in ("ausfertigung_datum", "fundstelle", "last_amended", "neugefasst", "text_valid_from"):
-        n[f"laws_with_{col}"] = int(laws[col].notna().sum())
-    n["laws_with_stand"] = int(laws["stand"].notna().sum())
-    n["stand_notes"] = int(laws["stand"].dropna().map(len).sum())
-    n["n_with_fussnoten"] = int(pq.read_table(RELEASE / "nodes.parquet", columns=["type", "fussnoten"]).to_pandas()
-                                .query("type != 'Code'")["fussnoten"].notna().sum())
-    kinds = Counter(json.loads(line)["kind"] for line in (RELEASE / "temporal_spans.jsonl").open(encoding="utf-8"))
-    n["temporal_spans"] = sum(kinds.values())
-    for k in TEMPORAL_KINDS:
-        n[f"ts_{k}"] = kinds.get(k, 0)
-    vc = pq.read_table(RELEASE / "cites.parquet", columns=["version_clause"]).to_pandas()["version_clause"]
-    n["cites_version_clause"] = int(vc.notna().sum())
-    for k in TEMPORAL_KINDS[:5]:
-        n[f"vc_{k}"] = int((vc == k).sum())
+    n["n_with_fussnoten"] = c["footnotes"]                             # units below the law with footnotes
+    # dated expressions in the texts: in the build, not in release 1.0.0 (dates and versions come with the next
+    # release; the paper says so)
+    with (KG / "temporal_spans.jsonl").open(encoding="utf-8") as f:
+        n["temporal_spans"] = sum(1 for _ in f)
     defs = pq.read_table(RELEASE / "definitions.parquet", columns=["term_key", "pattern"]).to_pandas()
     n["definitions"], n["definition_terms"] = len(defs), int(defs["term_key"].nunique())
     for k in ("list_quoted", "list_colon", "list_plain", "im_sinne", "titled", "parenthetical"):
@@ -232,10 +217,7 @@ def layer_numbers(c: dict) -> dict:
         n["court_nl_other"] = sum(n[f"court_nl_{k}"] for k in OTHER_NOT_LINKED)
         dc = RELEASE / "decisions" / "decision_cites.parquet"
         if dc.exists():
-            t = pq.read_table(dc, columns=["found_by", "a_F", "version_clause", "law_amended_since"]).to_pandas()
-            n["court_a_F"] = int(t["a_F"].sum())
-            n["court_version_clause"] = int(t["version_clause"].notna().sum())
-            n["pct_court_law_amended_since"] = round(100 * float(t["law_amended_since"].mean()), 1)
+            t = pq.read_table(dc, columns=["found_by"]).to_pandas()
             for k, v in t["found_by"].value_counts().items():
                 n[f"court_found_{k}"] = int(v)
     if e14:

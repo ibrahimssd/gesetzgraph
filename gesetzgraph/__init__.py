@@ -30,8 +30,8 @@ __version__ = "1.0.0"
 __all__ = ["load", "GesetzGraph"]
 
 FILES = ("nodes.parquet", "cites.parquet", "laws.parquet")
-LAYERS = {"definitions": "definitions.parquet", "decisions": "decisions/decisions.parquet",
-          "decision_cites": "decisions/decision_cites.parquet"}
+LAYERS = {"footnotes": "footnotes.parquet", "definitions": "definitions.parquet",
+          "decisions": "decisions/decisions.parquet", "decision_cites": "decisions/decision_cites.parquet"}
 
 
 def load(path: str | Path, texts: bool = True) -> "GesetzGraph":
@@ -40,8 +40,7 @@ def load(path: str | Path, texts: bool = True) -> "GesetzGraph":
     missing = [f for f in FILES if not (path / f).exists()]
     if missing:
         raise FileNotFoundError(f"{path} lacks {missing}; download the release files first")
-    columns = None if texts else ["id", "type", "code", "parent", "seq", "depth", "label", "titel", "number",
-                                  "repealed", "jurabk", "amtabk", "source"]
+    columns = None if texts else ["id", "type", "code", "parent_id", "seq", "depth", "eid"]
     nodes = pd.read_parquet(path / "nodes.parquet", columns=columns)
     cites = pd.read_parquet(path / "cites.parquet")
     laws = pd.read_parquet(path / "laws.parquet")
@@ -58,12 +57,12 @@ class GesetzGraph:
                   "buchst": "Buchst", "lit": "Buchst", "doppelbuchst": "Doppelbuchst"}
 
     def __init__(self, nodes: pd.DataFrame, cites: pd.DataFrame, laws: pd.DataFrame, path: Path | None = None):
-        self.path, self._layers = path, {}
+        self.folder, self._layers = path, {}             # not self.path: that is the method path()
         self.nodes = nodes.set_index("id", drop=False).sort_values("seq")
         self.cites_df = cites
         self.laws = laws.set_index("id", drop=False)
         self._children = defaultdict(list)
-        for nid, parent in zip(self.nodes["id"], self.nodes["parent"]):
+        for nid, parent in zip(self.nodes["id"], self.nodes["parent_id"]):
             if parent is not None:
                 self._children[parent].append(nid)
         self._out = cites.groupby("source").indices
@@ -104,7 +103,7 @@ class GesetzGraph:
         out, n = [], node_id
         while n is not None and n != "Root":
             out.append(n)
-            n = self.nodes.at[n, "parent"]
+            n = self.nodes.at[n, "parent_id"]
         return out[::-1]
 
     def law(self, name: str) -> dict | None:
@@ -198,7 +197,7 @@ class GesetzGraph:
     def _layer_file(self, name: str) -> Path:
         if name not in LAYERS:
             raise KeyError(f"unknown layer {name!r}; one of {sorted(LAYERS)}")
-        f = Path(self.path or ".") / LAYERS[name]
+        f = Path(self.folder or ".") / LAYERS[name]
         if not f.exists():
             raise FileNotFoundError(f"{f} is missing; download the release folder {LAYERS[name].split('/')[0]}")
         return f
@@ -224,12 +223,12 @@ class GesetzGraph:
         """The full graph as a networkx.DiGraph with `contains` and `cites` edges (as built)."""
         import networkx as nx
         g = nx.DiGraph()
-        cols = [c for c in self.nodes.columns if c not in ("id", "parent", "seq", "depth")]
+        cols = [c for c in self.nodes.columns if c not in ("id", "parent_id", "seq", "depth")]
         for row in self.nodes[["id", *cols]].itertuples(index=False):
             d = row._asdict()
             nid = d.pop("id")
             g.add_node(nid, **{k: v for k, v in d.items() if v is not None and not (isinstance(v, float) and pd.isna(v))})
-        for nid, parent in zip(self.nodes["id"], self.nodes["parent"]):
+        for nid, parent in zip(self.nodes["id"], self.nodes["parent_id"]):
             if parent is not None:
                 g.add_edge(parent, nid, relation="contains")
         for row in self.cites_df.itertuples(index=False):
