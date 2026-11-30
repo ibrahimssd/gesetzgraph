@@ -11,7 +11,7 @@ Writes:
     cites.parquet           one row per citation edge: source, target and how it was resolved (`rule`)
     laws.parquet            one row per law (Code): abbreviations, titles, source, footnotes, ELI, sizes, citation counts
     citation_spans.jsonl    every citation found in a text, its character offsets and outcome (from the build, without
-                            the reference function and version clause: next release)
+                            the reference function and version clause (next release) and the resolver's note)
     definitions.parquet     every legal definition marked in the text: term, node, offsets, pattern, scope
     gesetzgraph.jsonld.gz   the graph in the ELI ontology (JSON-LD): laws, subdivisions, is_part_of, cites; laws link
                             to their official NeuRIS ELI with owl:sameAs (GesetzGraph's own IDs are urn:gesetzgraph:…)
@@ -335,6 +335,8 @@ def main() -> None:
             span = json.loads(line)
             for k in NEXT_RELEASE_SPAN_KEYS:
                 span.pop(k, None)
+            for ref in span.get("refs", []):        # the resolver's note: the build only; `outcome` keeps the reason
+                ref.pop("note", None)
             fo.write(json.dumps(span, ensure_ascii=False) + "\n")
     (out / "temporal_spans.jsonl").unlink(missing_ok=True)      # next release (dates in the texts)
     counts["anlage_text_gii_xml"] = sum(1 for _, d in graph.nodes(data=True)
