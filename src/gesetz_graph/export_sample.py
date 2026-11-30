@@ -97,11 +97,11 @@ print(kg.node(hit["node"])["text"])
 
 print("\\nwhat it cites, and the cited text:")
 for _, e in kg.cites(hit["node"]).iterrows():
-    print(f"  {e['ref']:<28} -> {e['target']}  ({e['rule']})")
+    print(f"  {e['cited_ref']:<28} -> {e['target']}  ({e['rule']})")
     print("     ", kg.node(e["target"])["text"][:160])
 
 print("\\nwhat cites § 24 StVG (or any part of it), first 10:")
-print(kg.cited_by("STVG::§ 24", within=True)[["source", "ref"]].head(10).to_string(index=False))
+print(kg.cited_by("STVG::§ 24", within=True)[["source", "cited_ref"]].head(10).to_string(index=False))
 
 print("\\nprovisions reached from § 49 Abs. 1 StVO in at most 2 citation steps:", len(kg.closure("STVO2013::§ 49::Abs 1", hops=2)))
 print("BPolG (published after the corpus snapshot):", kg.law("BPolG"))

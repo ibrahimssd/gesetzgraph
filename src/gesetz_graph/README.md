@@ -229,7 +229,7 @@ tree, in the order of the law. `cites` edges (text node → cited node, 442,575)
 | `relation` | `"cites"` | |
 | `target_level` | the node type of the target | `"Absatz"` |
 | `cross_code` | True if the target is in another law | `False` |
-| `ref` | bundesrecht's canonical string of the reference | `"§ 86 Abs. 1 StGB"` |
+| `ref` | bundesrecht's canonical string of the reference (`cited_ref` in the release) | `"§ 86 Abs. 1 StGB"` |
 | `bundesrecht_note` | bundesrecht's resolution note, word for word; usually empty | `"Satz 3 not found in § 31a Abs. 1 - resolved to Abs. 1"` |
 | `absatz_from_graph`, `satz_from_graph`, `nummer_from_graph` | True if that level was taken from the graph because bundesrecht could not resolve it (step 5 below) | `False` |
 | `version_clause`, `version_date` | the version of the cited law the text names, when the clause follows the cited law directly (only the law's own date and gazette reference may stand between): `fassung_vom` ("in der Fassung der Bekanntmachung vom …", "in der am … geltenden Fassung"), `fassung_bis` ("in der bis zum … geltenden Fassung"), `fassung_ab`, `zuletzt_geaendert` ("die zuletzt durch … vom … geändert worden ist", with the date of that act) or `jeweils_geltend` (no date). The edge still points to the snapshot's text, which may differ from the version meant | `"fassung_bis"`, `"2007-12-31"` |

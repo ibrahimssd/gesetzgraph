@@ -233,5 +233,5 @@ class GesetzGraph:
                 g.add_edge(parent, nid, relation="contains")
         for row in self.cites_df.itertuples(index=False):
             g.add_edge(row.source, row.target, relation="cites", target_level=row.target_level,
-                       cross_code=row.cross_code, ref=row.ref, rule=row.rule)
+                       cross_code=row.cross_code, cited_ref=row.cited_ref, rule=row.rule)
         return g

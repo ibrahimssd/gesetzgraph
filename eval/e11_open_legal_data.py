@@ -318,7 +318,7 @@ def main() -> None:
         else:
             for s in spans_of.get((sc, su), []):
                 for r in s["refs"]:
-                    if r["outcome"] != "linked" and parse_ref(r["ref"]) == (tc, tu):
+                    if r["outcome"] != "linked" and parse_ref(r["cited_ref"]) == (tc, tu):
                         reason = f"found, not linked: {r['outcome']}"
                         break
                 if reason:
@@ -326,7 +326,7 @@ def main() -> None:
         if reason is None:                          # the same number, cited from this unit into another law
             for s in spans_of.get((sc, su), []):
                 for r in s["refs"]:
-                    hit = gg_unit(r["target"]) if r.get("target") else parse_ref(r["ref"])
+                    hit = gg_unit(r["target"]) if r.get("target") else parse_ref(r["cited_ref"])
                     if hit and hit[0] != tc and hit[1] == tu:
                         reason = "GesetzGraph: that number belongs to another law (OLD attributes it to the citing law)"
                         break

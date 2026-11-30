@@ -38,7 +38,6 @@ import hashlib
 import json
 import os
 import pickle
-import shutil
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -62,12 +61,15 @@ NODE_COLUMNS = [
 TEXT_ATTRS = ("text", "own_text", "schluss")
 HEADED = ("Paragraf", "Anlage", "Einheit", "Titel")      # own_text = the heading line: label + titel
 NEXT_RELEASE_SPAN_KEYS = ("reference_function", "version_clause", "version_date")
+# The build's `ref` (the reference to the cited unit, in standard form) is `cited_ref` in the release, so it is not
+# read as the citing text (`text`) or the citing unit (`source`).
+RELEASE_NAMES = {"ref": "cited_ref"}
 FOOTNOTE_COLUMNS = [("node_id", pa.string()), ("code", pa.string()), ("fussnoten", pa.string())]
 FLAGS = ("absatz_from_graph", "satz_from_graph", "nummer_from_graph", "anlage_from_graph")
 CITE_COLUMNS = [
     ("source", pa.string()), ("target", pa.string()), ("source_type", pa.string()), ("target_level", pa.string()),
     ("source_code", pa.string()), ("target_code", pa.string()), ("cross_code", pa.bool_()),
-    ("ref", pa.string()), ("rule", pa.string()),
+    ("cited_ref", pa.string()), ("rule", pa.string()),
 ]
 DEFINITION_COLUMNS = [
     ("term", pa.string()), ("term_key", pa.string()), ("node", pa.string()), ("code", pa.string()),
@@ -122,7 +124,7 @@ def cite_rows(graph):
             continue
         yield {"source": s, "target": t, "source_type": graph.nodes[s]["type"], "target_level": d["target_level"],
                "source_code": graph.nodes[s]["code"], "target_code": graph.nodes[t]["code"],
-               "cross_code": bool(d.get("cross_code")), "ref": d.get("ref"), "rule": rule_of(d)}
+               "cross_code": bool(d.get("cross_code")), "cited_ref": d.get("ref"), "rule": rule_of(d)}
 
 
 def law_rows(graph, eli: dict | None = None):
@@ -196,8 +198,8 @@ def write_neo4j(nodes: Path, cites: Path, folder: Path) -> None:
                     wc.writerow([r["parent_id"], r["id"], "CONTAINS"])
     with (folder / "cites.csv").open("w", encoding="utf-8", newline="") as fe:
         we = csv.writer(fe)
-        cols = ["target_level", "cross_code", "ref", "rule"]
-        we.writerow([":START_ID", ":END_ID", ":TYPE", "target_level", "cross_code:boolean", "ref", "rule"])
+        cols = ["target_level", "cross_code", "cited_ref", "rule"]
+        we.writerow([":START_ID", ":END_ID", ":TYPE", "target_level", "cross_code:boolean", "cited_ref", "rule"])
         for batch in pq.ParquetFile(cites).iter_batches(columns=["source", "target", *cols]):
             for r in batch.to_pylist():
                 we.writerow([r["source"], r["target"], "CITES", *["" if r[k] is None else r[k] for k in cols]])
@@ -287,14 +289,18 @@ def copy_layers(graph, out: Path) -> dict:
         for name, id_col, later in files:
             t = pq.read_table(src / name)
             t = t.drop_columns([c for c in later if c in t.column_names])
+            t = t.rename_columns([RELEASE_NAMES.get(c, c) for c in t.column_names])
             if id_col:
                 t = t.append_column("in_release", pc.fill_null(pc.is_in(t[id_col], value_set=ids), False))
             pq.write_table(t, out / folder / name, compression="zstd")
             counts[f"{folder}/{name}"] = t.num_rows
     unlinked = DATA / "decisions" / "decision_unlinked.jsonl"
     if unlinked.exists():
-        with unlinked.open("rb") as fi, gzip.open(out / "decisions" / "decision_unlinked.jsonl.gz", "wb") as fo:
-            shutil.copyfileobj(fi, fo)
+        with unlinked.open(encoding="utf-8") as fi, \
+                gzip.open(out / "decisions" / "decision_unlinked.jsonl.gz", "wt", encoding="utf-8") as fo:
+            for line in fi:
+                r = json.loads(line)
+                fo.write(json.dumps({RELEASE_NAMES.get(k, k): v for k, v in r.items()}, ensure_ascii=False) + "\n")
     return counts
 
 
@@ -338,6 +344,7 @@ def main() -> None:
             for ref in span.get("refs", []):        # the build only: the resolver's note and `from_graph` (the
                 ref.pop("note", None)                 # edge's `rule` in cites says it); `outcome` keeps the reason
                 ref.pop("from_graph", None)
+            span["refs"] = [{RELEASE_NAMES.get(k, k): v for k, v in r.items()} for r in span.get("refs", [])]
             fo.write(json.dumps(span, ensure_ascii=False) + "\n")
     (out / "temporal_spans.jsonl").unlink(missing_ok=True)      # next release (dates in the texts)
     counts["anlage_text_gii_xml"] = sum(1 for _, d in graph.nodes(data=True)

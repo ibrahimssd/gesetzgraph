@@ -209,8 +209,13 @@ from the tree, which is built from the same corpus, the level is taken from the 
 | `source`, `target` | the citing unit and the cited unit (node IDs) |
 | `source_type`, `target_level` | the type of the citing unit and of the cited unit |
 | `source_code`, `target_code`, `cross_code` | the two laws, and whether they differ |
-| `ref` | the reference in canonical form, e.g. `§ 36 Abs. 4 StVZO 2012` |
+| `cited_ref` | the reference to the cited unit, as read from the citing text and written in standard form: one provision, the law as its abbreviation (a written-out name is replaced; a reference without a law gets the citing law). "§ 12 Abs. 1 des Kreislaufwirtschaftsgesetzes" gives `§ 12 Abs. 1 KrWG`; `target` is the node it resolved to |
 | `rule` | how it was resolved (table above) |
+
+`citation_spans.jsonl` has one row per citation found in a text: `node` and `field` (the citing unit and its
+`own_text`, `text` or `schluss`), `start`, `end`, `text` (the citation as written), and `refs`, one entry per single
+reference the citation gave ("§ 47 Abs. 1, § 52 Abs. 2 GKG" gives two), each with `cited_ref` (as in `cites`; null
+when the named law is not known, `law_named_but_unknown`), `outcome` (`linked` or why not) and, if linked, `target`.
 
 References that are not linked are in `citation_spans.jsonl` with their reason: {{not_linked}} single references,
 for example the law is written out but not in the name index ({{nl_law_named_but_unknown}}), the cited part does not
@@ -238,18 +243,21 @@ text of the Open Legal Data dump.
 | `ecli`, `court`, `court_slug` | the ECLI; the court's name and slug |
 | `jurisdiction`, `level_of_appeal`, `state` | the court's branch, its level, and its federal state (Open Legal Data's numeric ID) |
 | `date`, `file_number`, `type` | the decision's date, file number (Aktenzeichen) and kind ("Urteil", "Beschluss", …) |
-| `n_citations`, `n_refs`, `n_linked` | citations found, single references they gave, references linked |
+| `n_citations`, `n_refs`, `n_linked` | the places the decision cites a law; the single references they give ("§ 47 Abs. 1, § 52 Abs. 2 GKG" is one citation, two references), linked or not; the references linked (rows of `decision_cites`; the others are in `decision_unlinked`) |
 | `n_open_legal_data_markers` | the citation markers Open Legal Data found in the decision (its own extractor, linked to the § only) |
 
 | `decision_cites` column | Meaning |
 |---|---|
 | `decision_id`, `start`, `end`, `text` | the decision, the position of the citation in its text, the citation as written |
-| `ref`, `target`, `target_level`, `rule` | as for `cites` |
+| `cited_ref`, `target`, `target_level`, `rule` | as for `cites` |
 | `found_by` | who found the citation: `ours` (only our finder), `open_legal_data` (only one of Open Legal Data's markers, resolved by our resolver) or `both` (our finder and a marker at the same place) |
 | `law_from_open_legal_data` | the citation names no law, and the law came from Open Legal Data's marker (false for every row of this release) |
 
 Citations that are not linked are in `decision_unlinked.jsonl.gz` with their reason, most often that no law is named
-({{court_no_law_named}}; "§ 5 Abs. 2" alone, which a reader resolves from the context).
+({{court_no_law_named}}; "§ 5 Abs. 2" alone, which a reader resolves from the context). One row is one single
+reference: `decision_id`, `start`, `end`, `text`, `found_by` as in `decision_cites`, `outcome` (the reason), and
+`cited_ref`, whose law is `UNBEKANNT` ("unknown") when the text names none (`§ 5 Abs. 2 UNBEKANNT`) and which is null
+when the named law is not known.
 
 </details>
 
