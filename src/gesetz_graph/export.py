@@ -67,7 +67,7 @@ FLAGS = ("absatz_from_graph", "satz_from_graph", "nummer_from_graph", "anlage_fr
 CITE_COLUMNS = [
     ("source", pa.string()), ("target", pa.string()), ("source_type", pa.string()), ("target_level", pa.string()),
     ("source_code", pa.string()), ("target_code", pa.string()), ("cross_code", pa.bool_()),
-    ("ref", pa.string()), ("rule", pa.string()), ("bundesrecht_note", pa.string()),
+    ("ref", pa.string()), ("rule", pa.string()),
 ]
 DEFINITION_COLUMNS = [
     ("term", pa.string()), ("term_key", pa.string()), ("node", pa.string()), ("code", pa.string()),
@@ -122,8 +122,7 @@ def cite_rows(graph):
             continue
         yield {"source": s, "target": t, "source_type": graph.nodes[s]["type"], "target_level": d["target_level"],
                "source_code": graph.nodes[s]["code"], "target_code": graph.nodes[t]["code"],
-               "cross_code": bool(d.get("cross_code")), "ref": d.get("ref"), "rule": rule_of(d),
-               "bundesrecht_note": d.get("bundesrecht_note") or None}
+               "cross_code": bool(d.get("cross_code")), "ref": d.get("ref"), "rule": rule_of(d)}
 
 
 def law_rows(graph, eli: dict | None = None):
@@ -197,9 +196,8 @@ def write_neo4j(nodes: Path, cites: Path, folder: Path) -> None:
                     wc.writerow([r["parent_id"], r["id"], "CONTAINS"])
     with (folder / "cites.csv").open("w", encoding="utf-8", newline="") as fe:
         we = csv.writer(fe)
-        cols = ["target_level", "cross_code", "ref", "rule", "bundesrecht_note"]
-        we.writerow([":START_ID", ":END_ID", ":TYPE", "target_level", "cross_code:boolean", "ref", "rule",
-                     "bundesrecht_note"])
+        cols = ["target_level", "cross_code", "ref", "rule"]
+        we.writerow([":START_ID", ":END_ID", ":TYPE", "target_level", "cross_code:boolean", "ref", "rule"])
         for batch in pq.ParquetFile(cites).iter_batches(columns=["source", "target", *cols]):
             for r in batch.to_pylist():
                 we.writerow([r["source"], r["target"], "CITES", *["" if r[k] is None else r[k] for k in cols]])

@@ -211,7 +211,6 @@ from the tree, which is built from the same corpus, the level is taken from the 
 | `source_code`, `target_code`, `cross_code` | the two laws, and whether they differ |
 | `ref` | the reference in canonical form, e.g. `§ 36 Abs. 4 StVZO 2012` |
 | `rule` | how it was resolved (table above) |
-| `bundesrecht_note` | the resolver's own note, word for word |
 
 References that are not linked are in `citation_spans.jsonl` with their reason: {{not_linked}} single references,
 for example the law is written out but not in the name index ({{nl_law_named_but_unknown}}), the cited part does not
