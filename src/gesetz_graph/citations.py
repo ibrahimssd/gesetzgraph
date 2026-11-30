@@ -407,7 +407,7 @@ def target_node(graph: nx.DiGraph, result, graph_ids: dict, absatz_index: dict,
     abs_node, from_graph = None, None
     if ABSATZ_NOT_FOUND_RE.match(note):
         abs_node = node_id(par, f"Abs {numbers.get('Abs')}")
-        if abs_node not in graph or not graph.nodes[abs_node].get("numbered"):
+        if abs_node not in graph or not graph.nodes[abs_node].get("is_absatz_numbered"):
             return None, "sub_reference_not_found"
         from_graph = "absatz_from_graph"
     elif "Satz" in numbers and SATZ_DISAGREES_RE.match(note):
@@ -693,7 +693,7 @@ def _paragraf_and_absatz(graph: nx.DiGraph, nid: str) -> tuple[str | None, str |
         return None, None
     abs_part = next((p for p in parts[2:] if p.startswith("Abs ")), None)
     abs_node = node_id(*parts[:parts.index(abs_part) + 1]) if abs_part else None
-    numbered = abs_node is not None and graph.nodes[abs_node].get("numbered")
+    numbered = abs_node is not None and graph.nodes[abs_node].get("is_absatz_numbered")
     return par, (abs_part[4:] if numbered else None)
 
 

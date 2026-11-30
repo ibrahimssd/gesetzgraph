@@ -20,8 +20,8 @@ from pathlib import Path
 from common import KG, TEMP, write_result
 
 REBUILD = TEMP / "rebuild"
-JSON_FIELDS = ["label", "titel", "number", "numbered", "text", "own_text", "marker", "schluss", "repealed",
-               "jurabk", "url", "level"]
+JSON_FIELDS = ["label", "titel", "number", "is_absatz_numbered", "text", "own_text", "schluss", "repealed",
+               "jurabk", "url"]
 FLAGS = ("absatz_from_graph", "satz_from_graph", "nummer_from_graph")
 
 

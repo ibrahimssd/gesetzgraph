@@ -134,7 +134,7 @@ def align_law(g, code: str, parsed: dict) -> tuple[dict[str, str], Counter]:
         eids[par] = art["eid"]
         c["paragraf"] += 1
         absaetze = _children(g, par, "Absatz")
-        by_num = {g.nodes[a].get("number"): a for a in absaetze if g.nodes[a].get("numbered")}
+        by_num = {g.nodes[a].get("number"): a for a in absaetze if g.nodes[a].get("is_absatz_numbered")}
         for p in art["paragraphs"]:
             c["neuris_paragraphs"] += 1
             a = by_num.get(p["num"]) if p["num"] else (absaetze[0] if len(absaetze) == 1 and len(art["paragraphs"]) == 1

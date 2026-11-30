@@ -88,7 +88,7 @@ def citation_forms(api, node: str) -> dict[str, str]:
         parent = "::".join(parts[:i])
         if kind == "Abs":
             absaetze = [c for c in children(g, parent) if g.nodes[c]["type"] == "Absatz"]
-            if len(absaetze) == 1 and not g.nodes[absaetze[0]].get("numbered"):
+            if len(absaetze) == 1 and not g.nodes[absaetze[0]].get("is_absatz_numbered"):
                 continue
         if kind == "Satz" and i + 1 < len(parts):
             saetze = [c for c in children(g, parent) if g.nodes[c]["type"] == "Satz"]

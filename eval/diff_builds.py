@@ -8,9 +8,9 @@ Used for the v1.0 release (old = the build of 2026-11-09, new = with the fixes a
 change is put into the first class that explains it:
     added / removed                     node only in one build (by type; new codes and units counted apart)
     absatz_text_full                    Absatz.text now includes its list items (and own_text was added)
-    repealed_flag / text_omitted_flag   the § flags
+    repealed_flag                       the § flag
     satz_text                           a Satz, Nummer, … text changed (splitter: gazette citations, short pieces)
-    code_attributes                     Code: amtabk, kurztitel, source, successor_of, superseded_by
+    code_attributes                     Code: amtabk, kurztitel, source
 Edges: added / removed `cites` edges by flag (anlage_from_graph …) and by the source's node type.
 """
 from __future__ import annotations
@@ -60,8 +60,6 @@ def main() -> None:
         elif d["type"] == "Paragraf" and (bool(d.get("repealed")) != bool(o.get("repealed"))):
             res["changed"]["repealed_flag"] += 1
             ex("repealed_flag", {"node": n, "titel": d.get("titel", "")})
-        elif d["type"] == "Paragraf" and d.get("text_omitted"):
-            res["changed"]["text_omitted_flag"] += 1
         elif d["type"] in ("Satz", "Nummer", "Buchstabe", "Unterbuchstabe") and (
                 d.get("text") != o.get("text") or d.get("own_text") != o.get("own_text")):
             res["changed"]["satz_text"] += 1

@@ -131,7 +131,7 @@ def main() -> None:
             by_type[g.nodes[c]["type"]].append(c)
         for ctype, kind in (("Absatz", "numbers"), ("Nummer", "numbers"), ("Buchstabe", "letters"),
                             ("Unterbuchstabe", "double_letters")):
-            items = [c for c in by_type.get(ctype, []) if ctype != "Absatz" or g.nodes[c].get("numbered")]
+            items = [c for c in by_type.get(ctype, []) if ctype != "Absatz" or g.nodes[c].get("is_absatz_numbered")]
             if len(items) < 1:
                 continue
             nums = [str(g.nodes[c].get("number", "")).lower() for c in items]

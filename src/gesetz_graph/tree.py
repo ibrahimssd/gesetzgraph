@@ -380,12 +380,10 @@ def add_list(graph: nx.DiGraph, tally: Tally, state: AbsatzState, items: list, c
         m = NUMMER_RE.match(text)
         if m:
             key = m.group(1) + (f" bis {m.group(2)}" if m.group(2) else "")
-            marker = "number"
         else:
-            key = f"({pos})"
-            marker = "dash" if text[:1] in DASH_CHARS else ("empty" if not text else "none")
+            key = f"({pos})"                     # no printed number: its position (a dash stays in the text)
         nid = _add(graph, tally, parent, node_id(parent, f"Nr {key}"), NUMMER, code,
-                   number=key, text=text, marker=marker, **_closing_text(item))
+                   number=key, text=text, **_closing_text(item))
         _add_buchstaben(graph, tally, nid, item.get("buchstaben") or [], code)
 
 
@@ -424,7 +422,7 @@ def _add_text_after_list(graph, tally, state: AbsatzState, text: str, segmenter,
     if m:
         par = state.node.rsplit("::", 1)[0]
         nid = _add(graph, tally, par, node_id(par, f"Abs {m.group(1)}"), ABSATZ, code,
-                   number=m.group(1), numbered=True, text=text)
+                   number=m.group(1), is_absatz_numbered=True, text=text)
         tally.note("absatz_in_closing_text", nid)
         state, text = AbsatzState(node=nid), text[m.end():]
     add_saetze(graph, tally, state, text, segmenter, code)
@@ -457,7 +455,7 @@ def add_absaetze(graph, tally, par: str, content: list, segmenter, code: str, ab
     """Add the Absatz nodes of one Paragraf.
 
     - Numbered blocks "(4) ..." become "Abs 4".
-    - In a Paragraf without any "(n)", every block becomes "Abs 1", "Abs 2", ... (numbered=False).
+    - In a Paragraf without any "(n)", every block becomes "Abs 1", "Abs 2", ... (is_absatz_numbered=False).
     - A block without "(n)" inside a numbered Paragraf, and a block with empty text that only carries
       a list, continue the Absatz before them (the corpus sometimes splits one Absatz into blocks).
     - A text after a list that starts with "(n)" is an Absatz of its own (see _add_text_after_list).
@@ -474,7 +472,7 @@ def add_absaetze(graph, tally, par: str, content: list, segmenter, code: str, ab
         else:
             number = m.group(1) if m else str(pos)
             nid = _add(graph, tally, par, node_id(par, f"Abs {number}"), ABSATZ, code,
-                       number=number, numbered=bool(m), text=text)
+                       number=number, is_absatz_numbered=bool(m), text=text)
             state = AbsatzState(node=nid)
         absatz_index[(par, absatz_key(text))] = state.node
         state = add_block(graph, tally, state, block, segmenter, code)
@@ -513,7 +511,7 @@ def _titel_parent(graph, tally, code_node: str, gliederung: list, code: str) -> 
         nid = node_id(code_node, f"Titel {g.get('gliederungskennzahl') or g.get('gliederungsbez')}")
         if nid not in graph:
             label = " ".join(f"{g.get('gliederungsbez') or ''} {g.get('gliederungstitel') or ''}".split())
-            graph.add_node(nid, type=TITEL, code=code, label=label, level=(g.get("gliederungsbez") or "").split(" ")[0])
+            graph.add_node(nid, type=TITEL, code=code, label=label)
             graph.add_edge(parent, nid, relation=CONTAINS)
             tally.created[TITEL] += 1
         parent = nid
@@ -524,20 +522,17 @@ REPEALED_TEXT = {"(weggefallen)", "weggefallen", "(aufgehoben)", "aufgehoben"}
 
 
 def section_status(section: dict, content: list) -> dict:
-    """`repealed` and `text_omitted` of one § / Art. section.
-
-    - repealed: no content, or the text is "(weggefallen)", or the title says "(weggefallen)" and the text is
-      at most a dash. Before 2026-11 only an empty content counted, which missed 949 repealed §§.
-    - text_omitted: the text is only dashes ("-", "- - -"). Amending acts print a dash for an article whose
-      changes have been incorporated into other laws; the article is not repealed, its text is just not reproduced.
+    """`repealed` of one § / Art. section: no content, or the text is "(weggefallen)", or the title says
+    "(weggefallen)" and the text is at most a dash. Before 2026-11 only an empty content counted, which missed 949
+    repealed §§. A text of only dashes ("-", as amending acts print for an article whose changes are now in other
+    laws) is not a repeal.
     """
     body = " ".join(" ".join((b.get("absatz") or "").split()) for b in content).strip()
     has_items = any(b.get("nummer") or b.get("buchstaben") for b in content)
     titel = (section.get("titel") or "").lower()
-    dashes = bool(body) and body.strip(".-—– ") == "" and not has_items
     repealed = (not content or (body.lower() in REPEALED_TEXT and not has_items)
                 or ("weggefallen" in titel and len(body) < 6 and not has_items))
-    return {"repealed": repealed, "text_omitted": dashes and not repealed}
+    return {"repealed": repealed}
 
 
 def has_units(record: dict) -> bool:
@@ -607,16 +602,15 @@ def add_code(graph: nx.DiGraph, record: dict, graph_id: str, segmenter,
 
 
 def _add_anlage(graph, tally, parent: str, code: str, section: dict, titel: str, annex_texts: dict) -> str:
-    """One annex: a node with the annex's whole text. `zu` names the provision it belongs to ("zu § 41 Absatz 1")."""
+    """One annex: a node with the annex's whole text; its heading ("Anlage 2 (zu § 41 Absatz 1)") is label + titel."""
     label = annex_label(section.get("paragraf"))
-    zu = ZU_RE.search(f"{section.get('paragraf') or ''} {titel}")
     text, source = content_text(content_list(section)), "bundesrecht"
     xml_text = annex_texts.get(label)
     if xml_text and (not text or (text.startswith("(Fundstelle") and len(xml_text) > len(text) + 20)):
         text, source = xml_text, "gii_xml"
         tally.note("annex_text_from_xml", node_id(code, label))
     return _add(graph, tally, parent, node_id(code, label), ANLAGE, code, label=label, titel=titel,
-                zu=zu.group(1) if zu else "", text=text, text_source=source, **_footnotes(section))
+                text=text, text_source=source, **_footnotes(section))
 
 
 def _footnotes(section: dict) -> dict:

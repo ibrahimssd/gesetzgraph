@@ -123,7 +123,6 @@ Every node has **`type`** (the node type) and, except Root, **`code`** (the ID o
 | `label` | the long title (`langtitel`), else the abbreviation | `"Straßenverkehrs-Ordnung"` |
 | `url` | the full-text page on gesetze-im-internet.de | `"https://www.gesetze-im-internet.de/stvo_2013/…"` |
 | `source` | `bundesrecht` (the corpus snapshot of 1 May 2026) or `gii_xml` (published later, from the official XML) | `"bundesrecht"` |
-| `successor_of` / `superseded_by` | a later law that replaces a snapshot law with the same official abbreviation (7 pairs) | `BPolG` (2026) `successor_of` `"BGSG 1994"` |
 | `ausfertigung_datum` | the signing date | `"2013-03-06"` |
 | `fundstelle` | the promulgation reference (gazette, year, page or number) | `"BGBl I 2013, 367"` |
 | `stand` | every status note of the law, typed, with the date of the act it names (`date`) and, where the note says so, the date it takes effect (`effective`: "mWv", "mit Ablauf des") | `[{"typ": "Stand", "text": "Zuletzt geändert durch Art. 24 V v. 11.12.2024 I Nr. 411", "date": "2024-12-11", "effective": ""}]` |
@@ -144,7 +143,6 @@ written as "PAR" (`StVO 2013` → `STVO2013`, `SGB 5` → `SGB5`).
 | Attribute | Meaning | Example |
 |---|---|---|
 | `label` | the heading: its designation and title | `"Abschnitt 1 Personen"` |
-| `level` | the first word of the designation: usually the kind of heading (Abschnitt 4,990, Unterabschnitt 1,501, Teil, Kapitel, Buch, Titel, …); for headings like "Erster Abschnitt" it is the ordinal word ("Erster") | `"Abschnitt"` |
 
 **Paragraf** – one § or Art.
 
@@ -153,7 +151,6 @@ written as "PAR" (`StVO 2013` → `STVO2013`, `SGB 5` → `SGB5`).
 | `label` | "§ N" or "Art N", as in the ID | `"§ 2"`, `"Art 3"`, `"§ 1.02"` |
 | `titel` | the heading of the § ("(weggefallen)" for many repealed ones) | `"Straßenbenutzung durch Fahrzeuge"` |
 | `repealed` | True if the § is repealed (2,425): no text, the text "(weggefallen)", or the title "(weggefallen)" with at most a dash as text | `False` |
-| `text_omitted` | True if the text is only a dash (904, mostly articles of amending acts whose changes are now in other laws): not repealed, but not reproduced | `False` |
 | `fussnoten` | the section's footnotes, one per line, if it has any; mostly editorial notes ("(+++ § 81: Zur Anwendung vgl. § 54 Abs. 5 +++)", "Sachlich überholt durch G v. 24.12.1956 I 1076"). Einheit and Anlage nodes carry theirs the same way | `"§ 5 Abs. 1 Buchst. c Kursivdruck: Sachlich überholt durch G v. 24.12.1956 I 1076"` |
 
 **Einheit** – one unit of a document that has no § or Art. at all: "I.", "II.", "1.", "Regel 1", or untitled text
@@ -173,7 +170,6 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 |---|---|---|
 | `label` | the annex label, as in the ID | `"Anlage 2"` |
 | `titel` | its heading | `"(zu § 41 Absatz 1) Vorschriftzeichen"` |
-| `zu` | the provision it belongs to, from the label or heading (3,234) | `"zu § 41 Absatz 1"` |
 | `text` | the whole text | `"Abschnitt 1 Allgemeine Verkehrsregeln …"` |
 | `text_source` | `bundesrecht`, or `gii_xml` for 760 annexes that the corpus stores only as "(Fundstelle: …)" and whose text was taken from the official XML (`preprocess/annex_texts.py`) | `"gii_xml"` |
 
@@ -182,7 +178,7 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 | Attribute | Meaning | Example |
 |---|---|---|
 | `number` | the Absatz number, as in the ID | `"3a"` |
-| `numbered` | True if the text starts with "(n)"; False for the blocks of a § without numbers (34,670), which are not cited by number | `True` |
+| `is_absatz_numbered` | True if the text starts with "(n)"; False for the blocks of a § without numbers (34,670), which are not cited by number | `True` |
 | `text` | the complete Absatz with its "(n)", **with** the text of its list items (joined from its Sätze) | `"(2) Wer ein Kraftfahrzeug führt, … Das gilt nicht, 1. wenn … 3. auf Strecken, …"` |
 | `own_text` | the Absatz **without** its list items (differs from `text` in 48,889 Absätze). Before 2026-11 `text` was only the first corpus block's lead text | `"(2) Wer ein Kraftfahrzeug führt, … Das gilt nicht,"` |
 
@@ -200,7 +196,6 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 |---|---|---|
 | `number` | the item's number; a range for joined items ("7 bis 8", 17 such); a position "(1)" for items without a number (904) | `"2"`, `"7 bis 8"`, `"(1)"` |
 | `text` | the item's own text, with its "N." | `"1. die Durchführung und Finanzierung von Forschungsprojekten;"` |
-| `marker` | how the item is marked in the corpus: `number` ("1."), `dash` ("–", 377), `none` (no marker, 527) | `"number"` |
 | `schluss` | the text after the item's own list of Buchstaben, if any (1,889 Nummern); it is part of the Nummer's wording, so its citations start from the Nummer | `"innerhalb der letzten fünf Jahre vor Anzeige …"` |
 
 **Buchstabe** – one item "a)" of a list under a Nummer, or of a lettered list directly under a Satz.
@@ -243,7 +238,7 @@ a law of the snapshot still means BGSG 1994 and in a law of 2026 the new BPolG.
 - **Paragraf** = `§` and `Art.` sections. Anlagen, Eingangs-/Schlussformel and untitled texts are skipped. Dotted
   numbers stay whole ("§ 1.01" in BinSchStrO 2012), so every § has its own ID.
 - **Titel** comes from the corpus `gliederung`. Laws without it have their Paragrafen directly under the Code.
-- **Absatz**: "(4) …" → `Abs 4`. In a § without any "(n)", blocks become `Abs 1, 2, …` with `numbered=False`.
+- **Absatz**: "(4) …" → `Abs 4`. In a § without any "(n)", blocks become `Abs 1, 2, …` with `is_absatz_numbered=False`.
   A block without "(n)" inside a numbered §, or an empty block that only carries a list, continues the Absatz before it.
   A text after a list that starts with "(n)" is an Absatz of its own: the corpus sometimes stores it as a closing text
   (`listenende`, level `absatz`) of the Absatz before (SGB 5 § 342 Abs. 2a–2c after the list of Abs. 2); the list

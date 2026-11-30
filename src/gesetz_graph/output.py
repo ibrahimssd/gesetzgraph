@@ -38,9 +38,8 @@ from .tree import ABSATZ, CITES, CONTAINS, PARAGRAF, REPAIRS
 TYPES_IN_ORDER = ["Root", "Code", "Titel", "Paragraf", "Einheit", "Anlage", "Absatz", "Satz", "Nummer", "Buchstabe",
                   "Unterbuchstabe"]
 # Node attributes written to JSON, in this order ("type" and "code" are implied by the tree).
-JSON_FIELDS = ["label", "titel", "number", "numbered", "text", "own_text", "marker", "schluss", "repealed",
-               "text_omitted", "zu", "text_source", "jurabk", "amtabk", "kurztitel", "url", "level", "source",
-               "successor_of", "superseded_by", "fussnoten",
+JSON_FIELDS = ["label", "titel", "number", "is_absatz_numbered", "text", "own_text", "schluss", "repealed",
+               "text_source", "jurabk", "amtabk", "kurztitel", "url", "source", "fussnoten",
                # the law's dates (Code nodes, dates.py)
                "ausfertigung_datum", "fundstelle", "last_amended", "neugefasst", "text_valid_from", "abrufdatum", "stand"]
 

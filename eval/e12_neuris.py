@@ -28,19 +28,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import DATA, pct, wilson, write_result   # noqa: E402
+from common import DATA, load_graph, pct, wilson, write_result   # noqa: E402
 from e2_official_xml import start_sig                 # noqa: E402
 
 ELI = DATA / "eli"
-RELEASE_LAWS = DATA / "release" / "1.0.0" / "laws.parquet"
 NEURIS_XML = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "neuris" / "xml"
 
 
-def eli_template(laws_path: Path) -> dict:
-    """How many work ELIs equal the template eli/bund/bgbl-{1,2}/<year>/s<first page> of the law's `fundstelle`."""
+def eli_template(eli_path: Path) -> dict:
+    """How many work ELIs equal the template eli/bund/bgbl-{1,2}/<year>/s<first page> of the law's `fundstelle`.
+    The ELIs come from the ELI layer (data/eli/laws_eli.parquet); `fundstelle` from the build's law nodes (it is not
+    in release 1.0.0: the laws' dates and references come with the next release). Laws in the build's order."""
     import re
     import pyarrow.parquet as pq
-    laws = pq.read_table(laws_path, columns=["fundstelle", "eli_work"]).to_pylist()
+    eli_work = dict(zip(*pq.read_table(eli_path, columns=["law", "eli_work"]).to_pydict().values()))
+    g = load_graph()
+    laws = [{"fundstelle": g.nodes[c].get("fundstelle"), "eli_work": eli_work.get(c)} for c in g.successors("Root")]
     c, examples = Counter(), {}
     for r in laws:
         if not r["eli_work"]:
@@ -109,7 +112,7 @@ def main() -> None:
         "laws_with_eli": len(laws), "law_matching": report.get("laws"),
         "eids": len(eids), "alignment": {k: v for k, v in report.items() if k != "laws"},
         "reference_markup": reference_markup(NEURIS_XML) if NEURIS_XML.exists() else None,
-        "eli_template": eli_template(RELEASE_LAWS) if RELEASE_LAWS.exists() else None,
+        "eli_template": eli_template(ELI / "laws_eli.parquet") if (ELI / "laws_eli.parquet").exists() else None,
         "examples": examples,
     }
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, ensure_ascii=False, indent=1))

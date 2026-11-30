@@ -150,7 +150,7 @@ def satz_cross_check(graph: nx.DiGraph, lib, code_id: str, jurabk: str, examples
         return result
     for abs_node in (code_nodes(graph, code_id) if nodes is None else nodes):
         d = graph.nodes[abs_node]
-        if d.get("type") != ABSATZ or not d.get("numbered"):
+        if d.get("type") != ABSATZ or not d.get("is_absatz_numbered"):
             continue
         par_label = abs_node.split("::")[1]
         para_key = par_label[2:] if par_label.startswith("§") else "art_" + par_label[4:]
@@ -258,7 +258,6 @@ def build_trees(graph: nx.DiGraph, records: list[dict], run: Run, annex_texts: d
                 graph.remove_node(code_id)
                 run.empty.append(rec["jurabk"])
                 continue
-            graph.nodes[code_id].update({k: rec.get(k) or "" for k in ("successor_of", "superseded_by")})
             nodes = _added_nodes(graph, before, code_id)
             problems = self_check(graph, record, code_id, tally, nodes)
             if problems:

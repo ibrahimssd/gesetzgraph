@@ -436,16 +436,16 @@ def test_lettered_nummer_taken_from_graph(bgb_graph, sgb5_graph):
 
 
 # ----------------------------------------------------------------------------- v1.0 additions (2026-11)
-def test_repealed_and_text_omitted_flags():
-    """A § whose text is "(weggefallen)" is repealed, not only a § without content; an amending act's "-" is a text
-    that is not reproduced, not a repeal."""
+def test_repealed_flag():
+    """A § whose text is "(weggefallen)" is repealed, not only a § without content; an amending act's "-" (a text that
+    is not reproduced) is not a repeal."""
     from gesetz_graph.tree import section_status
     block = lambda t: [{"absatz": t, "nummer": [], "listenende": []}]
     assert section_status({"titel": ""}, [])["repealed"]
     assert section_status({"titel": ""}, block("(weggefallen)"))["repealed"]
     assert section_status({"titel": "(weggefallen)"}, block("-"))["repealed"]
-    assert section_status({"titel": ""}, block("-")) == {"repealed": False, "text_omitted": True}
-    assert section_status({"titel": "Abstand"}, block("(1) Der Abstand …")) == {"repealed": False, "text_omitted": False}
+    assert section_status({"titel": ""}, block("-")) == {"repealed": False}
+    assert section_status({"titel": "Abstand"}, block("(1) Der Abstand …")) == {"repealed": False}
 
 
 def test_absatz_text_includes_its_list_items():
@@ -466,10 +466,10 @@ def test_splitter_keeps_gazette_citations_and_short_pieces():
 
 
 def test_annexes_become_anlage_nodes():
-    """StVO's annexes are Anlage nodes below the Code, with the provision they belong to (`zu`)."""
+    """StVO's annexes are Anlage nodes below the Code; the provision they belong to is in the heading (titel)."""
     g, tally, *_ = build("StVO_2013", "STVO2013")
     a = g.nodes["STVO2013::Anlage 2"]
-    assert a["type"] == "Anlage" and a["zu"] == "zu § 41 Absatz 1" and tally.created["Anlage"] == 4
+    assert a["type"] == "Anlage" and "zu § 41 Absatz 1" in f"{a['label']} {a['titel']}" and tally.created["Anlage"] == 4
 
 
 def test_generic_units_for_documents_without_paragraphs():

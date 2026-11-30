@@ -68,10 +68,10 @@ python -m pytest -v bundesrecht-kg/tests              # one line per test
 
 | Test | What it checks |
 |---|---|
-| `test_repealed_and_text_omitted_flags` | `repealed` is set for a § without content, with the text "(weggefallen)", or with the title "(weggefallen)" and a dash as text; an amending act's "-" alone gives `text_omitted`, not `repealed`. |
+| `test_repealed_flag` | `repealed` is set for a § without content, with the text "(weggefallen)", or with the title "(weggefallen)" and a dash as text; an amending act's "-" alone is not `repealed`. |
 | `test_absatz_text_includes_its_list_items` | `Absatz.text` is the full Absatz with its list items (StVO § 4 Abs. 2 contains "1. wenn zum Überholen …"); `Absatz.own_text` leaves them out and ends with "Das gilt nicht,". |
 | `test_splitter_keeps_gazette_citations_and_short_pieces` | no Satz split inside "(GBl. I Nr. 38 S. 501)", "(Bundesgesetzbl. I S. 1)" or after "VkBl."; pieces shorter than 5 characters ("ist.", "Wer") are kept instead of dropped. |
-| `test_annexes_become_anlage_nodes` | StVO's four annexes are `Anlage` nodes; `STVO2013::Anlage 2` has `zu = "zu § 41 Absatz 1"`. |
+| `test_annexes_become_anlage_nodes` | StVO's four annexes are `Anlage` nodes; the heading of `STVO2013::Anlage 2` says "zu § 41 Absatz 1". |
 | `test_generic_units_for_documents_without_paragraphs` | AARKZustAnO (no § or Art.) has the units `Einheit I`–`Einheit III` with Absätze and Sätze, and passes the self-check. |
 | `test_annex_citations_are_linked_to_the_anlage` | ARegV § 12 Abs. 1 ("Anlage 3") links to `AREGV::Anlage 3` with `anlage_from_graph=True`; "Anlage 1 zu § 7 ARegV" gives one annex citation and no link to § 7; "Anhang II der Richtlinie 2008/98/EG" is not given to the text's own law. |
 | `test_gii_converter_rebuilds_a_corpus_record` | `preprocess/gii_to_records.py` converts the official XML of StVO back into the corpus record: the same § labels, abbreviations, and for § 4 the same Absatz texts and list items (skipped if the XML is not downloaded). |

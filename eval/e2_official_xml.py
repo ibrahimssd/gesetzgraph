@@ -137,7 +137,7 @@ def graph_side(g, par: str) -> dict:
     while stack:
         n = stack.pop()
         d = g.nodes[n]
-        if d["type"] == "Absatz" and d.get("numbered"):
+        if d["type"] == "Absatz" and d.get("is_absatz_numbered"):
             absaetze.append(str(d["number"]))
         elif d["type"] in ("Nummer", "Buchstabe", "Unterbuchstabe"):
             items["dash" if str(d.get("number", "")).startswith("(") else d["type"]] += 1

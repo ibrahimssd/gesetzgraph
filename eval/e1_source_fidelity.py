@@ -63,7 +63,7 @@ def graph_strings(g, par: str) -> tuple[list[str], int]:
         if t == "Absatz":
             if not children(g, node):
                 out.append(d.get("text") or "")            # its text, marker included
-            elif d.get("numbered"):
+            elif d.get("is_absatz_numbered"):
                 out.append(f"({d['number']})")
         elif t == "Satz":
             out.append(d.get("own_text") or "")
