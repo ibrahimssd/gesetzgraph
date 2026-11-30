@@ -69,10 +69,6 @@ def _node_to_dict(graph: nx.DiGraph, node: str) -> dict:
         for flag in FROM_GRAPH:                      # absatz_from_graph, satz_from_graph, nummer_from_graph
             if e.get(flag):
                 cite[flag] = True
-        if e.get("bundesrecht_note"):
-            cite["bundesrecht_note"] = e["bundesrecht_note"]
-        if e.get("reference_function"):              # "gilt entsprechend", "im Sinne des" … (functions.py)
-            cite["reference_function"] = e["reference_function"]
         if e.get("version_clause"):                  # "in der Fassung … vom …" etc. after the cited law (dates.py)
             cite["version_clause"] = e["version_clause"]
             if e.get("version_date"):
@@ -276,8 +272,7 @@ def _not_linked(cites) -> list[str]:
 def _less_deep(cites) -> list[str]:
     lines = ["## Conflicts: linked less deep than cited", "",
              "bundesrecht resolved the reference, but not down to the cited level (e.g. its sentence splitter finds no "
-             "'Satz 3'). The edge points to the deepest level it confirmed; bundesrecht's note is kept on the edge "
-             "(`bundesrecht_note`).", ""]
+             "'Satz 3'). The edge points to the deepest level it confirmed; bundesrecht's note is shown below.", ""]
     if not cites.fallbacks:
         return lines + ["None.", ""]
     lines += ["| Kind | Count |", "|---|---|", *[f"| {k} | {n:,} |" for k, n in cites.fallbacks.most_common()], ""]
@@ -292,7 +287,7 @@ def _taken_from_graph(cites) -> list[str]:
     lines = ["## Taken from the graph", "",
              "bundesrecht resolved the law and the §, but not the cited Absatz, Satz or lettered Nummer, while the graph "
              "(built from the same corpus) has it. The edge points to the graph's node, and to every cited level below "
-             "it, which must exist too. `bundesrecht_note` says what bundesrecht alone would have linked.", "",
+             "it, which must exist too.", "",
              f"- **Absatz** ({cites.from_graph['Absatz']:,} links, `absatz_from_graph=True`): bundesrecht does not know "
              "the Absatz. The corpus stores it as a closing text of the Absatz before (SGB 5 § 342 Abs. 2a after the "
              "list of Abs. 2), and bundesrecht keeps it inside that Absatz.",
@@ -348,8 +343,6 @@ def _dates(graph, built, cites, temporal) -> list[str]:
             "| Kind of dated expression | Count |", "|---|---|",
             *[f"| `{k}` | {n:,} |" for k, n in kinds.most_common()],
             f"| (in field: {', '.join(f'{f} {n:,}' for f, n in by_field.most_common())}) | |", "",
-            "Reference functions on `cites` edges (the words around the citation, functions.py): "
-            + (", ".join(f"`{k}` {n:,}" for k, n in cites.reference_functions.most_common()) or "none") + ".", "",
             "Version clauses on `cites` edges (right after the cited law): "
             + (", ".join(f"`{k}` {n:,}" for k, n in cites.version_clauses.most_common()) or "none") + ".", ""]
 

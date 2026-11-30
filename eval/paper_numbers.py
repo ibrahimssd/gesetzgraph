@@ -47,8 +47,8 @@ def report_numbers() -> dict:
     for reason, n in re.findall(r"^\| `(\w+)` \| ([\d,]+) \|", text, re.M):
         if reason in NOT_LINKED:
             out.setdefault(f"nl_{reason}", int(n.replace(",", "")))
-    # version clauses and reference functions on cites edges: in the build, not in release 1.0.0 (next release)
-    for key, label in (("cites_version_clause", "Version clauses"), ("cites_reference_function", "Reference functions")):
+    # version clauses on cites edges: in the build, not in release 1.0.0 (next release)
+    for key, label in (("cites_version_clause", "Version clauses"),):
         m = re.search(r"^" + label + r" on `cites` edges[^:]*:(.*)$", text, re.M)
         out[key] = sum(int(x.replace(",", "")) for x in re.findall(r"` ([\d,]+)", m.group(1)))
     return out
@@ -234,7 +234,7 @@ def layer_numbers(c: dict) -> dict:
         k = json.loads(s19.read_text(encoding="utf-8"))["counts"]
         n["s2019_laws"], n["s2019_nodes"], n["s2019_cites"] = k["laws"], k["nodes"], k["cites"]
     if e15:
-        net, ct, fn = e15["network"], e15["courts"], e15["functions"]
+        net, ct = e15["network"], e15["courts"]
         n.update({"pct_within_unit": net["pct_by_scope"]["within_unit"], "pct_same_law": net["pct_by_scope"]["same_law"],
                   "pct_cross_law": net["pct_by_scope"]["cross_law"], "pct_below_paragraf": net["pct_below_paragraf"],
                   "closure_median_units": net["closure_sample"]["units"]["median"],
@@ -242,9 +242,7 @@ def layer_numbers(c: dict) -> dict:
                   "law_graph_largest_scc": net["law_graph"]["largest_scc"],
                   "pct_court_below_paragraf": ct["pct_below_paragraf_courts"],
                   "court_spearman": f'{ct["spearman_statutory_vs_court_in_degree"]:.3f}',   # 0.016, not 0.02
-                  "pct_never_cited_by_courts": ct["pct_paragrafen_never_cited_by_courts"],
-                  "entsprechend_chains_3": fn["entsprechend_units_in_chains_of_3_or_more"],
-                  "entsprechend_chain_max": fn["entsprechend_chain_length"]["max"]})
+                  "pct_never_cited_by_courts": ct["pct_paragrafen_never_cited_by_courts"]})
     if e17:
         cons = e17["im_sinne_consistency"]
         n.update({"def_laws": e17["laws_with_definitions"], "def_terms_several_laws": e17["terms_in_several_laws"],

@@ -318,8 +318,7 @@ class GraphAPI:
                 m["count"] += 1
                 m["from_graph"] += any(e.get(f) for f in FROM_GRAPH_FLAGS)
                 if len(m["examples"]) < MAX_EXAMPLES:
-                    m["examples"].append({"source": s, "target": t, "ref": e.get("ref", ""),
-                                          "note": e.get("bundesrecht_note", "")})
+                    m["examples"].append({"source": s, "target": t, "ref": e.get("ref", "")})
         if any_group:                       # laws hidden inside drawn groups: their law-to-law counts, lifted
             for (a, b), n in self.law_pairs.items():
                 if a in codes or b in codes:
@@ -543,7 +542,7 @@ class GraphAPI:
                 "snippet": snippet(d), "children": kids}
 
     def _citation(self, other: str, e: dict) -> dict:
-        return {**self._card(other), "ref": e.get("ref", ""), "note": e.get("bundesrecht_note", ""),
+        return {**self._card(other), "ref": e.get("ref", ""),
                 "target_level": e.get("target_level", ""), "cross_code": e.get("cross_code", False),
                 "from_graph": [f.split("_")[0] for f in FROM_GRAPH_FLAGS if e.get(f)]}
 

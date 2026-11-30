@@ -308,14 +308,12 @@ def bgb_graph(lib):
 def test_satz_taken_from_graph_when_bundesrecht_disagrees(bgb_graph):
     """BGB § 31b Abs. 1 Satz 2 cites "§ 31a Absatz 1 Satz 3". bundesrecht's splitter merges Sätze 1 and 2 of
     § 31a Abs. 1 (it never splits before "Satz 1 gilt ...") and reports Satz 3 as not found; the graph has
-    Satz 3, so the edge points to it and is marked satz_from_graph. bundesrecht_note is bundesrecht's own
-    message, word for word."""
+    Satz 3, so the edge points to it and is marked satz_from_graph."""
     g, stats = bgb_graph
     src, target = "BGB::§ 31b::Abs 1::Satz 2", "BGB::§ 31a::Abs 1::Satz 3"
     assert g.has_edge(src, target)
     edge = g.edges[src, target]
     assert edge["satz_from_graph"] and edge["target_level"] == "Satz"
-    assert edge["bundesrecht_note"].startswith("Satz 3 not found")
     assert stats.from_graph["Satz"] > 0
 
 
@@ -333,7 +331,6 @@ def test_absatz_taken_from_graph_when_bundesrecht_does_not_know_it(sgb5_graph):
     src, target = "SGB5::§ 355::Abs 4::Satz 1", "SGB5::§ 342::Abs 2a::Satz 1::Nr 2::Buchst a"   # "§ 342 Absatz 2a
     edge = g.edges[src, target]                                                                # Nummer 2 Buchstabe a"
     assert edge["absatz_from_graph"] and not edge["satz_from_graph"]
-    assert edge["bundesrecht_note"].startswith("Abs. 2a not found")
     assert g.has_edge("SGB5::§ 347::Abs 1::Satz 1", "SGB5::§ 342::Abs 2c")          # "§ 342 Absatz 2a, 2b und 2c"
     # "§ 341 Absatz 2 Nummer 1 Buchstabe a und d, Nummer 10, 13 …" inside Abs. 2b: "Nummer 10" is read as
     # "Abs. 2b Nr. 10", which does not exist, so it is skipped instead of linking Abs. 2b to itself
@@ -580,34 +577,6 @@ def test_version_clause_on_the_citation_edge(lib):
     span = next(s for s in stats.spans if s["node"] == src and "Bundeshaushaltsordnung" in s["text"])
     assert span["version_clause"] == "zuletzt_geaendert"
     assert stats.version_clauses["zuletzt_geaendert"] >= 2
-
-
-def test_reference_function_from_the_words_around_a_citation():
-    """functions.reference_function: the verb phrase belongs to its subject ("Für die Anwendung des § 5 gilt Absatz 2
-    entsprechend": only Absatz 2), "ist entsprechend zu ändern" is not an analogous application, a phrase right before
-    the citation wins ("gelten vorbehaltlich des Absatzes 3 entsprechend"), and a full stop in "Abs." does not end
-    the clause."""
-    from gesetz_graph.functions import reference_function as f
-    t = "Für die Anwendung des § 5 gilt Absatz 2 entsprechend."
-    assert (f(t, 22, 25, 31), f(t, 31, 39)) == (None, "entsprechend")
-    assert f("Die nach § 5 erteilte Genehmigung ist entsprechend zu ändern.", 9, 12) is None
-    t = "Die Vorschriften des § 40 gelten vorbehaltlich des Absatzes 3 entsprechend."
-    assert (f(t, 21, 25, 51), f(t, 51, 61)) == ("entsprechend", "vorbehaltlich")
-    assert f("§ 3 gilt für Verfahren nach § 5 Abs. 2 Nr. 1 entsprechend.", 0, 3, 28) == "entsprechend"
-    assert f("Unberührt bleibt § 4.", 17, 20) == "unberuehrt"
-    assert f("entsprechend § 5 ist zu verfahren", 13, 16) is None          # "in accordance with", no function
-
-
-def test_reference_function_on_the_citation_edge(bgb_graph):
-    """BGB: "§ 31a Absatz 1 Satz 3 ist entsprechend anzuwenden" (§ 31b), "§ 208 bleibt unberührt" (§ 207),
-    "abweichend von § 48 Absatz 3" (§ 76) and "nach Maßgabe der §§ 107 bis 113" (§ 106) are on their edges."""
-    g, stats = bgb_graph
-    fn = lambda s, t: g.edges[s, t].get("reference_function")
-    assert fn("BGB::§ 31b::Abs 1::Satz 2", "BGB::§ 31a::Abs 1::Satz 3") == "entsprechend"
-    assert fn("BGB::§ 207::Abs 2::Satz 1", "BGB::§ 208::Abs 1") == "unberuehrt"
-    assert fn("BGB::§ 76::Abs 2::Satz 4", "BGB::§ 48::Abs 3") == "abweichend"
-    assert fn("BGB::§ 106::Abs 1::Satz 1", "BGB::§ 107::Abs 1") == "nach_massgabe"
-    assert stats.reference_functions["entsprechend"] > 100
 
 
 # ----------------------------------------------------------------------------- definitions

@@ -7,7 +7,8 @@
 Reads the build under test (data/kg: definitions.jsonl, citation_spans.jsonl, codes_graph.pkl). No annotation:
 
 1. Counts per pattern and scope; the most defined terms; terms defined in several laws (the same word, different laws).
-2. Consistency with the citations. A citation "Verbraucher im Sinne des § 13" (reference_function = im_sinne) names a
+2. Consistency with the citations. A citation "Verbraucher im Sinne des § 13" ("im Sinne des" / "i. S. d." right
+   before the citation, matched here: IM_SINNE_RE) names a
    term and the place that defines it. Two independent parts of the pipeline meet here: the resolver (where the
    citation points) and the definition patterns (what that place defines). For each such citation, with the noun
    right before "im Sinne":
@@ -35,6 +36,8 @@ from common import KG, load_graph, pct, write_result   # noqa: E402
 UNIT_TYPES = ("Paragraf", "Einheit", "Anlage")
 # The noun phrase before "im Sinne" (up to five words): "Mehrheitsbeteiligung des Bundes im Sinne des § 393a" ->
 # its nouns "Mehrheitsbeteiligung", "Bundes"; any of them may be the defined term.
+# "im Sinne des " / "i. S. d. " right before the citation
+IM_SINNE_RE = re.compile(r"(?:\bim\s+Sinne|\bi\.\s?S\.(?:\s?[dv]\.)?)\s+(?:(?:des|der|dem|den|von)\s+)?$")
 PHRASE_BEFORE_RE = re.compile(r"(?P<phrase>(?:[\wäöüßÄÖÜ-]+\s+){0,4}[\wäöüßÄÖÜ-]+)\s*,?\s*(?:im\s+Sinne|i\.\s?S\.)\s*\S*\s*$")
 NOUN_RE = re.compile(r"\b[A-ZÄÖÜ][\wäöüß-]{2,}")
 N_EXAMPLES = 20
@@ -88,10 +91,10 @@ def main() -> None:
     with (KG / "citation_spans.jsonl").open(encoding="utf-8") as f:
         for line in f:
             s = json.loads(line)
-            if s.get("reference_function") != "im_sinne":
-                continue
             node = g.nodes[s["node"]]
             text = node.get(s["field"]) or ""
+            if not IM_SINNE_RE.search(text[max(0, s["start"] - 40):s["start"]]):
+                continue
             m = PHRASE_BEFORE_RE.search(text[:s["start"]])
             nouns = NOUN_RE.findall(m.group("phrase")) if m else []
             targets = [r["target"] for r in s["refs"] if r.get("outcome") in ("linked", "already_linked") and r.get("target")]

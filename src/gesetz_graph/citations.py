@@ -27,8 +27,6 @@ Everything that is not linked is counted by reason for the report.
 A version clause right after the cited law ("in der Fassung der Bekanntmachung vom …", "die zuletzt durch … geändert
 worden ist", "in der jeweils geltenden Fassung") is kept on the edge as `version_clause` and `version_date`
 (dates.py). It says which version of the cited law the text means; the edge still points to the snapshot's text.
-What a citation does, when the text says so ("§ 5 gilt entsprechend", "im Sinne des § 13", "abweichend von § 3",
-"nach Maßgabe des", "bleibt unberührt", "vorbehaltlich", "unbeschadet"), is kept as `reference_function` (functions.py).
 
 Entry point: add_citation_edges(), called once per code by build_graph.py.
 """
@@ -43,7 +41,6 @@ from bundesrecht import normalise
 
 from .citation_tagger import _CITE_GROUP, _DOPPEL, _DOUBLE_LETTER, _EXTERNAL_CITE_RE, _law_abbr
 from .dates import version_clause_after
-from .functions import reference_function
 from .tree import (ABSATZ, ANLAGE, BUCHSTABE, CITES, NUMMER, SATZ, UNTERBUCHSTABE, absatz_key, annex_label,
                    node_id, unit_label)
 
@@ -560,7 +557,6 @@ def add_citation_edges(graph: nx.DiGraph, lib, code_id: str, jurabk: str, graph_
         par, own_abs = _paragraf_and_absatz(graph, src)
         spans = []
         find_citations(text, jurabk, par, own_abs, art_law, names, _own_buchstabe(src, own_abs), spans)
-        starts = sorted(s[0] for s in spans)
         for start, end, matched, raws in spans:
             outcomes = []                                    # what became of each reference of this match
             for raw in raws:
@@ -578,21 +574,7 @@ def add_citation_edges(graph: nx.DiGraph, lib, code_id: str, jurabk: str, graph_
             clause = version_clause_after(text, end)
             if clause:
                 _add_version_clause(graph, src, outcomes, record, clause, stats)
-            function = reference_function(text, start, end, next((x for x in starts if x >= end), None))
-            if function:
-                _add_reference_function(graph, src, outcomes, record, function, stats)
             stats.spans.append(record)
-
-
-def _add_reference_function(graph: nx.DiGraph, src: str, outcomes: list, record: dict, function: str,
-                            stats: CitationStats) -> None:
-    """What the citation does, read from the words around it ("gilt entsprechend", "im Sinne des", "abweichend von";
-    functions.py), goes on the edges this citation created and on its span record."""
-    record["reference_function"] = function
-    for o in outcomes:
-        if o.get("outcome") == "linked":
-            graph.edges[src, o["target"]]["reference_function"] = function
-            stats.reference_functions[function] += 1
 
 
 def _add_version_clause(graph: nx.DiGraph, src: str, outcomes: list, record: dict, clause: tuple[str, str],
@@ -658,7 +640,7 @@ def _link_reference(graph: nx.DiGraph, lib, stats: CitationStats, src: str, text
         outcomes.append({**linked, "outcome": "linked"})
         cross = graph.nodes[target]["code"] != code_id
         graph.add_edge(src, target, relation=CITES, target_level=graph.nodes[target]["type"],
-                       cross_code=cross, ref=canonical, bundesrecht_note=note,
+                       cross_code=cross, ref=canonical,
                        **{flag: reason == flag for flag in FROM_GRAPH})   # absatz_/satz_/nummer_from_graph
         stats.count_link(code_id, graph.nodes[target]["type"], cross, reason, note, src, target, canonical)
 
@@ -696,7 +678,7 @@ def _link_annex(graph: nx.DiGraph, lib, stats: CitationStats, src: str, text: st
         return
     outcomes.append({**linked, "outcome": "linked"})
     cross = graph.nodes[target]["code"] != code_id
-    graph.add_edge(src, target, relation=CITES, target_level=ANLAGE, cross_code=cross, ref=ref, bundesrecht_note="",
+    graph.add_edge(src, target, relation=CITES, target_level=ANLAGE, cross_code=cross, ref=ref,
                    **{flag: flag == "anlage_from_graph" for flag in FROM_GRAPH})
     stats.count_link(code_id, ANLAGE, cross, "anlage_from_graph", "", src, target, ref)
 
@@ -788,7 +770,6 @@ class CitationStats:
     from_graph_examples: dict = field(default_factory=lambda: defaultdict(list))
     spans: list = field(default_factory=list)                  # every citation found, with outcomes (explorer)
     version_clauses: Counter = field(default_factory=Counter)  # edges with a version clause, by kind (dates.py)
-    reference_functions: Counter = field(default_factory=Counter)   # edges with a function, by kind (functions.py)
 
     def skip(self, reason: str, src: str, text: str, ref: str, note: str = "") -> None:
         """Count a citation that was not linked and keep a few examples (source node, text, reference)."""

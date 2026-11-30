@@ -73,8 +73,8 @@ def json_vs_pickle(graph, tree: dict) -> dict:
         for c in item.get("cites", []):
             checked["cites"] += 1
             e = graph.edges[n, c["to"]]
-            if (c["level"], c["ref"], bool(c.get("cross_code")), c.get("bundesrecht_note", "")) != (
-                    e["target_level"], e["ref"], bool(e["cross_code"]), e.get("bundesrecht_note", "")) or any(
+            if (c["level"], c["ref"], bool(c.get("cross_code"))) != (
+                    e["target_level"], e["ref"], bool(e["cross_code"])) or any(
                     bool(c.get(f)) != bool(e.get(f)) for f in FLAGS):
                 problems.append(f"{n} -> {c['to']}: edge attributes")
         for child in item.get("children", []):

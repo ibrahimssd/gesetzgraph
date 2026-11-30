@@ -52,7 +52,6 @@ g.nodes["STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a"]["text"]
 | `citations.py` | Finds the citations in the texts, has bundesrecht resolve them, adds the `cites` edges |
 | `citation_tagger.py` | The regex for a § citation in running text (copied from aimotion-parser; changes listed in its header) |
 | `dates.py` | The dates of each law (signing, promulgation, status notes, last amendment, …) and the dated expressions in the texts, including the version clause after a cited law ("in der bis zum 31. Dezember 2007 geltenden Fassung") |
-| `functions.py` | What a citation does, from the words around it: `entsprechend` ("gilt entsprechend"), `im_sinne`, `abweichend`, `nach_massgabe`, `unberuehrt`, `vorbehaltlich`, `unbeschadet` |
 | `definitions.py` | The legal definitions the text marks: "Term im Sinne dieses Gesetzes ist …", definition-list items ("1. Term: …", „Term“), a § titled with the term ("Verbraucher ist …"), short names in brackets ("(Bundesnetzagentur)") |
 | `link_text.py` | `TextLinker`: the build's citation resolution for any text outside the graph (court decisions, benchmark questions), on the same trees and resolver, with spans and outcomes in the format of `citation_spans.jsonl` |
 | `decisions.py` | The court layer: links the citations of Open Legal Data's court decisions to graph nodes (`python -m gesetz_graph.decisions DUMP_DIR`), see "Court layer" below |
@@ -230,10 +229,8 @@ tree, in the order of the law. `cites` edges (text node → cited node, 442,575)
 | `target_level` | the node type of the target | `"Absatz"` |
 | `cross_code` | True if the target is in another law | `False` |
 | `ref` | bundesrecht's canonical string of the reference (`cited_ref` in the release) | `"§ 86 Abs. 1 StGB"` |
-| `bundesrecht_note` | bundesrecht's resolution note, word for word; usually empty | `"Satz 3 not found in § 31a Abs. 1 - resolved to Abs. 1"` |
 | `absatz_from_graph`, `satz_from_graph`, `nummer_from_graph` | True if that level was taken from the graph because bundesrecht could not resolve it (step 5 below) | `False` |
 | `version_clause`, `version_date` | the version of the cited law the text names, when the clause follows the cited law directly (only the law's own date and gazette reference may stand between): `fassung_vom` ("in der Fassung der Bekanntmachung vom …", "in der am … geltenden Fassung"), `fassung_bis` ("in der bis zum … geltenden Fassung"), `fassung_ab`, `zuletzt_geaendert` ("die zuletzt durch … vom … geändert worden ist", with the date of that act) or `jeweils_geltend` (no date). The edge still points to the snapshot's text, which may differ from the version meant | `"fassung_bis"`, `"2007-12-31"` |
-| `reference_function` | what the citation does, when the text says so (`functions.py`): `entsprechend` (analogous application: "§ 5 gilt entsprechend", "ist entsprechend anzuwenden", "in entsprechender Anwendung des"), `im_sinne` (the meaning is taken from there: "Verbraucher im Sinne des § 13"; often a unit that describes the thing rather than a marked definition), `abweichend` ("abweichend von"), `nach_massgabe`, `unberuehrt` ("bleibt unberührt"), `vorbehaltlich`, `unbeschadet`. A verb phrase belongs to its subject: in "Für die Anwendung des § 5 gilt Absatz 2 entsprechend" only Absatz 2 is `entsprechend` | `"entsprechend"` |
 | `anlage_from_graph` | True for a citation of an annex ("Anlage 2 StVO", "Anlage 1 zu § 7 ARegV"; 5,316): bundesrecht does not resolve annexes, so the law is confirmed by bundesrecht (`get_law`) and the annex must exist in the graph; `ref` is then our own string, e.g. `"Anlage 1 zu § 7 ARegV"` | `False` |
 
 The text nodes – Satz, Nummer, Buchstabe, Unterbuchstabe and Anlage – cite. A target can be any node from Paragraf
@@ -331,8 +328,8 @@ node IDs, and its corpus has no Satz level of its own. So the work is shared.
      Nummer 2a, the edge goes there; otherwise bundesrecht's reading stands (older laws write "Nr. 3b" for "Nr. 3
      Buchstabe b": SGB 5 § 276 cites "§ 275 Abs. 1 Nr. 3b" → `SGB5::§ 275::Abs 1::Satz 1::Nr 3::Buchst b`).
 
-   The edge keeps bundesrecht's answer in `bundesrecht_note`. The graph's own sentence splitter decides the Sätze;
-   bundesrecht's Satz numbering is never used to check them.
+   bundesrecht's answer is kept in the build's report and citation spans (`note`). The graph's own sentence
+   splitter decides the Sätze; bundesrecht's Satz numbering is never used to check them.
 
 ### Traced examples
 

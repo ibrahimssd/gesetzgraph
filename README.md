@@ -9,7 +9,7 @@ the unit it names:
   `STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a`.
 - **Citations (`cites`):** each edge records the reference string, the cited level and how it was resolved; every
   reference that is not linked is logged with its reason. Edges also say which version a reference names
-  (`version_clause`) and what it does (`reference_function`: `entsprechend`, `im_sinne`, …) where the text says so.
+  (`version_clause`) where the text says so.
 - **Linked layers** (separate tables, keyed by node ID): citations of 424k court decisions (Open Legal Data) resolved to
   the same nodes; the official ELI identifiers and LegalDocML.de eIds (NeuRIS); dates; legal definitions. The graph of
   2019-06-10, what changed since and the amendment events per provision (when it changed, through which act) are built
@@ -41,7 +41,7 @@ More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
 | Folder | Contents |
 |---|---|
 | `src/preprocess/` | the corpus split into one file per law; the official XML converter (`gii_to_records.py`) for laws published later and annex texts; NeuRIS download; amendment events from the QuantLaw archive (next release) |
-| `src/gesetz_graph/` | the builder: tree, Satz segmentation, citation linking, dates, reference functions, definitions; the layers (court decisions, ELI, 2019 vs 2026); the release export ([README](src/gesetz_graph/README.md)) |
+| `src/gesetz_graph/` | the builder: tree, Satz segmentation, citation linking, dates, definitions; the layers (court decisions, ELI, 2019 vs 2026); the release export ([README](src/gesetz_graph/README.md)) |
 | `gesetzgraph/` | the loader for the release files (`pip install .`) |
 | `eval/` | the quality checks E1–E17 and `paper_numbers.py`, which writes every reported number into the dataset card and `VALIDATION.md` ([README](eval/README.md)) |
 | `dataset_card/` | templates of the dataset card and `VALIDATION.md` |

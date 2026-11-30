@@ -11,16 +11,15 @@ Writes:
     cites.parquet           one row per citation edge: source, target and how it was resolved (`rule`)
     laws.parquet            one row per law (Code): abbreviations, titles, source, footnotes, ELI, sizes, citation counts
     citation_spans.jsonl    every citation found in a text, its character offsets and outcome (from the build, without
-                            the reference function and version clause (next release), the resolver's note and from_graph)
+                            the version clause (next release), the resolver's note and from_graph)
     definitions.parquet     every legal definition marked in the text: term, node, offsets, pattern, scope
     gesetzgraph.jsonld.gz   the graph in the ELI ontology (JSON-LD): laws, subdivisions, is_part_of, cites; laws link
                             to their official NeuRIS ELI with owl:sameAs (GesetzGraph's own IDs are urn:gesetzgraph:…)
     decisions/              the court layer (gesetz_graph/decisions.py), if built
     (the 2019 graph, the 2019 -> 2026 changes (gesetz_graph/changes.py), the amendment events
     (preprocess/amendment_events.py) and the dates and versions (the laws' dates and status notes, the version
-    clauses of citations and court citations, the dates in the texts: temporal_spans.jsonl) and the reference
-    functions (what a citation does: "gilt entsprechend", "im Sinne des", …) are not part of release 1.0.0; they
-    come with the next release)
+    clauses of citations and court citations, the dates in the texts: temporal_spans.jsonl) are not part of
+    release 1.0.0; they come with the next release)
     snapshot-2019/          the graph of 2019-06-10 in the same format (export.py --kg data/kg-2019 --snapshot 2019-06-10)
     nodes.jsonl.gz, cites.jsonl.gz      the same rows as JSON lines
     neo4j/                  nodes.csv, contains.csv, cites.csv for `neo4j-admin database import`
@@ -60,7 +59,7 @@ NODE_COLUMNS = [
 ]
 TEXT_ATTRS = ("text", "own_text", "schluss")
 HEADED = ("Paragraf", "Anlage", "Einheit", "Titel")      # own_text = the heading line: label + titel
-NEXT_RELEASE_SPAN_KEYS = ("reference_function", "version_clause", "version_date")
+NEXT_RELEASE_SPAN_KEYS = ("version_clause", "version_date")
 # The build's `ref` (the reference to the cited unit, in standard form) is `cited_ref` in the release, so it is not
 # read as the citing text (`text`) or the citing unit (`source`).
 RELEASE_NAMES = {"ref": "cited_ref"}
@@ -337,7 +336,7 @@ def main() -> None:
     }
     with (args.kg / "citation_spans.jsonl").open(encoding="utf-8") as fi, \
          (out / "citation_spans.jsonl").open("w", encoding="utf-8") as fo:
-        for line in fi:                     # reference function and version clause come with the next release
+        for line in fi:                     # the version clause comes with the next release
             span = json.loads(line)
             for k in NEXT_RELEASE_SPAN_KEYS:
                 span.pop(k, None)
