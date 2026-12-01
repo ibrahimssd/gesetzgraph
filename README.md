@@ -8,14 +8,14 @@ the unit it names:
   Unterbuchstabe, plus Einheit (documents without § or Art.) and Anlage (annexes), with readable node IDs such as
   `STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a`.
 - **Citations (`cites`):** each edge records the reference string, the cited level and how it was resolved; every
-  reference that is not linked is logged with its reason. Edges also say which version a reference names
-  (`version_clause`) where the text says so.
+  reference that is not linked is logged with its reason. In the build, edges also say which version a reference
+  names (`version_clause`) where the text says so; the release adds this with the next version.
 - **Linked layers** (separate tables, keyed by node ID): citations of 424k court decisions (Open Legal Data) resolved to
   the same nodes; the official ELI identifiers and LegalDocML.de eIds (NeuRIS). The graph of
   2019-06-10, what changed since and the amendment events per provision (when it changed, through which act) are built
   by the code from QuantLaw's archive of gesetze-im-internet.de and come with the next release.
 
-Release 1.0.0 (texts of 2026-05-01): 6,015 documents, 1.09 million nodes, 442,575 citation edges, 9.9 million court
+Release 1.0.0 (texts of 2026-05-01): 6,015 documents, 1.09 million nodes, 442,615 citation edges, 9.9 million court
 citations. The data are published separately (see [Data](#data)); this repository holds the code that builds and
 checks them.
 

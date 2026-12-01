@@ -216,7 +216,7 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 ### Attributes of the edges
 
 `contains` edges (parent → child, 1,087,143 in the full build) have only `relation = "contains"`; they form the
-tree, in the order of the law. `cites` edges (text node → cited node, 442,575) have:
+tree, in the order of the law. `cites` edges (text node → cited node, 442,615) have:
 
 | Attribute | Meaning | Example |
 |---|---|---|
