@@ -36,6 +36,7 @@ from common import DATA, pct, write_result   # noqa: E402
 KINDS = [("Vertrag", r"Abkommen|Übereinkommen|Vertrag|Protokoll|Konvention|Notenwechsel"),
          ("Bekanntmachung", r"Bekanntmachung"), ("Verordnung", r"[Vv]erordnung|Anordnung"),
          ("Gesetz", r"[Gg]esetz|[Gg]esetzbuch|Ordnung")]
+NOT_BELOW_PARAGRAF = ("Paragraf", "Anlage")   # an annex is beside the §§, not part of one (as in e11 and e13)
 
 
 def kind_of(title: str) -> str:
@@ -128,7 +129,7 @@ def main() -> None:
         "edges": len(cites), "by_scope": dict(scope), "pct_by_scope": {k: pct(v, len(cites)) for k, v in scope.items()},
         "by_target_level": cites.target_level.value_counts().to_dict(),
         "by_source_type": cites.source_type.value_counts().to_dict(),
-        "pct_below_paragraf": pct(int((cites.target_level != "Paragraf").sum()), len(cites)),
+        "pct_below_paragraf": pct(int((~cites.target_level.isin(NOT_BELOW_PARAGRAF)).sum()), len(cites)),
         "node_in_degree": quantiles(indeg.tolist()),
         "unit_in_degree_from_other_units": quantiles(unit_in.tolist()),
         "top_cited_units": [(u, int(n)) for u, n in unit_in.sort_values(ascending=False).head(25).items()],
@@ -193,7 +194,7 @@ def main() -> None:
             "links": len(dc), "decisions": int(dec.decision_id.nunique()),
             "by_jurisdiction": dc.jurisdiction.fillna("?").value_counts().to_dict(),
             "by_level": dc.level_of_appeal.fillna("?").value_counts().to_dict(),
-            "pct_below_paragraf_courts": pct(int((dc.target_level != "Paragraf").sum()), len(dc)),
+            "pct_below_paragraf_courts": pct(int((~dc.target_level.isin(NOT_BELOW_PARAGRAF)).sum()), len(dc)),
             "pct_below_paragraf_statutes": res["network"]["pct_below_paragraf"],
             "by_target_level": dc.target_level.value_counts().to_dict(),
             "spearman_statutory_vs_court_in_degree": spearman([float(unit_in.get(u, 0)) for u in units],
