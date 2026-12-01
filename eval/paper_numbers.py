@@ -326,6 +326,44 @@ def tex_name(key: str) -> str:
     return "n" + "".join("".join(digits.get(ch, ch) for ch in p).capitalize() for p in parts if p)
 
 
+EXAMPLE_SOURCE, EXAMPLE_TARGET = "STVO2013::§ 2::Abs 3a::Satz 1", "STVZO2012::§ 36::Abs 4"   # as in Figure 1
+
+
+def example_rows() -> str:
+    """The card's example edge as real rows of every table it touches, joined by their IDs (Markdown code blocks).
+
+    Court row: a citation of the source Satz itself, preferring a decision with an ECLI, then the shortest citation
+    text, then the lowest decision_id (deterministic)."""
+    import pyarrow.parquet as pq
+
+    def rows(name: str, filters: list, columns: list | None = None) -> list[dict]:
+        return pq.read_table(RELEASE / name, columns=columns, filters=filters).to_pylist()
+
+    def cut(row: dict, n: int = 160) -> dict:
+        return {k: (v[:n].rsplit(" ", 1)[0] + " …" if isinstance(v, str) and len(v) > n else v) for k, v in row.items()}
+
+    cites = rows("cites.parquet", [("source", "=", EXAMPLE_SOURCE), ("target", "=", EXAMPLE_TARGET)])
+    if len(cites) != 1:
+        sys.exit(f"the example edge {EXAMPLE_SOURCE} -> {EXAMPLE_TARGET} is not in the release")
+    nodes = {r["id"]: r for r in rows("nodes.parquet", [("id", "in", [EXAMPLE_SOURCE, EXAMPLE_TARGET])])}
+    laws = rows("laws.parquet", [("id", "=", EXAMPLE_SOURCE.split("::")[0])],
+                ["id", "jurabk", "amtabk", "title", "eli_work", "paragrafen", "nodes", "cites_out", "cites_in"])
+    dc = rows("decisions/decision_cites.parquet", [("target", "=", EXAMPLE_SOURCE)])
+    ids = sorted({r["decision_id"] for r in dc})
+    dec = {r["decision_id"]: r for r in rows("decisions/decisions.parquet", [("decision_id", "in", ids)])}
+    if not dc:
+        sys.exit(f"no court citation of {EXAMPLE_SOURCE} in the release")
+    court = min(dc, key=lambda r: (dec[r["decision_id"]]["ecli"] is None, len(r["text"]), r["decision_id"], r["start"]))
+    parts = [("laws (the citing law; selected columns)", laws[0]),
+             ("nodes (the citing sentence, in full)", nodes[EXAMPLE_SOURCE]),
+             ("cites (the edge)", cites[0]),
+             ("nodes (the cited Absatz)", cut(nodes[EXAMPLE_TARGET])),
+             ("decision_cites (a court citing the same sentence)", court),
+             ("decisions (that decision)", dec[court["decision_id"]])]
+    return "\n\n".join(f"`{title.split(' ')[0]}` {' '.join(title.split(' ')[1:])}\n\n```json\n"
+                       f"{json.dumps(row, ensure_ascii=False, indent=1)}\n```" for title, row in parts)
+
+
 def fill(template: Path, n: dict) -> str:
     """The template with every {{name}} replaced; stops if a number is missing (never "{{…}}" in a release file)."""
     text = template.read_text(encoding="utf-8")
@@ -370,7 +408,7 @@ def main() -> None:
     for paper in PAPERS:
         if paper.parent.exists():
             paper.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (RELEASE / "README.md").write_text(fill(TEMPLATE, n), encoding="utf-8")
+    (RELEASE / "README.md").write_text(fill(TEMPLATE, {**n, "example_rows": example_rows()}), encoding="utf-8")
     (RELEASE / "VALIDATION.md").write_text(fill(VALIDATION, n), encoding="utf-8")
     (RELEASE / "quality").mkdir(exist_ok=True)
     for f in sorted((DATA / "eval").glob("*.json")):

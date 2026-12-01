@@ -60,6 +60,17 @@ that tyres must meet "den Anforderungen des § 36 Absatz 4 der Straßenverkehrs-
     STVO2013 has the ELI eli/bund/bgbl-1/2013/s367; § 2 Abs. 3a has the eId art-z2_abs-z3a
     court decisions cite § 2 Abs. 3a and its sentences (table decision_cites)
 
+<details>
+<summary>The same edge as rows of the tables</summary>
+
+The rows join by their IDs: `cites.source` and `cites.target` are `nodes.id`; `nodes.code` is `laws.id`;
+`decision_cites.target` is `nodes.id`; `decision_cites.decision_id` is `decisions.decision_id`. The cited Absatz's
+texts are cut here (…); the files hold them in full.
+
+{{example_rows}}
+
+</details>
+
 | At a glance | |
 |---|---|
 | Documents | {{codes}} ({{codes_corpus}} from the corpus snapshot of {{snapshot}}, {{codes_gii}} published later) |
