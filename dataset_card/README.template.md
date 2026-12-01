@@ -407,7 +407,7 @@ citations that the gold of such datasets refers to. Checked against each dataset
 | [bundesrecht corpus](https://huggingface.co/datasets/harshildarji/bundesrecht) (snapshot {{snapshot}}) | the texts of the graph | ODbL 1.0 |
 | official XML of [gesetze-im-internet.de](https://www.gesetze-im-internet.de) | documents published later, {{n_anlage_xml}} annex texts | official works (§ 5 UrhG) |
 | [Open Legal Data](https://openlegaldata.io) (dump of 2026-05-20) | the court layer (metadata, each citation's string and position; no decision texts) | ODbL 1.0 |
-| [NeuRIS](https://docs.rechtsinformationen.bund.de) | ELI and eId identifiers only (no texts) | no licence stated (trial service) |
+| [NeuRIS](https://docs.rechtsinformationen.bund.de) | ELI and eId identifiers only (no texts) | no licence stated; the open trial API lets anyone build applications on it |
 
 GesetzGraph is a derived database, released under the
 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code that builds it is Apache-2.0:
