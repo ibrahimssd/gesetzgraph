@@ -263,10 +263,12 @@ def copy_layers(graph, out: Path) -> dict:
     import pyarrow.compute as pc
     ids = pa.array(sorted(graph.nodes))
     counts = {}
-    # (file, ID column for `in_release`, columns left for the next release: versions and dates)
-    layers = {"decisions": [("decisions.parquet", None, ()),
+    # (file, ID column for `in_release`, columns not in this release: versions and dates come with the next release;
+    # the comparison with Open Legal Data's own markers is reported as numbers in the card, not as columns)
+    layers = {"decisions": [("decisions.parquet", None, ("n_open_legal_data_markers",)),
                             ("decision_cites.parquet", None, ("a_F", "version_clause", "version_date",
-                                                               "law_amended_since"))]}
+                                                               "law_amended_since", "found_by",
+                                                               "law_from_open_legal_data"))]}
     for folder, files in layers.items():
         src = DATA / folder
         if not src.exists():
@@ -286,6 +288,7 @@ def copy_layers(graph, out: Path) -> dict:
                 gzip.open(out / "decisions" / "decision_unlinked.jsonl.gz", "wt", encoding="utf-8") as fo:
             for line in fi:
                 r = json.loads(line)
+                r.pop("found_by", None)                     # the comparison with Open Legal Data: card numbers
                 fo.write(json.dumps({RELEASE_NAMES.get(k, k): v for k, v in r.items()}, ensure_ascii=False) + "\n")
     return counts
 

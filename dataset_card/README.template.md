@@ -227,7 +227,10 @@ cites "BPolG" links to the act it meant then (BGSG 1994), a 2026 law to the new 
 The citations in the {{court_decisions}} decisions of [Open Legal Data](https://openlegaldata.io) (dump of
 2026-05-20) are found and resolved like the law's own, after court spellings are normalised ("Abs 2", "§ 91 I 1",
 "S. 2", "BGB a.F.", "Bürgerliches Gesetzbuch (BGB)"). {{court_links}} citations are linked;
-{{pct_court_below_paragraf}} % of them point below the § (to an Absatz, Satz, Nummer or Buchstabe). Decisions are a
+{{pct_court_below_paragraf}} % of them point below the § (to an Absatz, Satz, Nummer or Buchstabe), while Open Legal
+Data links to the § only. Our finder and Open Legal Data's own citation markers agree on {{court_found_both}} links;
+{{court_found_ours}} come from citations Open Legal Data has no marker for, and {{court_found_open_legal_data}} only
+from its markers (resolved by our resolver). Decisions are a
 separate layer, not units of the graph. **The decision texts are not included**; `start`/`end` are positions in the
 text of the Open Legal Data dump.
 
@@ -241,18 +244,15 @@ text of the Open Legal Data dump.
 | `jurisdiction`, `level_of_appeal`, `state` | the court's branch, its level, and its federal state (Open Legal Data's numeric ID) |
 | `date`, `file_number`, `type` | the decision's date, file number (Aktenzeichen) and kind ("Urteil", "Beschluss", …) |
 | `n_citations`, `n_refs`, `n_linked` | the places the decision cites a law; the single references they give ("§ 47 Abs. 1, § 52 Abs. 2 GKG" is one citation, two references), linked or not; the references linked (rows of `decision_cites`; the others are in `decision_unlinked`) |
-| `n_open_legal_data_markers` | the citation markers Open Legal Data found in the decision (its own extractor, linked to the § only) |
 
 | `decision_cites` column | Meaning |
 |---|---|
 | `decision_id`, `start`, `end`, `text` | the decision, the position of the citation in its text, the citation as written |
-| `cited_ref`, `target`, `target_level`, `rule` | as for `cites` |
-| `found_by` | who found the citation: `ours` (only our finder), `open_legal_data` (only one of Open Legal Data's markers, resolved by our resolver) or `both` (our finder and a marker at the same place) |
-| `law_from_open_legal_data` | the citation names no law, and the law came from Open Legal Data's marker (false for every row of this release) |
+| `cited_ref`, `target`, `target_level`, `rule` | as for `cites`; `rule` says whether the resolver confirmed the level or it was taken from the tree |
 
 Citations that are not linked are in `decision_unlinked.jsonl.gz` with their reason, most often that no law is named
 ({{court_no_law_named}}; "§ 5 Abs. 2" alone, which a reader resolves from the context). One row is one single
-reference: `decision_id`, `start`, `end`, `text`, `found_by` as in `decision_cites`, `outcome` (the reason), and
+reference: `decision_id`, `start`, `end`, `text` as in `decision_cites`, `outcome` (the reason), and
 `cited_ref`, whose law is `UNBEKANNT` ("unknown") when the text names none (`§ 5 Abs. 2 UNBEKANNT`) and which is null
 when the named law is not known.
 

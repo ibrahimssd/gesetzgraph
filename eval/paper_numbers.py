@@ -214,7 +214,7 @@ def layer_numbers(c: dict) -> dict:
         for k in sorted(NOT_LINKED):                              # the reasons, as for the statutes (nl_*)
             n[f"court_nl_{k}"] = r.get(f"outcome:{k}", 0)
         n["court_nl_other"] = sum(n[f"court_nl_{k}"] for k in OTHER_NOT_LINKED)
-        dc = RELEASE / "decisions" / "decision_cites.parquet"
+        dc = DATA / "decisions" / "decision_cites.parquet"      # the build: found_by is not a release column
         if dc.exists():
             t = pq.read_table(dc, columns=["found_by"]).to_pandas()
             for k, v in t["found_by"].value_counts().items():
