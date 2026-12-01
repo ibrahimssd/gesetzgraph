@@ -28,6 +28,15 @@ SNAPSHOT = "2026-05-01"                                          # date of the b
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "explorer")]       # gesetz_graph and graph_api
 
 
+PLACEHOLDER_RE = re.compile(r"[-–—]|\(?(?:weggefallen|aufgehoben|gestrichen)\)?\.?", re.I)
+
+
+def is_placeholder(text: str | None) -> bool:
+    """True for the text of a repealed unit kept as a placeholder ("-", "(weggefallen)"): the graph keeps such
+    units (they keep the numbering and are cited by name), but they are not counted as sentences."""
+    return bool(PLACEHOLDER_RE.fullmatch((text or "").strip()))
+
+
 def load_graph():
     with (KG / "codes_graph.pkl").open("rb") as f:
         return pickle.load(f)

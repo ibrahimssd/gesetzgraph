@@ -299,6 +299,20 @@ def test_citations_are_resolved_to_the_right_node(traffic_graph):
     assert edge["cross_code"] and edge["target_level"] == "Nummer"
 
 
+def test_bare_paragraf_citation_links_to_the_paragraf(lib):
+    """bundesrecht resolves a bare § whose text is one block to depth "absatz"; the link stays at the §.
+    A Satz cited without "Abs." in such a § still reaches the Satz under its only Absatz."""
+    g, _ = citation_graph(lib, [("1-DM-GoldmünzG", "1DMGOLDMÜNZG"), ("MünzG_2002", "MÜNZG2002"),
+                                ("DMBeEndG", "DMBEENDG")])
+
+    def cited(src):
+        return {t: d["target_level"] for _, t, d in g.out_edges(src, data=True) if d["relation"] == "cites"}
+
+    assert cited("1DMGOLDMÜNZG::§ 9::Abs 1::Satz 1") == {"MÜNZG2002::§ 13": "Paragraf"}   # "§ 13 des Münzgesetzes"
+    assert cited("1DMGOLDMÜNZG::§ 4::Abs 2::Satz 1") == {"DMBEENDG::§ 1::Abs 1::Satz 2": "Satz"}   # "§ 1 Satz 2"
+    assert cited("1DMGOLDMÜNZG::§ 8::Abs 2::Satz 1") == {"1DMGOLDMÜNZG::§ 8::Abs 1": "Absatz"}    # "Absatz 1"
+
+
 @pytest.fixture(scope="module")
 def bgb_graph(lib):
     """BGB with citations resolved by bundesrecht."""

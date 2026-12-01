@@ -311,7 +311,9 @@ node IDs, and its corpus has no Satz level of its own. So the work is shared.
 3. **`normalise()`** (bundesrecht): each string → its single canonical references.
 4. **`query_canonical()`** (bundesrecht): does the reference exist, how deep (`resolved_depth`), and if it stopped
    higher up, why (`resolution_note`)?
-5. **Map** (our code, `target_node()`): from the Paragraf down to the depth bundesrecht resolved; a citation
+5. **Map** (our code, `target_node()`): from the Paragraf down to the depth bundesrecht resolved, but never deeper
+   than the citation names: a bare "§ 13 MünzG" stays at the §, although bundesrecht reports depth "absatz" for a §
+   whose text is one block (a Satz cited without "Abs." in such a § takes its only Absatz); a citation
    without a Satz ("Abs. 4 Nr. 2") takes the first Satz that has that Nummer. Three levels are taken from the graph
    (same corpus) when bundesrecht cannot resolve them; every cited level below must then exist in the graph, otherwise
    the reference is skipped like any missing part:

@@ -146,7 +146,7 @@ Each law is a tree of units, connected by `contains` edges:
 | Titel | a heading of the law's outline (Buch, Abschnitt, …) | {{n_Titel}} | `BGB::Titel 010010` |
 | Paragraf | a section, "§ 5" (or an article, "Art. 3") | {{n_Paragraf}} | `STGB::§ 5`, `GG::Art 3` |
 | Absatz | a numbered subsection, "(1)" | {{n_Absatz}} | `STGB::§ 5::Abs 1` |
-| Satz | a sentence of an Absatz, with the lists it introduces | {{n_Satz}} | `STGB::§ 5::Abs 1::Satz 1` |
+| Satz | a sentence of an Absatz, with the lists it introduces | {{n_Satz}} (+ {{n_Satz_placeholder}} placeholders) | `STGB::§ 5::Abs 1::Satz 1` |
 | Nummer | a numbered item, "1." | {{n_Nummer}} | `…::Satz 1::Nr 3` |
 | Buchstabe | a lettered item, "a)" | {{n_Buchstabe}} | `…::Nr 3::Buchst a` |
 | Unterbuchstabe | a double-lettered item, "aa)" | {{n_Unterbuchstabe}} | `…::Buchst a::Doppelbuchst aa` |
@@ -165,7 +165,9 @@ own words, without its children: for an Absatz or Satz the text without its list
 there, so a reference inside an item is found once, in the item); for a Paragraf, Anlage, Einheit or Titel its heading
 line, printed label and title ("§ 5 Auslandstaten gegen inländische Rechtsgüter", "Anlage 1 (zu § 2 Abs. 2)",
 "Erster Abschnitt …"). A Nummer or Buchstabe also has `schluss`, the words after its own sub-list. The texts are
-those of {{snapshot}}, or of {{gii_until}} for the laws with `source` `gii_xml` (in `laws`).
+those of {{snapshot}}, or of {{gii_until}} for the laws with `source` `gii_xml` (in `laws`). A repealed unit keeps
+its place with a placeholder text ("-", "(weggefallen)"), so the numbering stays and citations of it can be linked;
+the {{n_Satz_placeholder}} placeholder Sätze are not counted as sentences.
 
 <details>
 <summary>All columns of <code>nodes</code>, <code>footnotes</code> and <code>laws</code></summary>
@@ -198,7 +200,8 @@ those of {{snapshot}}, or of {{gii_until}} for the laws with `source` `gii_xml` 
 
 An edge goes from the unit that contains a reference (a Satz, Nummer, Buchstabe, Unterbuchstabe or Anlage) to the
 unit it names. A reference is linked only if the [bundesrecht](https://github.com/harshildarji/bundesrecht) resolver
-confirms its law and its §, and only as deep as the reference is confirmed. Where the resolver's view of a law differs
+confirms its law and its §, and only as deep as the reference is confirmed and names: "§ 13 MünzG" links to the §,
+even where the § has a single Absatz. Where the resolver's view of a law differs
 from the tree, which is built from the same corpus, the level is taken from the tree and the edge says so in `rule`:
 
 | `rule` | Edges | Meaning |

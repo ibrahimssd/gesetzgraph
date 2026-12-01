@@ -401,6 +401,10 @@ def target_node(graph: nx.DiGraph, result, graph_ids: dict, absatz_index: dict,
     par, reason = _paragraf_node(graph, result, graph_ids)
     if par is None:
         return None, reason
+    if not numbers:
+        # Only the § is cited. bundesrecht reports depth "absatz" for a § whose text is one block (§ 13 MünzG,
+        # repealed: "-"); the link still goes to the §, never deeper than the citation names.
+        return par, "ok"
 
     # 2. The Absatz - from the graph if bundesrecht does not know it - and the Satz.
     depth = DEPTHS.index(result.resolved_depth) if result.resolved_depth in DEPTHS else 0
@@ -475,7 +479,7 @@ def _paragraf_node(graph: nx.DiGraph, result, graph_ids: dict) -> tuple[str | No
 def _resolved_absatz(graph: nx.DiGraph, par: str, result, absatz_index: dict) -> str | None:
     """The node of the Absatz bundesrecht resolved, found again by its corpus text (tree.absatz_key)."""
     abs_node = absatz_index.get((par, absatz_key(result.absatz_data.get("absatz"))))
-    if abs_node is None:   # Paragraf with a single Absatz, cited without "Abs.": that Absatz is meant
+    if abs_node is None:   # a Satz/Nr. cited without "Abs." in a § with a single Absatz: that Absatz is meant
         absaetze = [n for n in graph.successors(par) if graph.nodes[n]["type"] == ABSATZ]
         abs_node = absaetze[0] if len(absaetze) == 1 else None
     return abs_node

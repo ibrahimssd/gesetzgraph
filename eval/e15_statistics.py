@@ -156,12 +156,13 @@ def main() -> None:
     res["network"]["closure_sample"] = {"units": quantiles(closure_units), "other_laws": quantiles(closure_laws),
                                         "longest_shortest_chain": quantiles(depth)}
 
-    # ---------------------------------------------------------------- definitions
-    defs = pq.read_table(R / "definitions.parquet").to_pandas()
-    res["definitions"] = {
-        "definitions_by_pattern": defs.pattern.value_counts().to_dict(), "definitions": len(defs),
-        "terms_defined_in_most_laws": defs.groupby("term_key").code.nunique().sort_values(ascending=False).head(20).to_dict(),
-    }
+    # ---------------------------------------------------------------- definitions (not in release 1.0.0: see E17)
+    if (R / "definitions.parquet").exists():
+        defs = pq.read_table(R / "definitions.parquet").to_pandas()
+        res["definitions"] = {
+            "definitions_by_pattern": defs.pattern.value_counts().to_dict(), "definitions": len(defs),
+            "terms_defined_in_most_laws": defs.groupby("term_key").code.nunique().sort_values(ascending=False).head(20).to_dict(),
+        }
 
     # ---------------------------------------------------------------- time
     res["time"] = {}

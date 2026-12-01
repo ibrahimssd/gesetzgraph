@@ -26,7 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import DATA, KG, ROOT, SNAPSHOT   # noqa: E402
+from common import DATA, KG, ROOT, SNAPSHOT, is_placeholder   # noqa: E402
 
 VERSION = "1.0.0"
 RELEASE = DATA / "release" / VERSION
@@ -70,6 +70,11 @@ def collect() -> dict:
          "spans": sum(1 for _ in (RELEASE / "citation_spans.jsonl").open(encoding="utf-8"))}
     for t, k in c["node_types"].items():
         n[f"n_{t}"] = k
+    # Sätze without the placeholders of repealed units ("-", "(weggefallen)"), which the nodes table keeps
+    import pyarrow.parquet as pq
+    satz = pq.read_table(RELEASE / "nodes.parquet", columns=["text"], filters=[("type", "=", "Satz")]).column("text")
+    n["n_Satz_placeholder"] = sum(is_placeholder(t) for t in satz.to_pylist())
+    n["n_Satz"] -= n["n_Satz_placeholder"]
     for r, k in c["cite_rules"].items():
         n[f"rule_{r}"] = k
     n.update(report_numbers())
