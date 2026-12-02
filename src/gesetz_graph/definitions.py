@@ -166,7 +166,7 @@ def sentence_definitions(text: str, paragraf_title: str, first_in_paragraf: bool
 
 
 # ------------------------------------------------------------------------------------------------ in the graph
-_UNIT_TYPES = ("Paragraf", "Einheit", "Anlage")
+_UNIT_TYPES = ("Paragraf", "Textabschnitt", "Anlage")
 
 
 def _contains_parent(graph, nid: str) -> str | None:

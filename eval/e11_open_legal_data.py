@@ -16,7 +16,7 @@ an external check of recall and precision that needs no annotation.
    GesetzGraph. GesetzGraph edges are projected onto the same unit level (the edge from § 5 Abs. 1 Satz 2 to
    § 7 Abs. 2 becomes § 5 → § 7), so both sides are sets of distinct unit pairs.
 3. Scope: pairs whose two laws exist in both resources and whose units are § / Art. / Anlage / Anhang. Units of
-   other kinds (Eingangsformel, Inhaltsübersicht, Schlussformel, generic units) and laws only one side has are
+   other kinds (Eingangsformel, Inhaltsübersicht, Schlussformel, text sections) and laws only one side has are
    counted and left out. Self-loops (a unit citing itself) are reported apart: GesetzGraph has many (relative
    references such as "Absatz 2"), which a § level cannot show.
 4. Agreement: pairs on both sides, OLD only, GesetzGraph only; for all pairs and for pairs between laws.
@@ -259,7 +259,7 @@ def main() -> None:
     for c in cites:
         s, t = gg_unit(c["source"]), gg_unit(c["target"])
         if s is None or t is None:
-            gg_out["unit kind not compared (Einheit, law level)"] += 1
+            gg_out["unit kind not compared (Textabschnitt, law level)"] += 1
         elif s[0] not in matched_codes or t[0] not in matched_codes:
             gg_out["law not in Open Legal Data"] += 1
         else:

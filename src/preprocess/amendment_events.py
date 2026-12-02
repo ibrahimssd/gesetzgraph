@@ -13,7 +13,7 @@ the scrape time in the commit subject ("scrape 2026-05-28T04:00:35"), not the co
 A version that differs from the one before only in its `builddate` attributes is skipped.
 
 Each version is converted to a corpus record (gii_to_records.record_from_xml) and built into a tree (tree.add_code),
-then compared with the version before at three levels (changes.units: §/Einheit/Anlage, Absatz, Satz). Every unit
+then compared with the version before at three levels (changes.units: §/Textabschnitt/Anlage, Absatz, Satz). Every unit
 that is `changed`, `added`, `removed` or `moved` gives one event with the window [date of the version before, date of
 this version]: the change happened in between, as published by gesetze-im-internet.de.
 

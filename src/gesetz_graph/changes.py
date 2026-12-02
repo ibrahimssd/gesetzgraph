@@ -8,7 +8,7 @@
 
 Laws are aligned by their document number (BJNR…, from the gesetze-im-internet URL), because an abbreviation can change
 between snapshots; a law without a match in the other snapshot is `added` or `removed` as a whole. Within a law,
-units are aligned by their path below the law (`§ 2::Abs 3a::Satz 1`), at three levels: Paragraf (and Einheit,
+units are aligned by their path below the law (`§ 2::Abs 3a::Satz 1`), at three levels: Paragraf (and Textabschnitt,
 Anlage), Absatz and Satz. Each unit gets one status, from its text with spaces normalised:
 
     unchanged   the same text in both snapshots
@@ -36,7 +36,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 DATA = Path(os.environ.get("BGKG_DATA", Path(__file__).resolve().parents[2] / "data"))
-LEVELS = {"Paragraf": "unit", "Einheit": "unit", "Anlage": "unit", "Absatz": "Absatz", "Satz": "Satz"}
+LEVELS = {"Paragraf": "unit", "Textabschnitt": "unit", "Anlage": "unit", "Absatz": "Absatz", "Satz": "Satz"}
 BJNR_RE = re.compile(r"(BJNR\w{9}|BJNE\w+)")
 
 
@@ -67,7 +67,7 @@ def law_keys(g) -> dict[str, str]:
 
 
 def units(g) -> dict[tuple[str, str], dict]:
-    """(law key, path below the law) -> {"id", "level", "text"} for every Paragraf/Einheit/Anlage, Absatz, Satz.
+    """(law key, path below the law) -> {"id", "level", "text"} for every Paragraf/Textabschnitt/Anlage, Absatz, Satz.
     A Paragraf's text is the text of its Absätze (it has none of its own)."""
     keys = law_keys(g)
     out, para_text = {}, defaultdict(list)
@@ -86,10 +86,10 @@ def units(g) -> dict[tuple[str, str], dict]:
 
 
 def cites_into(g) -> dict[str, tuple[int, set]]:
-    """Paragraf/Einheit/Anlage id -> (citations into it or its parts, the laws they come from)."""
+    """Paragraf/Textabschnitt/Anlage id -> (citations into it or its parts, the laws they come from)."""
     unit_of = {}
     for n, d in g.nodes(data=True):
-        if d.get("type") in ("Paragraf", "Einheit", "Anlage"):
+        if d.get("type") in ("Paragraf", "Textabschnitt", "Anlage"):
             unit_of[n] = n
     count, laws = Counter(), defaultdict(set)
     for s, t, d in g.edges(data=True):

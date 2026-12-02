@@ -556,7 +556,7 @@ def short_label(node: str, d: dict) -> str:
         return d.get("label", "")[:40]
     if kind in ("Paragraf", "Anlage"):
         return d.get("label", node.rsplit("::", 1)[-1])
-    if kind == "Einheit":                       # "I.", "Regel 1", or "(ohne Bezeichnung)" for untitled text
+    if kind == "Textabschnitt":                       # "I.", "Regel 1", or "(ohne Bezeichnung)" for untitled text
         return d.get("label", node.rsplit("::", 1)[-1])[:40]
     part = node.rsplit("::", 1)[-1]
     return part.replace("Doppelbuchst ", "")

@@ -487,15 +487,22 @@ def test_annexes_become_anlage_nodes():
 
 
 def test_generic_units_for_documents_without_paragraphs():
-    """AARKZustAnO has no § or Art.: its sections I., II., III. become Einheit nodes with Absätze and Sätze;
+    """AARKZustAnO has no § or Art.: its sections I., II., III. become Textabschnitt nodes with Absätze and Sätze;
     the Eingangsformel is skipped as in every law. The self-check counts the units' items too."""
     g, tally, _, rec = build("AARKZustAnO", "AARKZUSTANO")
-    assert children(g, "AARKZUSTANO") == ["Einheit I", "Einheit II", "Einheit III"]
-    unit = g.nodes["AARKZUSTANO::Einheit I"]
-    assert unit["type"] == "Einheit" and unit["label"] == "I."
-    assert g.nodes["AARKZUSTANO::Einheit I::Abs 1::Satz 1"]["text"].startswith("Dem Bundesverwaltungsamt")
+    assert children(g, "AARKZUSTANO") == ["Textabschnitt I", "Textabschnitt II", "Textabschnitt III"]
+    unit = g.nodes["AARKZUSTANO::Textabschnitt I"]
+    assert unit["type"] == "Textabschnitt" and unit["label"] == "I."
+    assert g.nodes["AARKZUSTANO::Textabschnitt I::Abs 1::Satz 1"]["text"].startswith("Dem Bundesverwaltungsamt")
     assert self_check(g, rec, "AARKZUSTANO", tally) == []
 
+
+def test_roman_article_numbers_are_paragraf_nodes():
+    """BEGÄndG 3 numbers its articles in Roman ("Art I" … "Art V", "Art IIIa"): Paragraf nodes, not text sections."""
+    g, tally, _, rec = build("BEGÄndG_3", "BEGÄNDG3")
+    assert children(g, "BEGÄNDG3") == ["Art I", "Art II", "Art III", "Art IIIa", "Art IV", "Art V"]
+    assert g.nodes["BEGÄNDG3::Art IV"]["type"] == "Paragraf" and tally.created["Textabschnitt"] == 0
+    assert self_check(g, rec, "BEGÄNDG3", tally) == []
 
 def test_annex_citations_are_linked_to_the_anlage(lib):
     """"Anlage 3" in ARegV § 12 is linked to ARegV's Anlage 3 (anlage_from_graph); "Anlage 1 zu § 7 ARegV" cites

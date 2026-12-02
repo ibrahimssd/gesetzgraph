@@ -49,7 +49,7 @@ SNAPSHOT = "2026-05-01"
 
 # Node columns, in order (missing attributes are null). The build keeps more attributes per node (label, titel,
 # number, repealed, …; see src/gesetz_graph/README.md, "Schema"); the release keeps the texts: a heading (label and
-# titel of a Paragraf, Anlage, Einheit or Titel) is the unit's own_text. The law's own fields are in laws.parquet.
+# titel of a Paragraf, Anlage, Textabschnitt or Titel) is the unit's own_text. The law's own fields are in laws.parquet.
 NODE_COLUMNS = [
     ("id", pa.string()), ("type", pa.string()), ("code", pa.string()), ("parent_id", pa.string()),
     ("seq", pa.int64()), ("depth", pa.int16()),
@@ -57,7 +57,7 @@ NODE_COLUMNS = [
     ("eid", pa.string()),
 ]
 TEXT_ATTRS = ("text", "own_text", "schluss")
-HEADED = ("Paragraf", "Anlage", "Einheit", "Titel")      # own_text = the heading line: label + titel
+HEADED = ("Paragraf", "Anlage", "Textabschnitt", "Titel")      # own_text = the heading line: label + titel
 NEXT_RELEASE_SPAN_KEYS = ("version_clause", "version_date")
 # The build's `ref` (the reference to the cited unit, in standard form) is `cited_ref` in the release, so it is not
 # read as the citing text (`text`) or the citing unit (`source`).
@@ -73,7 +73,7 @@ LAW_COLUMNS = [
     ("id", pa.string()), ("jurabk", pa.string()), ("amtabk", pa.string()), ("kurztitel", pa.string()),
     ("title", pa.string()), ("url", pa.string()), ("source", pa.string()), ("fussnoten", pa.string()),
     ("eli_work", pa.string()), ("eli_expression", pa.string()), ("neuris_name", pa.string()),
-    ("paragrafen", pa.int32()), ("einheiten", pa.int32()), ("anlagen", pa.int32()), ("nodes", pa.int32()),
+    ("paragrafen", pa.int32()), ("textabschnitte", pa.int32()), ("anlagen", pa.int32()), ("nodes", pa.int32()),
     ("cites_out", pa.int32()), ("cites_in", pa.int32()), ("cites_in_from_other_laws", pa.int32()),
 ]
 
@@ -140,7 +140,7 @@ def law_rows(graph, eli: dict | None = None):
                "title": d.get("label"), "url": d.get("url") or None, "source": d.get("source"),
                "fussnoten": d.get("fussnoten") or None,
                **{k: (eli or {}).get(c, {}).get(k) for k in ("eli_work", "eli_expression", "neuris_name")},
-               "paragrafen": kinds[c, "Paragraf"], "einheiten": kinds[c, "Einheit"], "anlagen": kinds[c, "Anlage"],
+               "paragrafen": kinds[c, "Paragraf"], "textabschnitte": kinds[c, "Textabschnitt"], "anlagen": kinds[c, "Anlage"],
                "nodes": sizes[c], "cites_out": out[c], "cites_in": inc[c], "cites_in_from_other_laws": inc_other[c]}
 
 

@@ -5,7 +5,7 @@ A sentence-level citation graph of German federal law. Every law is a strict tre
 the unit it names:
 
 - **Structure (`contains`):** Code → Titel → Paragraf (§ / Art.) → Absatz → Satz → Nummer → Buchstabe →
-  Unterbuchstabe, plus Einheit (documents without § or Art.) and Anlage (annexes), with readable node IDs such as
+  Unterbuchstabe, plus Textabschnitt (documents without § or Art.) and Anlage (annexes), with readable node IDs such as
   `STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a`.
 - **Citations (`cites`):** each edge records the reference string, the cited level and how it was resolved; every
   reference that is not linked is logged with its reason. In the build, edges also say which version a reference

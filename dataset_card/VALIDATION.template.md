@@ -1,8 +1,8 @@
 # GesetzGraph {{version}}: validation
 
-GesetzGraph is checked without human annotation. The reference is what the legislator wrote and what independent
-sources say: the official XML, the sentence ends that NeuRIS marks, the reference strings themselves, the PaDaS-Lab
-gold annotations, Open Legal Data's citation graphs and a second build. Two LLM judges add supporting evidence. No
+GesetzGraph is checked without new annotation: no person annotated anything for it. The reference is what the
+legislator wrote and what independent sources say: the official XML, the sentence ends that NeuRIS marks, the reference
+strings themselves, the PaDaS-Lab reference annotations, Open Legal Data's citation graphs and a second build. Two LLM judges add supporting evidence. No
 check is tuned on the data it reports.
 
 The checks are numbered Q1–Q18 in the order of this page. Each names its script (in `eval/` of the code repository) and its result file (in `quality/` of this
@@ -27,9 +27,9 @@ release). `python eval/paper_numbers.py` collects every number on this page from
 | | Against | Method | Result | Script, result file |
 |---|---|---|---|---|
 | Q10 edges | each edge's own reference string | the target's law, § and every cited level vs the canonical reference | {{pct_ref_exact}} % match | `e4_citations.py`, `e4_citations.json` |
-| Q11 gold references | PaDaS-Lab legal-reference annotations (Darji et al. 2023): {{e5_padas_evaluated}} of the {{e5_padas_rows}} references cite federal law with one target | does the unit the gold reference names exist in the graph | {{pct_e5_padas}} % ({{e5_padas_exist}}) | `e5_external_gold.py`, `e5_external_gold.json` |
+| Q11 annotated references | PaDaS-Lab legal-reference annotations (Darji et al. 2023): {{e5_padas_evaluated}} of the {{e5_padas_rows}} references cite federal law with one target | does the unit the annotated reference names exist in the graph | {{pct_e5_padas}} % ({{e5_padas_exist}}) | `e5_external_gold.py`, `e5_external_gold.json` |
 | Q12 invented references | invented references | references to §§ that do not exist, to unknown laws | {{pct_e6_reject_paragraf}} % and {{pct_e6_reject_law}} % rejected (none linked to a wrong node) | `e6_stress.py`, `e6_stress.json` |
-| Q13 law → law | Open Legal Data's citation graph (law-sourced edges, § level) | pairs on both sides; every pair only OLD has is explained from the texts | recall {{pct_old_recall}} % of the OLD pairs the citing text supports ({{pct_old_recall_no_ranges}} % without ranges); {{pct_old_unsupported_own_text}} % of OLD's pairs are not supported by the citing text | `e11_open_legal_data.py`, `e11_open_legal_data.json` |
+| Q13 law → law | Open Legal Data's citation graph (law-sourced edges, § level) | pairs on both sides; every pair only OLD has is explained from the texts | recall {{pct_old_recall}} % of the OLD pairs the citing text supports ({{pct_old_recall_no_ranges}} % without ranges); in {{pct_old_unsupported_own_text}} % of OLD's pairs the cited number does not occur in OLD's own text of the citing provision | `e11_open_legal_data.py`, `e11_open_legal_data.json` |
 | Q14 LLM judges (supporting) | two open-weight LLMs of different families, calibrated on PaDaS pairs (sensitivity {{judge_a_sens}} / {{judge_b_sens}} %, specificity {{judge_a_spec}} / {{judge_b_spec}} %) | {{judge_edges}} edges sampled in strata, weighted | precision {{pct_judge_low}} % (both judges; 95 % CI {{pct_judge_low_ci_lo}}–{{pct_judge_low_ci_hi}}) to {{pct_judge_high}} % (either); kappa {{judge_kappa}} | `e10_*.py`, `e10_llm_judge.json` |
 
 ## Linked layers
@@ -57,5 +57,7 @@ a § is cited by laws and by courts is {{court_spearman}}.
 ## What is not checked
 
 - No person has annotated a sample: precision rests on Q10, Q11, Q13, Q15 and, as supporting evidence, the judges.
-- The reference sources have their own errors and dates (NeuRIS serves other versions than the snapshot; Open Legal
-  Data's extraction is partly unsupported by its texts). Agreement with them is evidence, not gold.
+- The reference sources have their own errors and dates (NeuRIS serves other versions than the snapshot and lacks the
+  large codes; in {{pct_old_unsupported_own_text}} % of Open Legal Data's law-to-law pairs the cited number does not
+  occur in its own text of the citing provision; the only annotated references, PaDaS, hold just
+  {{e5_padas_evaluated}} to federal law). Agreement with them is evidence, not proof.

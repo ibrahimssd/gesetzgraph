@@ -18,7 +18,7 @@ Neo4j import work on it unchanged:
 
 The default laws show every kind of unit and both sources: road traffic law (StVO, StVG, FeV, FZV, StVZO, BKatV,
 OWiG, closely linked to each other), the Grundgesetz (Art. units), UWG (an Anhang), BPolG (published after the corpus
-snapshot, built from GII XML) and its predecessor BGSG 1994, and two documents with generic units (Einheit).
+snapshot, built from GII XML) and its predecessor BGSG 1994, and two documents with text sections (Textabschnitt).
 """
 from __future__ import annotations
 

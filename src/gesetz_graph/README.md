@@ -78,7 +78,7 @@ bundesrecht does on its own).
 Only two relations: `contains` (the hierarchy, a tree) and `cites` (citations). The tree is strictly
 
     Root → Code → Titel → Paragraf → Absatz → Satz → Nummer → Buchstabe → Unterbuchstabe
-                          ├ Einheit → Absatz → …   (documents without § / Art.)
+                          ├ Textabschnitt → Absatz → …   (documents without § / Art.)
                           └ Anlage                  (annexes; one node with the whole text)
 
 | Node type | ID (parts joined with `::`) | Parent | Nodes in the full build |
@@ -86,17 +86,17 @@ Only two relations: `contains` (the hierarchy, a tree) and `cites` (citations). 
 | Root | `Root` | – | 1 |
 | Code | `STVO2013` (the law's graph ID, see below) | Root | 6,015 |
 | Titel | `BGB::Titel 010010` | Code or Titel | 14,448 |
-| Paragraf | `BGB::§ 433`, `GG::Art 3`, `BINSCHSTRO2012::§ 1.02` | Titel (or Code if the law has no Titel) | 95,565 |
-| Einheit | `AARKZUSTANO::Einheit I`, `ALBEITRBEK2012::Einheit (1)` | Titel or Code | 2,103 |
+| Paragraf | `BGB::§ 433`, `GG::Art 3`, `BINSCHSTRO2012::§ 1.02` | Titel (or Code if the law has no Titel) | 95,668 |
+| Textabschnitt | `AARKZUSTANO::Textabschnitt I`, `ALBEITRBEK2012::Textabschnitt (1)` | Titel or Code | 2,000 |
 | Anlage | `STVO2013::Anlage 2`, `UWG2004::Anhang`, `EINIGVTR::Anlage I Kap II A II` | Titel or Code | 5,053 |
-| Absatz | `BGB::§ 433::Abs 1` | Paragraf or Einheit | 254,377 |
+| Absatz | `BGB::§ 433::Abs 1` | Paragraf or Textabschnitt | 254,377 |
 | Satz | `…::Abs 1::Satz 2` | Absatz | 452,379 |
 | Nummer | `…::Abs 4::Satz 1::Nr 2` | Satz | 205,231 |
 | Buchstabe | `…::Satz 1::Nr 2::Buchst a`, or `…::Satz 1::Buchst a` for a lettered list | Nummer, or Satz | 48,208 |
 | Unterbuchstabe | `…::Buchst a::Doppelbuchst aa` | Buchstabe | 3,764 |
 
 The full build (2026-11-23) has 6,015 documents: 4,740 laws with § or Art. units and 1,190 documents without them
-(announcements, orders: built with Einheit nodes) from the bundesrecht snapshot of 1 May 2026, and 85 documents
+(announcements, orders: built with Textabschnitt nodes) from the bundesrecht snapshot of 1 May 2026, and 85 documents
 published on gesetze-im-internet.de after the snapshot (`source: gii_xml`, converted from the official XML by
 `preprocess/gii_to_records.py`). 12 documents have only formulas or a table of contents and are left out, and the
 939 corpus documents without any section (mostly treaties) have no text to build.
@@ -151,15 +151,15 @@ written as "PAR" (`StVO 2013` → `STVO2013`, `SGB 5` → `SGB5`).
 | `label` | "§ N" or "Art N", as in the ID | `"§ 2"`, `"Art 3"`, `"§ 1.02"` |
 | `titel` | the heading of the § ("(weggefallen)" for many repealed ones) | `"Straßenbenutzung durch Fahrzeuge"` |
 | `repealed` | True if the § is repealed (2,425): no text, the text "(weggefallen)", or the title "(weggefallen)" with at most a dash as text | `False` |
-| `fussnoten` | the section's footnotes, one per line, if it has any; mostly editorial notes ("(+++ § 81: Zur Anwendung vgl. § 54 Abs. 5 +++)", "Sachlich überholt durch G v. 24.12.1956 I 1076"). Einheit and Anlage nodes carry theirs the same way | `"§ 5 Abs. 1 Buchst. c Kursivdruck: Sachlich überholt durch G v. 24.12.1956 I 1076"` |
+| `fussnoten` | the section's footnotes, one per line, if it has any; mostly editorial notes ("(+++ § 81: Zur Anwendung vgl. § 54 Abs. 5 +++)", "Sachlich überholt durch G v. 24.12.1956 I 1076"). Textabschnitt and Anlage nodes carry theirs the same way | `"§ 5 Abs. 1 Buchst. c Kursivdruck: Sachlich überholt durch G v. 24.12.1956 I 1076"` |
 
-**Einheit** – one unit of a document that has no § or Art. at all: "I.", "II.", "1.", "Regel 1", or untitled text
-(1,212 documents, mostly Bekanntmachungen and Anordnungen). It has Absätze, Sätze, … like a Paragraf. Citations are
+**Textabschnitt** (text section) – one section of a document that has no § or Art. at all: "I.", "II.", "1.", "Regel 1", or untitled text
+(1,195 documents, mostly Bekanntmachungen and Anordnungen). It has Absätze, Sätze, … like a Paragraf. Citations are
 searched in its texts, but a bare "Absatz 2" is not resolved (the unit is not a § that could be cited).
 
 | Attribute | Meaning | Example |
 |---|---|---|
-| `label` | the corpus label, or "(ohne Bezeichnung)" for untitled text (its ID gets a position: `Einheit (1)`) | `"I."` |
+| `label` | the corpus label, or "(ohne Bezeichnung)" for untitled text (its ID gets a position: `Textabschnitt (1)`) | `"I."` |
 | `titel` | the heading, if any | `""` |
 
 **Anlage** – one annex ("Anlage 2", "Anhang I", "Muster 3"; 5,053 in 1,700 laws). One node with the whole text,
@@ -541,9 +541,14 @@ to another node.
   citation of a part of an annex is linked to the whole annex. Own-law § references in annex texts are less reliable
   than in §§: an annex can reproduce another document (a collective agreement in SokaSiG 2) whose "§ 20" is not the
   law's. In a check of 15 such edges, 13 were right; filter on the source type `Anlage` where precision matters.
-- **Generic units are not citable.** No resolver can address "Abschnitt I" of an Anordnung, so citations into Einheit
+- **Text sections are not citable.** No resolver can address "Abschnitt I" of an Anordnung, so citations into Textabschnitt
   nodes are not linked (about 6 in the corpus and in 12,037 BGH decisions). EuropolG has §§ 1–5, but the official
   XML has lost their labels; they stay unnamed units and "§ 1 EuropolG" is not linked rather than guessed.
+- **Roman article numbers are nodes but not cited.** 17 old amending acts (BEGÄndG 3, HypBkGÄndG 5, …) number their
+  articles "Art I", "Art II"; these are Paragraf nodes (`BEGÄNDG3::Art IV`), but references such as "Artikel I Nr. 2"
+  inside them (17 Sätze) are not found: the citation grammar reads Arabic article numbers only. Relative references
+  inside these articles ("Absatzes 1", "Nr. 2": 152) are found but not linked (`not_found_by_bundesrecht`), because
+  bundesrecht cannot resolve "Art IV Absatz 1"; while these sections were text sections they were not counted at all.
 - **Two points in time.** The 85 documents published after the snapshot are newer than the laws that cite them; a
   snapshot law that names their abbreviation still links to the law of the snapshot (BGSG 1994 for "BPolG").
 - **Sätze come from a splitter**: rare cases stay wrong, e.g. a sentence that really ends with "e. V." is joined to

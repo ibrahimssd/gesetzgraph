@@ -92,7 +92,7 @@ def choose_codes(records: list[dict], names: list[str], all_limit: int | None) -
     """The codes to build: named ones, every buildable one (--all), or the defaults.
 
     Buildable: a document with sections, from the corpus (codes/complete/) or published later (codes/gii_new/).
-    Documents without § / Art. are built with generic units (Einheit); documents whose sections are only formulas
+    Documents without § / Art. are built with text sections (Textabschnitt); documents whose sections are only formulas
     or a table of contents give no node below the Code and are left out (see build_trees)."""
     if all_limit is not None:
         chosen = [r for r in records if r["folder"] in BUILDABLE_FOLDERS]

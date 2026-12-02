@@ -54,7 +54,7 @@ with thinking on); an answer cut off at `--max-tokens` counts only if its verdic
 
 | Script | What it does |
 |---|---|
-| `e10_judge_sets.py` | the E8 precision sample (331 edges, strata in proportion) + 40 edges each from annex texts, links to annexes, laws published after the snapshot and generic units; 150 correct and 150 near-miss pairs from the PaDaS gold to calibrate the judges |
+| `e10_judge_sets.py` | the E8 precision sample (331 edges, strata in proportion) + 40 edges each from annex texts, links to annexes, laws published after the snapshot and text sections; 150 correct and 150 near-miss pairs from the PaDaS gold to calibrate the judges |
 | `e10_llm_judge.py` | one model, prompt `judge_prompt.md`, greedy decoding with a fixed seed; verdict `correct` / `partly` / `wrong` + reason per item, why the answer ended (`finish`), and the model revision |
 | `e10_judge_report.py` | sensitivity and specificity of each judge on the PaDaS pairs; weighted precision with 95 % intervals per judge, lower (both correct) and upper (either correct) bound, adjudicated precision after the person's check; Cohen's kappa; `judge/disagreements.csv` for the person (re-running keeps the filled-in column) |
 

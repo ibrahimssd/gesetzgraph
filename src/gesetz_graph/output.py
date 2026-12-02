@@ -35,7 +35,7 @@ import networkx as nx
 from .citations import FROM_GRAPH, NOT_LINKED_REASONS, CitationStats
 from .tree import ABSATZ, CITES, CONTAINS, PARAGRAF, REPAIRS
 
-TYPES_IN_ORDER = ["Root", "Code", "Titel", "Paragraf", "Einheit", "Anlage", "Absatz", "Satz", "Nummer", "Buchstabe",
+TYPES_IN_ORDER = ["Root", "Code", "Titel", "Paragraf", "Textabschnitt", "Anlage", "Absatz", "Satz", "Nummer", "Buchstabe",
                   "Unterbuchstabe"]
 # Node attributes written to JSON, in this order ("type" and "code" are implied by the tree).
 JSON_FIELDS = ["label", "titel", "number", "is_absatz_numbered", "text", "own_text", "schluss", "repealed",
@@ -337,7 +337,7 @@ def _dates(graph, built, cites, temporal) -> list[str]:
             *[f"| `{f}` | {sum(1 for d in laws if d.get(f)):,} of {len(laws):,} |" for f in fields],
             f"| status notes (`stand`) | {sum(len(d.get('stand') or []) for d in laws):,} in "
             f"{sum(1 for d in laws if d.get('stand')):,} laws |",
-            f"| Paragraf/Einheit/Anlage with footnotes | "
+            f"| Paragraf/Textabschnitt/Anlage with footnotes | "
             f"{sum(1 for _, d in graph.nodes(data=True) if d.get('fussnoten') and d['type'] != 'Code'):,} |", "",
             "| Kind of dated expression | Count |", "|---|---|",
             *[f"| `{k}` | {n:,} |" for k, n in kinds.most_common()],

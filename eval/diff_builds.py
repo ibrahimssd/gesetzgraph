@@ -20,16 +20,31 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import networkx as nx
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import KG, write_result   # noqa: E402
 
-NEW_TYPES = {"Anlage", "Einheit"}
+NEW_TYPES = {"Anlage", "Textabschnitt"}
 
 
 def load(folder: Path):
     with (folder / "codes_graph.pkl").open("rb") as f:
-        return pickle.load(f)
+        graph = pickle.load(f)
+    return rename_einheit(graph)
+
+
+def rename_einheit(graph):
+    """Builds before 2026-12 (release 1.0.0) call Textabschnitt "Einheit": rename type and IDs so both builds compare."""
+    ids = {n: n.replace("::Einheit ", "::Textabschnitt ") for n in graph if "::Einheit " in n}
+    if not ids:
+        return graph
+    graph = nx.relabel_nodes(graph, ids)
+    for n, d in graph.nodes(data=True):
+        if d.get("type") == "Einheit":
+            d["type"] = "Textabschnitt"
+    return graph
 
 
 def main() -> None:
@@ -48,7 +63,7 @@ def main() -> None:
             code = d.get("code") or n
             why = ("new_code_gii_xml" if new.nodes.get(code, {}).get("source") == "gii_xml" else
                    "new_code" if code not in old_codes else
-                   "new_type" if d["type"] in NEW_TYPES or any(p.startswith(("Einheit", "Anlage"))
+                   "new_type" if d["type"] in NEW_TYPES or any(p.startswith(("Textabschnitt", "Anlage"))
                                                                  for p in n.split("::")[1:2]) else "other")
             res["added"][f"{why}:{d['type']}"] += 1
             if why == "other":
@@ -84,7 +99,7 @@ def main() -> None:
             src_type = new.nodes[s]["type"]
             scope = ("from_gii_xml_code" if new.nodes[new.nodes[s]["code"]].get("source") == "gii_xml" else
                      "from_anlage" if src_type == "Anlage" else
-                     "from_einheit" if s.split("::")[1].startswith("Einheit") else
+                     "from_textabschnitt" if s.split("::")[1].startswith("Textabschnitt") else
                      "from_new_node" if s not in old else "from_existing_node")
             res["edges_added"][f"{scope}:{flag}"] += 1
             if scope in ("from_existing_node",) and flag == "resolver":

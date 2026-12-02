@@ -165,7 +165,7 @@ def find_citations(text: str, own_law: str, own_par: str, own_abs: str | None, a
                 take(m, with_law(m.group(0), own_law))
 
     for m in SUB_ONLY_RE.finditer(text):                                 # 5. no § in front
-        if own_par is None:                              # a text outside a § (annex, generic unit): no own §
+        if own_par is None:                              # a text outside a § (annex, text section): no own §
             break
         if _overlaps(m.span(), taken) or NOT_A_NUMMER_RE.search(text[max(0, m.start() - 40):m.start()]):
             continue
@@ -690,7 +690,7 @@ def _link_annex(graph: nx.DiGraph, lib, stats: CitationStats, src: str, text: st
 def _paragraf_and_absatz(graph: nx.DiGraph, nid: str) -> tuple[str | None, str | None]:
     """Paragraf label and Absatz number of a text node, read from its ID ("BGB::§ 433::Abs 1::Satz 2" -> "§ 433",
     "1"). The Absatz number is None if the Paragraf has no "(n)" (such an Absatz is not cited by number).
-    Both are None for a text outside a § (an annex, a generic unit): it has no own § to cite "Absatz 2" in."""
+    Both are None for a text outside a § (an annex, a text section): it has no own § to cite "Absatz 2" in."""
     parts = nid.split("::")
     par = parts[1]
     if not unit_label(par):

@@ -119,7 +119,7 @@ def law_dates(record: dict) -> dict:
 
 
 def footnotes(section: dict) -> str:
-    """The footnotes of one corpus section (a § / Art., an annex or a generic unit), one per line; "" if none."""
+    """The footnotes of one corpus section (a § / Art., an annex or a text section), one per line; "" if none."""
     return "\n".join(" ".join(str(x).split()) for x in section.get("fussnoten") or [] if str(x).strip())
 
 
@@ -215,7 +215,7 @@ def version_clause_after(text: str, end: int) -> tuple[str, str] | None:
 # The fields searched per node type. A Satz is searched in its own words (its list items are nodes of their own),
 # as for citations; an Absatz is not searched (its text repeats its Sätze).
 _TEXT_TYPES = ("Satz", "Nummer", "Buchstabe", "Unterbuchstabe")
-_NOTE_TYPES = ("Code", "Paragraf", "Einheit", "Anlage")
+_NOTE_TYPES = ("Code", "Paragraf", "Textabschnitt", "Anlage")
 
 
 def node_temporal_spans(nid: str, node: dict) -> list[dict]:

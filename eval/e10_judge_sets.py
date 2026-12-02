@@ -9,7 +9,7 @@ Precision sample
     proportion to its size, so the sample stands for all edges; `population` gives each stratum's size);
   - 40 edges each for what v1.0 added (reported apart, not mixed into the overall number): an edge cited from an
     annex text (source Anlage), a link to an annex (rule anlage_from_graph), an edge from a law published after the
-    snapshot (source law gii_xml), an edge from a generic unit (source in an Einheit).
+    snapshot (source law gii_xml), an edge from a text section (source in a Textabschnitt).
 Calibration set (how good is each judge?), from the human annotations of PaDaS-Lab (as used in E5):
   - 150 positives: a reference ("§ 14 Abs. 1 SchVG") with its gold provision in the graph;
   - 150 negatives: the same reference with a near miss: a sibling of the gold node (another Absatz, Satz or Nummer
@@ -54,7 +54,7 @@ def location(g, node: str) -> str:
         kind, _, rest = p.partition(" ")
         if kind in LEVEL_WORDS:
             out.append(f"{LEVEL_WORDS[kind]} {rest}")
-        elif kind == "Einheit":
+        elif kind == "Textabschnitt":
             out.append("untitled text" if rest.startswith("(") else f"part {rest}")
         else:
             out.append(p)                       # "§ 2", "Art 3", "Anlage 2"
@@ -115,7 +115,7 @@ def precision_sample(g, spans, rng) -> tuple[list[dict], dict]:
         "v1: from annex text": lambda s, t, e: g.nodes[s]["type"] == "Anlage" and not e.get("anlage_from_graph"),
         "v1: link to an annex": lambda s, t, e: bool(e.get("anlage_from_graph")),
         "v1: from a law published after the snapshot": lambda s, t, e: g.nodes[s]["code"] in gii,
-        "v1: from a generic unit": lambda s, t, e: s.split("::")[1].startswith("Einheit"),
+        "v1: from a text section": lambda s, t, e: s.split("::")[1].startswith("Textabschnitt"),
     }
     for name, keep in new.items():
         pool = [(s, t) for s, t, e in edges if keep(s, t, e)]

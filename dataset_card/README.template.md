@@ -137,7 +137,7 @@ kg.closure("BGB::§ 437::Abs 1::Satz 1", hops=2) # units reached in at most two 
 Each law is a tree of units, connected by `contains` edges:
 
     Code → Titel → Paragraf → Absatz → Satz → Nummer → Buchstabe → Unterbuchstabe
-                   ├ Einheit → Absatz → …   (documents without § or Art.)
+                   ├ Textabschnitt → Absatz → …   (documents without § or Art.)
                    └ Anlage                  (an annex: one unit with its whole text)
 
 | Unit (`type`) | In English | Count | Example ID |
@@ -150,7 +150,7 @@ Each law is a tree of units, connected by `contains` edges:
 | Nummer | a numbered item, "1." | {{n_Nummer}} | `…::Satz 1::Nr 3` |
 | Buchstabe | a lettered item, "a)" | {{n_Buchstabe}} | `…::Nr 3::Buchst a` |
 | Unterbuchstabe | a double-lettered item, "aa)" | {{n_Unterbuchstabe}} | `…::Buchst a::Doppelbuchst aa` |
-| Einheit | a unit of a document without § or Art. ("I.", "1.") | {{n_Einheit}} | `AARKZUSTANO::Einheit I` |
+| Textabschnitt | a section of a document without § or Art. (Bekanntmachung, Anordnung, Erlass, …): "I.", "1." or untitled text | {{n_Textabschnitt}} | `AARKZUSTANO::Textabschnitt I` |
 | Anlage | an annex ("Anlage 2", "Anhang I", "Muster 3") | {{n_Anlage}} | `STVO2013::Anlage 2` |
 
 **IDs** are readable paths: a unit's ID is its parent's ID plus one part, joined with `::`.
@@ -162,7 +162,7 @@ numbering; they are not ELIs (see [Official identifiers](#official-identifiers-e
 
 **Texts.** `text` is the complete unit, list items included; for an Anlage, its whole body. `own_text` is the unit's
 own words, without its children: for an Absatz or Satz the text without its list items (references are searched
-there, so a reference inside an item is found once, in the item); for a Paragraf, Anlage, Einheit or Titel its heading
+there, so a reference inside an item is found once, in the item); for a Paragraf, Anlage, Textabschnitt or Titel its heading
 line, printed label and title ("§ 5 Auslandstaten gegen inländische Rechtsgüter", "Anlage 1 (zu § 2 Abs. 2)",
 "Erster Abschnitt …"). A Nummer or Buchstabe also has `schluss`, the words after its own sub-list. The texts are
 those of {{snapshot}}, or of {{gii_until}} for the laws with `source` `gii_xml` (in `laws`). A repealed unit keeps
@@ -191,7 +191,7 @@ the {{n_Satz_placeholder}} placeholder Sätze are not counted as sentences.
 | `source` | where the text comes from: `bundesrecht` (the corpus) or `gii_xml` (the official XML, for laws published later) |
 | `fussnoten` | the law's editorial footnotes, one per line |
 | `eli_work`, `eli_expression`, `neuris_name` | the ELI and the name in NeuRIS (see [Official identifiers](#official-identifiers-eli)) |
-| `paragrafen`, `einheiten`, `anlagen`, `nodes` | sizes |
+| `paragrafen`, `textabschnitte`, `anlagen`, `nodes` | sizes |
 | `cites_out`, `cites_in`, `cites_in_from_other_laws` | citation counts |
 
 </details>
@@ -316,7 +316,7 @@ vom …", "a.F."), whether a law was amended after a decision that cites it, and
 | | Documents | In the graph |
 |---|---|---|
 | Laws with § or Art. units (corpus snapshot) | {{codes_units}} | yes |
-| Documents without § or Art. (announcements, orders) | {{codes_einheit}} | yes, as Einheit units |
+| Documents without § or Art. (announcements, orders) | {{codes_textabschnitt}} | yes, as Textabschnitt nodes |
 | Annexes of these documents | {{n_Anlage}} annexes | yes, as Anlage units ({{n_anlage_xml}} with text from the official XML) |
 | Documents published after the snapshot | {{codes_gii}} | yes, converted from the official XML (`source = gii_xml`) |
 | Documents with only formulas or a table of contents | {{codes_empty}} | no (nothing to build) |
@@ -324,7 +324,7 @@ vom …", "a.F."), whether a law was amended after a decision that cites it, and
 
 ## Quality
 
-There is no human annotation: the labels are the legislator's own references, and the checks measure whether they
+There is no new annotation: the labels are the legislator's own references, and the checks measure whether they
 were resolved faithfully, against sources GesetzGraph is not built from. The numbers (Q1, Q2, …) are those of
 `VALIDATION.md`, which gives each one's method, script and result; the result files are in `quality/`.
 
@@ -335,7 +335,7 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
 | Q4 sentence ends | NeuRIS's sentence-end markers ({{e12_sentences}} sentences, {{e12_absaetze}} Absätze) | F1 {{pct_e12_satz_f1}} %; {{pct_e12_absatz_exact}} % of the Absätze split exactly alike |
 | Q9 converter | the corpus records it reproduces | {{pct_e9_units_identical}} % of {{e9_units}} §§ identical |
 | Q10 citation edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
-| Q11 gold references | the PaDaS-Lab gold annotations ({{e5_padas_evaluated}} of their {{e5_padas_rows}} references cite federal law with one target) | for {{pct_e5_padas}} % of them the cited unit exists in the graph |
+| Q11 annotated references | the PaDaS-Lab reference annotations ({{e5_padas_evaluated}} of their {{e5_padas_rows}} references cite federal law with one target) | for {{pct_e5_padas}} % of them the cited unit exists in the graph |
 | Q13 law → law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
 | Q14 two LLM judges (supporting only) | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
 | Q15 decision → law | Open Legal Data's case citations of the laws in the graph ({{e13_old_triples}} decision–law–§ triples; {{e13_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_e13_recall}} %; at least {{pct_e13_min_jurisdiction}} % in every jurisdiction |
@@ -343,8 +343,11 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
 
 **Known limits**
 
-- **No human annotation.** The reference sources have errors of their own: in Q13, {{pct_old_unsupported_own_text}} %
-  of Open Legal Data's law-to-law pairs are not supported by the citing text. The LLM judges are supporting evidence only.
+- **No new annotation.** The reference sources have errors of their own: in Q13, for {{pct_old_unsupported_own_text}} %
+  of Open Legal Data's law-to-law pairs the cited number does not occur in its own text of the citing provision;
+  NeuRIS serves other versions than the snapshot and lacks the large codes; and the only annotated references, PaDaS,
+  hold just {{e5_padas_evaluated}} to federal law. Agreement with them is evidence, not proof; the LLM judges are
+  supporting evidence only.
 - **Nothing is guessed.** References that cannot be confirmed stay unlinked: written-out law names not in the name
   index, EU law, treaties and state law, and forms the finder does not read (a bare "Buchstabe a").
 - **Annexes** are one unit each, tables read row by row. Own-law § references in annex texts are less reliable than in

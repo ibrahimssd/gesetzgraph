@@ -12,7 +12,7 @@ Reads the build under test (data/kg: definitions.jsonl, citation_spans.jsonl, co
    term and the place that defines it. Two independent parts of the pipeline meet here: the resolver (where the
    citation points) and the definition patterns (what that place defines). For each such citation, with the noun
    right before "im Sinne":
-     - target_has_definition: the cited unit (its § / Einheit / Anlage) holds at least one extracted definition;
+     - target_has_definition: the cited unit (its § / Textabschnitt / Anlage) holds at least one extracted definition;
      - term_found: one of those definitions is the noun (same word up to an inflection ending: "Verbrauchers",
        "Unternehmen" ~ "Unternehmens");
    Measured on the full build (2026-11-24): only about a third of the cited units hold a marked definition. "X im Sinne
@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import KG, load_graph, pct, write_result   # noqa: E402
 
-UNIT_TYPES = ("Paragraf", "Einheit", "Anlage")
+UNIT_TYPES = ("Paragraf", "Textabschnitt", "Anlage")
 # The noun phrase before "im Sinne" (up to five words): "Mehrheitsbeteiligung des Bundes im Sinne des § 393a" ->
 # its nouns "Mehrheitsbeteiligung", "Bundes"; any of them may be the defined term.
 # "im Sinne des " / "i. S. d. " right before the citation
@@ -65,7 +65,7 @@ def same_term(noun: str, term: str) -> bool:
 
 
 def unit_of(g, node: str, cache: dict) -> str | None:
-    """The § / Einheit / Anlage that contains `node` (or the node itself)."""
+    """The § / Textabschnitt / Anlage that contains `node` (or the node itself)."""
     if node in cache:
         return cache[node]
     n = node

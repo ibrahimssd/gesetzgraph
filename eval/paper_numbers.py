@@ -99,8 +99,8 @@ def collect() -> dict:
     n["n_suffix"] = int(nodes["id"].str.rsplit("::", n=1).str[-1].str.match(r"^\S+ [^ (]+ \(\d+\)$").sum())
     corpus_laws = laws[laws["source"] == "bundesrecht"]
     n["codes_units"] = int((corpus_laws["paragrafen"] > 0).sum())
-    n["codes_einheit"] = int(((corpus_laws["paragrafen"] == 0) & (corpus_laws["einheiten"] > 0)).sum())
-    n["codes_anlage_only"] = int(((corpus_laws["paragrafen"] == 0) & (corpus_laws["einheiten"] == 0)).sum())
+    n["codes_textabschnitt"] = int(((corpus_laws["paragrafen"] == 0) & (corpus_laws["textabschnitte"] > 0)).sum())
+    n["codes_anlage_only"] = int(((corpus_laws["paragrafen"] == 0) & (corpus_laws["textabschnitte"] == 0)).sum())
     n["codes_empty"] = sum(1 for r in law_list if r["folder"] in ("complete", "gii_new")) - c["laws"]
     n["codes_no_sections"] = sum(1 for r in law_list if r["folder"] == "no_sections")
     n["laws_with_anlage"] = int((laws["anlagen"] > 0).sum())
