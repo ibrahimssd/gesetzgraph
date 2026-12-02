@@ -14,7 +14,7 @@ server.py only turns these results into JSON). Tested in tests/test_explorer.py.
 Node IDs are the graph's own ("BGB::§ 433::Abs 1::Satz 2"). Only `contains` edges form the tree; `cites`
 edges go from a text node to any node from Paragraf down.
 
-Between the Root and the 4,740 laws the explorer adds groups that are not part of the graph: the kind of law
+Between the Root and the laws the explorer adds groups that are not part of the graph: the kind of law
 (Gesetze, Verordnungen, …, read from the title) and, for the two large kinds, the initial letter. Their IDs
 contain "/" ("Root/Gesetz", "Root/Gesetz/B"), which no graph ID does:  Root › Gesetze › B › BGB › § 433 › …
 """
