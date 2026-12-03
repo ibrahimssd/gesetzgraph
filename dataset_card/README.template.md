@@ -146,7 +146,7 @@ Each law is a tree of units, connected by `contains` edges:
 | Titel | a heading of the law's outline (Buch, Abschnitt, …) | {{n_Titel}} | `BGB::Titel 010010` |
 | Paragraf | a section, "§ 5" (or an article, "Art. 3") | {{n_Paragraf}} | `STGB::§ 5`, `GG::Art 3` |
 | Absatz | a numbered subsection, "(1)" | {{n_Absatz}} | `STGB::§ 5::Abs 1` |
-| Satz | a sentence of an Absatz, with the lists it introduces | {{n_Satz}} (+ {{n_Satz_placeholder}} placeholders) | `STGB::§ 5::Abs 1::Satz 1` |
+| Satz | a sentence of an Absatz, with the lists it introduces | {{n_Satz}} (+ {{n_Satz_placeholder}} of repealed units, text "(weggefallen)") | `STGB::§ 5::Abs 1::Satz 1` |
 | Nummer | a numbered item, "1." | {{n_Nummer}} | `…::Satz 1::Nr 3` |
 | Buchstabe | a lettered item, "a)" | {{n_Buchstabe}} | `…::Nr 3::Buchst a` |
 | Unterbuchstabe | a double-lettered item, "aa)" | {{n_Unterbuchstabe}} | `…::Buchst a::Doppelbuchst aa` |
@@ -166,8 +166,8 @@ there, so a reference inside an item is found once, in the item); for a Paragraf
 line, printed label and title ("§ 5 Auslandstaten gegen inländische Rechtsgüter", "Anlage 1 (zu § 2 Abs. 2)",
 "Erster Abschnitt …"). A Nummer or Buchstabe also has `schluss`, the words after its own sub-list. The texts are
 those of {{snapshot}}, or of {{gii_until}} for the laws with `source` `gii_xml` (in `laws`). A repealed unit keeps
-its place with a placeholder text ("-", "(weggefallen)"), so the numbering stays and citations of it can be linked;
-the {{n_Satz_placeholder}} placeholder Sätze are not counted as sentences.
+its place, with only a repeal marker as its text ("(weggefallen)", "(aufgehoben)", "-"), so the numbering stays and
+citations of it can be linked; the {{n_Satz_placeholder}} Sätze of repealed units are not counted as sentences.
 
 <details>
 <summary>All columns of <code>nodes</code>, <code>footnotes</code> and <code>laws</code></summary>
