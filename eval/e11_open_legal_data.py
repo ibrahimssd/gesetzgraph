@@ -8,7 +8,7 @@
 Open Legal Data (May 2026 dump, ODbL; `openlegaldata/legal-citation-graph-germany` and `openlegaldata/laws-germany`
 on Hugging Face) is the only other open citation graph of German federal law. 430,108 of its 7.4M edges start from a
 law; they are stored per section (§ / Art. / Anlage), with no finer level. Both resources are built independently
-(different finders, different corpus snapshots: OLD 2026-05-20, GesetzGraph 2026-05-01 plus GII), so the overlap is
+(different finders, different corpus snapshots: OLD 2026-05-20, GesetzGraph 2026-12-03), so the overlap is
 an external check of recall and precision that needs no annotation.
 
 1. Laws: OLD law books are matched to GesetzGraph codes by abbreviation (`jurabk`), else by the BJNR document number.

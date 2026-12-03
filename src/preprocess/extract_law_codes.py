@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Extract the list of all law codes (IDs + links) from the bundesrecht dataset.
+"""Extract the list of all law codes (IDs + links) from the corpus (records in the bundesrecht format; release 1.0.0:
+the official XML of 3 Dec 2026, converted by gii_to_records.py --standalone).
 
 The list is used by the graph builder (src/gesetz_graph) to find a code by name and its corpus file;
 the folder (complete / no_sections) and file come from src/preprocess/filter_codes.py.
 
 Reads $BGKG_DATA/hf/bundesrecht/gesetze.jsonl (offline, no network) and, if present,
-$BGKG_DATA/codes/_index.json (written by filter_codes.py) and $BGKG_DATA/codes/gii_new/_index.json (the laws
-published after the corpus snapshot, converted from the official XML by gii_to_records.py), and writes
+$BGKG_DATA/codes/_index.json (written by filter_codes.py) and $BGKG_DATA/codes/gii_new/_index.json (laws added to
+a corpus because they were published after it, converted by gii_to_records.py without --standalone), and writes
 
     $BGKG_DATA/law_codes.json              {"generated", "source", "count", "folders", "codes": [...]}
     $BGKG_DATA/law_codes.csv               same records, one row per law
@@ -19,7 +20,8 @@ Record fields:
     langtitel, kurztitel, ausfertigung_datum,
     html_url (full-text page), index_url, download_url (XML zip),
     sections, units (§ + Art.), folder (complete / no_sections / gii_new / null), code_file,
-    source       "bundesrecht" (the corpus snapshot of 1 May 2026) or "gii_xml" (converted from the official XML)
+    source       "bundesrecht" (a record of the bundesrecht corpus) or "gii_xml" (converted from the official XML by
+                 gii_to_records.py, a whole corpus with --standalone or the laws of codes/gii_new/)
     successor_of / superseded_by   a law of gii_new that replaces a corpus law with the same official abbreviation
                  (BPolG of 22 October 2026 replaces BGSG 1994, whose amtabk is BPolG)
 
@@ -106,7 +108,7 @@ def law_record(law: dict, entry: dict | None) -> dict:
         "units": entry.get("units") if entry else None,
         "folder": entry["folder"] if entry else None,
         "code_file": f"codes/{entry['file']}" if entry else None,
-        "source": "bundesrecht",
+        "source": (law.get("quelle") or {}).get("source") or "bundesrecht",   # gii_to_records.py marks its records
         "successor_of": "",
         "superseded_by": "",
     }
@@ -145,7 +147,8 @@ def write(records: list, output_dir: Path, input_path: Path):
     folders = Counter(str(r["folder"]) for r in records)
     payload = {
         "generated": date.today().isoformat(),
-        "source": f"harshildarji/bundesrecht ({input_path.name})",
+        "source": (f"harshildarji/bundesrecht ({input_path.name})" if any(r["source"] == "bundesrecht" for r in records)
+                   else f"official XML of gesetze-im-internet.de, converted by gii_to_records.py ({input_path.name})"),
         "count": len(records),
         "folders": dict(folders),
         "codes": records,

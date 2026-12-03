@@ -13,8 +13,7 @@ Qwen3.5-397B-A17B-FP8).
    stratum. strict = "correct", lenient = "correct" or "partly". For the two judges together: a lower bound (both
    say correct), an upper bound (at least one does), and, once the disagreements are checked by a person, the
    adjudicated precision (the verdict both agree on, else the person's).
-3. The same for the strata of what v1.0 added (annex texts, links to annexes, laws published after the snapshot,
-   text sections), reported apart.
+3. The same for the strata of what v1.0 added (annex texts, links to annexes, text sections), reported apart.
 4. Agreement of the judges: Cohen's kappa over three verdicts and over correct / not correct.
 
 disagreements.csv lists every sample edge on which the judges differ, for a person to decide (columns `human` and

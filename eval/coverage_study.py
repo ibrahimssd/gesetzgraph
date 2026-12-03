@@ -2,10 +2,12 @@
 # Copyright 2026 Ibrahim Siddig
 """Coverage study: what could be added to the graph from the official XML?
 
-    python eval/fetch_gii.py --missing          # the XML of the 2,133 documents that are not in the graph
     python -I eval/coverage_study.py            -> data/eval/coverage_study.json
 
-1. The documents of the corpus that are not in the graph (939 without sections, 1,194 without § or Art. units):
+The XML is that of the snapshot the release is parsed from (common.GII_SNAPSHOT, src/preprocess/fetch_gii_snapshot.py),
+which holds every document of GII's table of contents.
+
+1. The documents of the corpus that are not in the graph (without sections, or without § or Art. units):
    what does the official XML have for them? Each norm is classed by its label (`enbez`): § / Art. units,
    Roman or numbered units ("I.", "Nr. 1"), annexes, opening and closing formulas, untitled text. A document is
    recoverable as a law of the graph if the XML has § or Art. units with text; with a schema extension if it has
@@ -25,7 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import GII_XML, KG, law_records, load_graph, write_result  # noqa: E402
+from common import KG, gii_xml_path, law_records, load_graph, write_result  # noqa: E402
 from e2_official_xml import text_of                                   # noqa: E402
 from e5_external_gold import BGH_CASES                                 # noqa: E402
 
@@ -89,7 +91,7 @@ def main() -> None:
     examples = defaultdict(list)
     recoverable_ids = defaultdict(set)
     for r in missing:
-        path = GII_XML / f"{r['graph_id']}.xml"
+        path = gii_xml_path(r)
         folder = "no_sections" if r["folder"] == "no_sections" else "sections_without_units"
         if not path.exists():
             per_folder[folder]["xml_not_available"] += 1
@@ -109,8 +111,11 @@ def main() -> None:
 
     # ---------------------------------------------------------------- 2. annexes of the laws in the graph
     annex = Counter()
+    rec_of = {r["graph_id"]: r for r in records}
     for code in built:
-        path = GII_XML / f"{code}.xml"
+        path = gii_xml_path(rec_of[code]) if code in rec_of else None
+        if path is None:
+            continue
         if not path.exists():
             continue
         d = study_document(path)

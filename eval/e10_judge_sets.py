@@ -5,14 +5,15 @@
     python -I eval/e10_judge_sets.py     -> data/eval/judge/sample.jsonl, calibration.jsonl, strata.json
 
 Precision sample
-  - the 331 edges of data/eval/annotation/citations.csv (E8: strata = target level x same/other law x rule, each in
-    proportion to its size, so the sample stands for all edges; `population` gives each stratum's size);
-  - 40 edges each for what v1.0 added (reported apart, not mixed into the overall number): an edge cited from an
-    annex text (source Anlage), a link to an annex (rule anlage_from_graph), an edge from a law published after the
-    snapshot (source law gii_xml), an edge from a text section (source in a Textabschnitt).
+  - the edges of data/eval/annotation/citations.csv (E8, about 1,000: strata = target level x same/other law x rule,
+    each in proportion to its size, so the sample stands for all edges; `population` gives each stratum's size);
+  - 100 edges each for what v1.0 added (reported apart, not mixed into the overall number): an edge cited from an
+    annex text (source Anlage), a link to an annex (rule anlage_from_graph), an edge from a text section (source in a
+    Textabschnitt). (Until the release was parsed from the official XML, a fourth stratum held the laws published
+    after the bundesrecht snapshot; now every law comes from the XML.)
 Calibration set (how good is each judge?), from the human annotations of PaDaS-Lab (as used in E5):
-  - 150 positives: a reference ("§ 14 Abs. 1 SchVG") with its gold provision in the graph;
-  - 150 negatives: the same reference with a near miss: a sibling of the gold node (another Absatz, Satz or Nummer
+  - 500 positives: a reference ("§ 14 Abs. 1 SchVG") with its gold provision in the graph;
+  - 500 negatives: another reference with a near miss: a sibling of the gold node (another Absatz, Satz or Nummer
     of the same parent) or, without one, another § of the same law.
 
 Every item is shown to a judge in the same form (eval/judge_prompt.md): where the citation stands and its text with
@@ -35,8 +36,8 @@ from common import KG, OUT, children, law_records, load_graph   # noqa: E402
 from e5_external_gold import first, gold_node, padas_rows      # noqa: E402
 
 DIR = OUT / "judge"
-NEW_STRATUM_SIZE = 40
-CALIBRATION_SIZE = 150
+NEW_STRATUM_SIZE = 100        # was 40 until 2026-12-03
+CALIBRATION_SIZE = 500        # positives, and as many negatives (was 150; fewer if PaDaS has too few usable golds)
 CITING_WINDOW = 700            # characters of citing text kept on each side of the citation
 TARGET_CHARS = 1500
 LEVEL_WORDS = {"Abs": "Abs.", "Satz": "Satz", "Nr": "Nr.", "Buchst": "Buchst.", "Doppelbuchst": "Doppelbuchst."}
@@ -110,11 +111,9 @@ def precision_sample(g, spans, rng) -> tuple[list[dict], dict]:
                       e8_row=int(row["row"]))
             if it:
                 items.append(it)
-    gii = {c for c in g.successors("Root") if g.nodes[c].get("source") == "gii_xml"}
     new = {
         "v1: from annex text": lambda s, t, e: g.nodes[s]["type"] == "Anlage" and not e.get("anlage_from_graph"),
         "v1: link to an annex": lambda s, t, e: bool(e.get("anlage_from_graph")),
-        "v1: from a law published after the snapshot": lambda s, t, e: g.nodes[s]["code"] in gii,
         "v1: from a text section": lambda s, t, e: s.split("::")[1].startswith("Textabschnitt"),
     }
     for name, keep in new.items():
@@ -176,9 +175,10 @@ def calibration_set(g, rng) -> list[dict]:
         if why == "ok" and node_text(g, node):
             golds.append((r["Referenz"].strip(), node))
     rng.shuffle(golds)
+    size = min(CALIBRATION_SIZE, len(golds) // 2)           # as many negatives as positives
     out = []
-    for i, (ref, node) in enumerate(golds[:2 * CALIBRATION_SIZE]):
-        positive = i < CALIBRATION_SIZE
+    for i, (ref, node) in enumerate(golds[:2 * size]):
+        positive = i < size
         target = node if positive else near_miss(g, node, rng)
         if target is None:
             continue

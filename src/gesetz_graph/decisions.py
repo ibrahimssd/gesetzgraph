@@ -26,7 +26,8 @@ Flags on each linked reference:
     law_amended_since the cited law was amended after the decision (`last_amended` of the law): the cited unit may
                       have read differently when the court applied it. It says nothing about the unit itself; the
                       amendment events (amendments.parquet) tell whether that unit changed
-The graph's text is the snapshot of 1 May 2026; the flags say where it may differ from the text the court applied.
+The graph's text is one snapshot (release 1.0.0: 3 Dec 2026); the flags say where it may differ from the text the
+court applied.
 """
 from __future__ import annotations
 

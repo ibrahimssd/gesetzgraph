@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Statute knowledge graph built from the bundesrecht corpus (see gesetz_graph/README.md).
+"""Statute knowledge graph built from the official XML of gesetze-im-internet.de, parsed into records in the
+bundesrecht format (see gesetz_graph/README.md).
 
 Modules, in the order a build uses them:
     build_graph.py            command line; a build has two phases: trees, then citations (+ checks)

@@ -40,10 +40,11 @@ the sentence and the lettered item, and every reference that can be resolved wit
 
 **What you get**
 
-- **Built on the [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) corpus** (the texts of
-  {{snapshot}}, parsed down to the Unterbuchstabe). GesetzGraph adds the sentence level, the references found in the
-  text and resolved to units (with the unlinked ones and their reasons), {{codes_gii}} laws published later and
-  {{n_anlage_xml}} annex texts from the official XML, and the linked layers below.
+- **Parsed from the official XML** of [gesetze-im-internet.de](https://www.gesetze-im-internet.de), fetched on
+  {{snapshot}} ({{xml_files}} files, each with its SHA-256 in `sources.json`), down to the Unterbuchstabe, in the
+  record format of the [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) corpus, whose library
+  resolves the references. GesetzGraph adds the sentence level, the references found in the text and resolved to units
+  (with the unlinked ones and their reasons), and the linked layers below.
 - **The graph:** {{codes}} documents of federal law, {{nodes}} units (laws, §§, Absätze, sentences, items) and
   {{cites}} citation edges ({{cites_cross}} between laws), each with the reference it came from and how it was resolved.
 - **References not linked are listed too**, each with the reason ({{not_linked}} in the laws), so nothing is guessed.
@@ -73,7 +74,7 @@ texts are cut here (…); the files hold them in full.
 
 | At a glance | |
 |---|---|
-| Documents | {{codes}} ({{codes_corpus}} from the corpus snapshot of {{snapshot}}, {{codes_gii}} published later) |
+| Documents | {{codes}}, as served by gesetze-im-internet.de on {{snapshot}} |
 | Units (nodes) | {{nodes}}, of them {{n_Satz}} sentences |
 | Citation edges | {{cites}}, {{cites_cross}} between laws; {{pct_below_paragraf}} % point below the § |
 | Citation edges whose target matches their reference | {{pct_ref_exact}} % (law, § and every cited level) |
@@ -82,8 +83,10 @@ texts are cut here (…); the files hold them in full.
 | Official identifiers | {{laws_with_eli}} laws with an ELI, {{nodes_with_eid}} units with a LegalDocML.de eId |
 | Build | one command, {{build_seconds}} s on one CPU core, byte-identical when repeated |
 
-> **Not legal advice.** The texts are those of {{snapshot}} (plus documents published until {{gii_until}}). Laws
-> change; check the current official text on [gesetze-im-internet.de](https://www.gesetze-im-internet.de).
+> **Research use only; not legal advice.** The texts are those of {{snapshot}}. Laws change; check the current
+> official text on [gesetze-im-internet.de](https://www.gesetze-im-internet.de). The graph holds only the references the
+> legislator wrote out, so relations that legal experts draw from the meaning of provisions are missing, and its
+> correctness is measured against annotated resources (`VALIDATION.md`), not certified by lawyers.
 
 ## Quick start
 
@@ -165,9 +168,8 @@ own words, without its children: for an Absatz or Satz the text without its list
 there, so a reference inside an item is found once, in the item); for a Paragraf, Anlage, Textabschnitt or Titel its heading
 line, printed label and title ("§ 5 Auslandstaten gegen inländische Rechtsgüter", "Anlage 1 (zu § 2 Abs. 2)",
 "Erster Abschnitt …"). A Nummer or Buchstabe also has `schluss`, the words after its own sub-list. The texts are
-those of {{snapshot}}, or of {{gii_until}} for the laws with `source` `gii_xml` (in `laws`). A repealed unit keeps
-its place, with only a repeal marker as its text ("(weggefallen)", "(aufgehoben)", "-"), so the numbering stays and
-citations of it can be linked; the {{n_Satz_placeholder}} Sätze of repealed units are not counted as sentences.
+those served on gesetze-im-internet.de on {{snapshot}}. A repealed unit keeps its place, with only a repeal marker
+as its text ("(weggefallen)", "(aufgehoben)", "-"), so the numbering stays and citations of it can be linked; the {{n_Satz_placeholder}} Sätze of repealed units are not counted as sentences.
 
 <details>
 <summary>All columns of <code>nodes</code>, <code>footnotes</code> and <code>laws</code></summary>
@@ -187,8 +189,7 @@ citations of it can be linked; the {{n_Satz_placeholder}} Sätze of repealed uni
 | `laws` column | Meaning |
 |---|---|
 | `id`, `title` | the law's ID (the Code unit) and its full title |
-| `jurabk`, `amtabk`, `kurztitel`, `url` | abbreviation, official abbreviation, short title, link to gesetze-im-internet.de (from the [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) corpus) |
-| `source` | where the text comes from: `bundesrecht` (the corpus) or `gii_xml` (the official XML, for laws published later) |
+| `jurabk`, `amtabk`, `kurztitel`, `url` | abbreviation, official abbreviation, short title, link to gesetze-im-internet.de (from the official XML) |
 | `fussnoten` | the law's editorial footnotes, one per line |
 | `eli_work`, `eli_expression`, `neuris_name` | the ELI and the name in NeuRIS (see [Official identifiers](#official-identifiers-eli)) |
 | `paragrafen`, `textabschnitte`, `anlagen`, `nodes` | sizes |
@@ -199,10 +200,10 @@ citations of it can be linked; the {{n_Satz_placeholder}} Sätze of repealed uni
 ## Citation edges
 
 An edge goes from the unit that contains a reference (a Satz, Nummer, Buchstabe, Unterbuchstabe or Anlage) to the
-unit it names. A reference is linked only if the [bundesrecht](https://github.com/harshildarji/bundesrecht) resolver
-confirms its law and its §, and only as deep as the reference is confirmed and names: "§ 13 MünzG" links to the §,
+unit it names. A reference is linked only if the [bundesrecht](https://github.com/harshildarji/bundesrecht) resolver,
+reading the same parsed texts, confirms its law and its §, and only as deep as the reference is confirmed and names: "§ 13 MünzG" links to the §,
 even where the § has a single Absatz. Where the resolver's view of a law differs
-from the tree, which is built from the same corpus, the level is taken from the tree and the edge says so in `rule`:
+from the tree, which is built from the same texts, the level is taken from the tree and the edge says so in `rule`:
 
 | `rule` | Edges | Meaning |
 |---|---|---|
@@ -231,8 +232,6 @@ when the named law is not known, `law_named_but_unknown`), `outcome` (`linked` o
 References that are not linked are in `citation_spans.jsonl` with their reason: {{not_linked}} single references,
 for example the law is written out but not in the name index ({{nl_law_named_but_unknown}}), the cited part does not
 exist ({{nl_sub_reference_not_found}}), or the resolver cannot resolve the law or the § ({{nl_not_found_by_bundesrecht}}).
-Laws published after the snapshot are resolved against a copy of the corpus that includes them: a snapshot law that
-cites "BPolG" links to the act it meant then (BGSG 1994), a 2026 law to the new BPolG.
 
 </details>
 
@@ -287,12 +286,12 @@ GesetzGraph reuses the identifiers that NeuRIS, the federal legal information po
   computing an eId. A Satz has no eId in LegalDocML.de. NeuRIS's version can be newer or older than the snapshot.
 - {{laws_without_eli}} laws have no ELI: {{eli_not_in_neuris}} are not in NeuRIS (among them BGB, GG, StPO, ZPO, HGB,
   EStG, AO and SGB V) and {{eli_ambiguous}} have several candidates. They receive {{pct_cross_into_no_eli}} % of the
-  citations between laws and {{pct_court_into_no_eli}} % of the court links; for them, GesetzGraph's IDs are the only
-  identifiers.
+  citations between laws and {{pct_court_into_no_eli}} % of the court links; until NeuRIS publishes theirs,
+  GesetzGraph's IDs fill the gap.
 - GesetzGraph does not make up ELIs for them: only the official publisher mints ELIs, and they cannot be derived from
   the promulgation reference ("BGBl I 2013, 367" → `eli/bund/bgbl-1/2013/s367` reproduces only
-  {{pct_eli_template_match}} % of NeuRIS's own ELIs; `VALIDATION.md`, Q6). When NeuRIS adds a law, a rerun adds its
-  ELI; IDs do not change.
+  {{pct_eli_template_match}} % of NeuRIS's own ELIs; `VALIDATION.md`, Q6). GesetzGraph follows NeuRIS: as it adds
+  laws, each new version takes up their ELIs and eIds, and GesetzGraph's IDs do not change.
 - An ELI names a law or one of its elements; the links between them are GesetzGraph's.
 
 `gesetzgraph.jsonld.gz` publishes the graph with the [ELI ontology](https://op.europa.eu/en/web/eu-vocabularies/eli)
@@ -315,12 +314,11 @@ vom …", "a.F."), whether a law was amended after a decision that cites it, and
 
 | | Documents | In the graph |
 |---|---|---|
-| Laws with § or Art. units (corpus snapshot) | {{codes_units}} | yes |
+| Laws with § or Art. units | {{codes_units}} | yes |
 | Documents without § or Art. (announcements, orders) | {{codes_textabschnitt}} | yes, as Textabschnitt nodes |
-| Annexes of these documents | {{n_Anlage}} annexes | yes, as Anlage units ({{n_anlage_xml}} with text from the official XML) |
-| Documents published after the snapshot | {{codes_gii}} | yes, converted from the official XML (`source = gii_xml`) |
-| Documents with only formulas or a table of contents | {{codes_empty}} | no (nothing to build) |
-| Documents without any section (mostly treaties) | {{codes_no_sections}} | no: {{cov_gone}} are no longer on gesetze-im-internet.de, {{cov_title_only}} have only a title |
+| Annexes of these documents | {{n_Anlage}} annexes | yes, as Anlage units |
+| Documents with sections but no units | {{codes_empty}} | no: {{cov_empty_no_text}} only formulas or a table of contents; {{cov_empty_recoverable}} have text in a form the graph does not model yet, which a later release can add |
+| Documents without any section (mostly treaties) | {{codes_no_sections}} | no: {{cov_title_only}} have only a title or formulas; {{cov_nosec_recoverable}} have untitled text, which a later release can add |
 
 ## Quality
 
@@ -330,10 +328,10 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
 
 | Check | Against | Result |
 |---|---|---|
-| Q1 text kept | the corpus | {{pct_e1_word_recall}} % of the words, nothing added |
-| Q2 text | the official XML (laws unchanged since the snapshot) | recall {{pct_e2_recall}} %, precision {{pct_e2_precision}} % |
+| Q1 text kept | the parsed records | {{pct_e1_word_recall}} % of the words, nothing added |
+| Q2 text | the official XML, read by an independent parser | recall {{pct_e2_recall}} %, precision {{pct_e2_precision}} % |
 | Q4 sentence ends | NeuRIS's sentence-end markers ({{e12_sentences}} sentences, {{e12_absaetze}} Absätze) | F1 {{pct_e12_satz_f1}} %; {{pct_e12_absatz_exact}} % of the Absätze split exactly alike |
-| Q9 converter | the corpus records it reproduces | {{pct_e9_units_identical}} % of {{e9_units}} §§ identical |
+| Q9 parser | bundesrecht's own parse of 2026-05-01 ({{e9_units}} §§ of {{e9_laws}} laws unchanged since) | {{pct_e9_units_identical}} % of the §§ identical; words: recall {{pct_e9_recall}} %, precision {{pct_e9_precision}} % |
 | Q10 citation edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
 | Q11 annotated references | the PaDaS-Lab reference annotations ({{e5_padas_evaluated}} of their {{e5_padas_rows}} references cite federal law with one target) | for {{pct_e5_padas}} % of them the cited unit exists in the graph |
 | Q13 law → law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
@@ -354,7 +352,10 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
   §§; filter `source_type = "Anlage"` in `cites` where precision matters.
 - **Sentences** are split automatically ({{pct_e3_false_split}} % probable false splits).
 - **One snapshot of the text.** A reference to an earlier version ("in der am … geltenden Fassung", "a.F." in a
-  decision) is linked to the snapshot's text; the version it names comes with the next release.
+  decision) is linked to the snapshot's text; the version it names comes with the next release. A part that was
+  repealed or renumbered since the citing text was written is not linked (`sub_reference_not_found`). This is why
+  newer texts link somewhat fewer court citations and PaDaS references (Q11, Q16), for example after the asylum
+  reform of July 2026 (AsylG).
 
 ## Intended uses
 
@@ -364,7 +365,8 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
 - Network studies of German law and of how courts use it.
 - Training and evaluating models that need the structure of statutes; the references give gold labels by construction.
 
-Not intended as a source of current law or as legal advice.
+Intended for research only; not a source of current law, not legal advice, and not a replacement for a court's or a
+lawyer's reading of how provisions relate.
 
 ## Related datasets
 
@@ -397,7 +399,7 @@ citations that the gold of such datasets refers to. Checked against each dataset
 | [German Legal Reference Annotations](https://huggingface.co/datasets/PaDaS-Lab/legal-reference-annotations) (ICAIL 2023) | German | 2,944 references annotated by law experts, 21 properties each | a test set of references, not a graph; GesetzGraph finds {{pct_e5_padas}} % of them (see Quality) |
 | [German LER](https://huggingface.co/datasets/elenanereiss/german-ler) (LREC 2020) | German | about 67,000 sentences of federal court decisions with 54,000 entities in 19 classes, among them law and ordinance | entity spans in decisions; GesetzGraph resolves the references of decisions to statute units |
 | [C-DBR](https://doi.org/10.5281/zenodo.3832111) (Zenodo, since 2020) | German | the federal laws of gesetze-im-internet.de about every 3 months since 2020 (CC0): one CSV row per single provision, the official XML, and per law a containment tree of its table of contents (headings only, without the provisions) | a table-of-contents tree per law, without links; GesetzGraph's tree goes down to the sentence and item, and its citation edges link provisions within and across laws and to court decisions |
-| [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) (2026) | German | 6,873 federal laws parsed down to the Unterbuchstabe, collected on 01.05.2026; with a library that resolves a given citation string | the basis of GesetzGraph, which adds the sentence level, the citations found in the text and resolved to nodes, the references it cannot resolve with their reasons, {{codes_gii}} laws published later and {{n_anlage_xml}} annex texts from the official XML, and the linked layers (court decisions, ELI and eId identifiers) |
+| [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) (2026) | German | 6,873 federal laws parsed down to the Unterbuchstabe, collected on 01.05.2026; with a library that resolves a given citation string | GesetzGraph parses the official XML itself, into the same records (Q9 compares the two parses), and uses the library to resolve references; it adds the sentence level, the citations found in the text and resolved to nodes, the references it cannot resolve with their reasons, and the linked layers (court decisions, ELI and eId identifiers) |
 | [harshildarji/openlegaldata](https://huggingface.co/datasets/harshildarji/openlegaldata) (JURIX 2025) | German | 423,941 decisions of the Open Legal Data dump of 2026-05-20, split into Tenor, Tatbestand and Entscheidungsgründe, with law and case references separated | GesetzGraph's court layer resolves the law citations of decisions from the same dump to statute units |
 | [GerLayQA](https://aclanthology.org/2024.eacl-long.122/) (EACL 2024) | German | 21k laymen's questions with lawyers' answers grounded in law-book paragraphs | gold at the level of the §; GesetzGraph resolves citations below it, to Absatz, Satz and Nummer |
 | [GerLeRB](https://dl.gi.de/handle/20.500.12116/47929) (RVI 2025) | German | 367 questions, each with at least one relevant paragraph among 90,798 statutory paragraphs | retrieval with § gold; GesetzGraph adds the units below the § and the citations between them |
@@ -410,10 +412,11 @@ citations that the gold of such datasets refers to. Checked against each dataset
 
 | Source | Used for | Licence |
 |---|---|---|
-| [bundesrecht corpus](https://huggingface.co/datasets/harshildarji/bundesrecht) (snapshot {{snapshot}}) | the texts of the graph | ODbL 1.0 |
-| official XML of [gesetze-im-internet.de](https://www.gesetze-im-internet.de) | documents published later, {{n_anlage_xml}} annex texts | official works (§ 5 UrhG) |
+| official XML of [gesetze-im-internet.de](https://www.gesetze-im-internet.de) (fetched {{snapshot}}) | the texts of the graph | official works (§ 5 UrhG) |
+| [bundesrecht](https://github.com/harshildarji/bundesrecht) library (0.1.4) | resolving the references, over the parsed texts | MIT |
+| [bundesrecht corpus](https://huggingface.co/datasets/harshildarji/bundesrecht) (2026-05-01) | the reference of Q9 only (not in the release) | ODbL 1.0 |
 | [Open Legal Data](https://openlegaldata.io) (dump of 2026-05-20) | the court layer (metadata, each citation's string and position; no decision texts) | ODbL 1.0 |
-| [NeuRIS](https://docs.rechtsinformationen.bund.de) | ELI and eId identifiers only (no texts) | no licence stated; the open trial API lets anyone build applications on it |
+| [NeuRIS](https://docs.rechtsinformationen.bund.de) | ELI and eId identifiers only (no texts) | — (identifiers only, no data) |
 
 GesetzGraph is a derived database, released under the
 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code that builds it is Apache-2.0:
@@ -425,7 +428,7 @@ GesetzGraph is a derived database, released under the
 |---|---|---|
 | {{version}} | {{export_date}} | first release |
 
-New versions are built for new corpus snapshots, each a tagged revision of this dataset with its own DOI. The next release, planned for 2027, adds the
+New versions are built from new fetches of the official XML, each a tagged revision of this dataset with its own DOI. The next release, planned for 2027, adds the
 graph of 2019 and the history of every unit since: when it changed, and through which amending act.
 
 ## Citation

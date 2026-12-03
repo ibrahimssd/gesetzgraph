@@ -32,6 +32,15 @@ def record(file_stem: str) -> dict:
     return json.loads((DATA / "codes" / "complete" / f"{file_stem}.json").read_text(encoding="utf-8"))
 
 
+GII_SNAPSHOT = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "gii-snapshots" / "2026-12-03"
+REFERENCE_CORPUS = DATA / "hf" / "bundesrecht-corpus-2026-05-01" / "gesetze.jsonl"
+
+
+def snapshot_xml(slug: str) -> Path | None:
+    """The official XML of one law in the snapshot the release was parsed from (src/preprocess/fetch_gii_snapshot.py)."""
+    return next(iter(sorted((GII_SNAPSHOT / "items" / slug).glob("*.xml"))), None)
+
+
 def build(file_stem: str, graph_id: str):
     """Build one code into a fresh graph; returns (graph, tally, absatz_index, record)."""
     graph, rec = nx.DiGraph(), record(file_stem)
@@ -517,14 +526,15 @@ def test_annex_citations_are_linked_to_the_anlage(lib):
 
 
 def test_gii_converter_rebuilds_a_corpus_record():
-    """The converter (preprocess/gii_to_records.py) gives the corpus record of StVO back from the official XML:
-    the same § labels, and § 4 with the same Absätze and list items."""
+    """The converter (preprocess/gii_to_records.py) gives bundesrecht's own record of StVO (its corpus of 2026-05-01)
+    back from the official XML: the same § labels, and § 4 with the same Absätze and list items."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "preprocess"))
     from gii_to_records import record_from_xml
-    xml = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "gii_xml" / "STVO2013.xml"
-    if not xml.exists():
-        pytest.skip("official XML not downloaded (eval/fetch_gii.py)")
-    conv, corpus = record_from_xml(xml, "stvo_2013"), record("StVO_2013")
+    xml = snapshot_xml("stvo_2013")
+    if xml is None or not REFERENCE_CORPUS.exists():
+        pytest.skip("official XML snapshot or bundesrecht reference corpus missing")
+    corpus = next(r for r in map(json.loads, REFERENCE_CORPUS.open(encoding="utf-8")) if r["jurabk"] == "StVO 2013")
+    conv = record_from_xml(xml, "stvo_2013")
     units = lambda r: [s["paragraf"] for s in r["sections"] if unit_label(s["paragraf"])]
     assert units(conv) == units(corpus) and conv["jurabk"] == "StVO 2013" and conv["metadaten"]["amtabk"] == "StVO"
     sec = lambda r: next(s for s in r["sections"] if s["paragraf"] == "§ 4")["content"]
@@ -534,15 +544,15 @@ def test_gii_converter_rebuilds_a_corpus_record():
 
 def test_strict_lookup_reports_partial_matches():
     """GraphAPI.lookup_citation: exact, partial (the missing level is named) or missing; the official abbreviation
-    finds a law whose jurabk differs (BPolG -> BGSG 1994)."""
+    finds a law whose jurabk differs (AufenthG -> AufenthG 2004)."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "explorer"))
     from graph_api import GraphAPI
     g = nx.DiGraph()
     g.add_node("Root", type="Root")
-    for law, stem in (("BGSG1994", "BGSG_1994"), ("STVO2013", "StVO_2013")):
+    for law, stem in (("AUFENTHG2004", "AufenthG_2004"), ("STVO2013", "StVO_2013")):
         add_code(g, record(stem), law, SEGMENTER)
     api = GraphAPI.from_graph(g)
-    assert api.lookup_citation("§ 1 Abs. 1 BPolG")["node"] == "BGSG1994::§ 1::Abs 1"
+    assert api.lookup_citation("§ 1 Abs. 1 AufenthG")["node"] == "AUFENTHG2004::§ 1::Abs 1"
     r = api.lookup_citation("§ 4 Abs. 9 StVO")
     assert r["status"] == "partial" and r["node"] == "STVO2013::§ 4" and r["missing"] == "Abs 9"
     assert api.resolve_citation("§ 4 Abs. 9 StVO", strict=True) is None
@@ -553,12 +563,12 @@ def test_strict_lookup_reports_partial_matches():
 # ----------------------------------------------------------------------------- dates
 def test_law_dates_and_footnotes():
     """The Code node carries the law's dates from the corpus metadata (StVO: signed 6.3.2013, BGBl I 2013, 367,
-    last amended by the act of 11.12.2024, text valid from 1.4.2013); a § carries its section footnotes
+    last amended by the act of 30.1.2026, text valid from 1.4.2013, fetched 3.12.2026); a § carries its section footnotes
     (KAEAAnO § 5), and a status note gives the act's date and the date it takes effect."""
     g, *_ = build("StVO_2013", "STVO2013")
     code = g.nodes["STVO2013"]
     assert (code["ausfertigung_datum"], code["fundstelle"], code["last_amended"], code["text_valid_from"],
-            code["abrufdatum"]) == ("2013-03-06", "BGBl I 2013, 367", "2024-12-11", "2013-04-01", "2026-05-01")
+            code["abrufdatum"]) == ("2013-03-06", "BGBl I 2013, 367", "2026-01-30", "2013-04-01", "2026-12-03")
     assert "Textnachweis ab: 1.4.2013" in code["fussnoten"]
     g, *_ = build("KAEAAnO", "KAEAANO")
     assert g.nodes["KAEAANO"]["stand"] == [{"typ": "Aufh", "text": "AnO für Strom u. Gas aufgeh. durch § 9 Satz 2 V v. "
@@ -662,11 +672,11 @@ def test_court_spellings_keep_the_offsets():
 
 
 def test_text_linker_resolves_a_court_citation():
-    """link_text.TextLinker on court sentences, against the snapshot of 1 May 2026:
+    """link_text.TextLinker on court sentences, against the snapshot of the release (3 Dec 2026):
     - "§ 62 Abs. 3 Satz 1 Nr. 1 AufenthG" and "§ 823 Abs. 1 BGB" are linked to their nodes;
-    - "§ 62 Abs. 3 Satz 1 Nr. 5 i.V.m. § 2 Abs. 14 Nr. 5 AufenthG" cites the AufenthG before 2019 (Fluchtgefahr is now
-      in § 62 Abs. 3a/3b; § 62 Abs. 3 Satz 1 has Nr. 1-3 only): it is not linked (`sub_reference_not_found`) rather
-      than linked to some other node - the version problem the court layer flags with dates;
+    - "§ 62 Abs. 3 Satz 1 Nr. 5 AufenthG" cites the AufenthG before 2019 (Fluchtgefahr is now in § 62 Abs. 3a/3b;
+      § 62 Abs. 3 Satz 1 has fewer items): it is not linked (`sub_reference_not_found`) rather than linked to some
+      other node - the version problem the court layer flags with dates;
     - a § without a law ("nach § 5") is `no_law_named`."""
     from gesetz_graph.build_graph import find_code, load_law_list
     from gesetz_graph.link_text import TextLinker
@@ -677,8 +687,8 @@ def test_text_linker_resolves_a_court_citation():
     assert [r.get("target") for r in refs("Sicherungshaft nach § 62 Abs. 3 Satz 1 Nr. 1 AufenthG")] == [
         f"{gid}::§ 62::Abs 3::Satz 1::Nr 1"]
     assert [r.get("target") for r in refs("ein Anspruch aus § 823 Abs. 1 BGB")] == ["BGB::§ 823::Abs 1"]
-    old = refs("Fluchtgefahr gemäß § 62 Abs. 3 Satz 1 Nr. 5 i.V.m. § 2 Abs. 14 Nr. 5 AufenthG")
-    assert [r["outcome"] for r in old] == ["sub_reference_not_found", "sub_reference_not_found"]
+    old = refs("Fluchtgefahr gemäß § 62 Abs. 3 Satz 1 Nr. 5 AufenthG")
+    assert [r["outcome"] for r in old] == ["sub_reference_not_found"]
     assert [r["outcome"] for r in refs("auch nicht nach § 5.")] == ["no_law_named"]
 
 
@@ -725,14 +735,14 @@ def test_standalone_converter_writes_one_corpus():
     import shutil
     import tempfile
     from gii_to_records import standalone
-    xml = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "gii_xml"
-    if not (xml / "STVO2013.xml").exists() or not (xml / "KAEAANO.xml").exists():
-        pytest.skip("official XML not downloaded (eval/fetch_gii.py)")
+    stvo, kaeaano = snapshot_xml("stvo_2013"), snapshot_xml("kaeaano")
+    if stvo is None or kaeaano is None:
+        pytest.skip("official XML snapshot missing (src/preprocess/fetch_gii_snapshot.py)")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        for slug, name in (("stvo_2013", "STVO2013.xml"), ("kaeaano", "KAEAANO.xml"), ("unlisted", "STVO2013.xml")):
+        for slug, src in (("stvo_2013", stvo), ("kaeaano", kaeaano), ("unlisted", stvo)):
             (tmp / "items" / slug).mkdir(parents=True)
-            shutil.copyfile(xml / name, tmp / "items" / slug / name)
+            shutil.copyfile(src, tmp / "items" / slug / src.name)
         toc = tmp / "toc.xml"
         toc.write_text("<items>" + "".join(f"<item><link>http://www.gesetze-im-internet.de/{s}/xml.zip</link></item>"
                                            for s in ("stvo_2013", "kaeaano")) + "</items>", encoding="utf-8")

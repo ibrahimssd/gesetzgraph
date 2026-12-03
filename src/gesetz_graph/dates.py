@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """Dates in the law: the dates of each law (metadata) and the dated expressions in its text.
 
-The corpus is one snapshot (1 May 2026), but it carries many dates. This module reads them; it never infers a date
+The corpus is one snapshot (release 1.0.0: 3 Dec 2026), but it carries many dates. This module reads them; it never infers a date
 that is not written down.
 
 1. Law dates, from the corpus record (`law_dates`):
@@ -14,7 +14,7 @@ that is not written down.
        last_amended         date of the latest amending act named in a "Stand" note
        neugefasst           date of the latest new promulgation ("Neuf": "Neugefasst durch Bek. v. 30.6.2015 I 1095")
        text_valid_from      "(+++ Textnachweis Geltung ab: 1.1.1964 +++)" -> "1964-01-01"
-       abrufdatum           the day the corpus fetched the law ("01.05.2026" -> "2026-05-01")
+       abrufdatum           the day the law's text was fetched ("03.12.2026" -> "2026-12-03")
        fussnoten            the law's footnotes, one per line
    `date` is the date of the act a note names ("v. 19.7.2023"); `effective` is the date it takes effect when the note
    says so ("mWv 1.1.1995", "mit Ablauf des 31.5.2032").

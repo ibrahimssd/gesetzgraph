@@ -2,8 +2,9 @@
 # Copyright 2026 Ibrahim Siddig
 """E2 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
 
-    python eval/fetch_gii.py                      # download first (about 80 minutes, resumable)
     python -I eval/e2_official_xml.py             -> data/eval/e2_official_xml.json
+
+The XML is that of common.GII_SNAPSHOT (src/preprocess/fetch_gii_snapshot.py).
 
 The XML is parsed here, independently of the corpus and the builder: per norm `enbez` (the § label), the
 Absätze (`Content/P`, numbered "(n)"), the list items (`DL/DT`: "1." Nummer, "a)" Buchstabe, "aa)"
@@ -11,8 +12,9 @@ Unterbuchstabe, "-" dash) and the text (official sentence numbers `<SUP class="R
 
 1. Three-way comparison per §: graph vs GII and corpus vs GII for the § set, the numbered Absätze, the list
    items and the text (token recall and precision; "same" = both >= 99%). A difference where the corpus agrees
-   with GII but the graph does not is the builder's; where the corpus differs too it is the corpus's or the law
-   changed after the corpus snapshot (1 May 2026; laws amended later are flagged from GII's `standangabe`).
+   with GII but the graph does not is the builder's; where the corpus differs too it is the converter's or the law
+   changed after the snapshot (laws amended later are flagged from GII's `standangabe`; when the corpus is parsed
+   from the same day's XML, as in release 1.0.0, no law is).
 2. Sentence gold: laws whose XML numbers the sentences (`<SUP class="Rec">n</SUP>`, e.g. EStG): the graph's
    Sätze of each such Absatz against the official sentences (count, and sentence starts matched by their
    first five words).
@@ -33,7 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import (GII_XML, KG, SNAPSHOT, TOKEN_RE, children, corpus_record, law_records, load_graph, overlap,  # noqa: E402
+from common import (KG, SNAPSHOT, gii_xml_path, TOKEN_RE, children, corpus_record, law_records, load_graph, overlap,  # noqa: E402
                     pct, tokens, wilson, write_result)
 from e1_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
 from e4_citations import parse_ref                                                                           # noqa: E402
@@ -195,7 +197,7 @@ def main() -> None:
     text_builder = []
     for rec in recs:
         code = rec["graph_id"]
-        path = GII_XML / f"{code}.xml"
+        path = gii_xml_path(rec)
         if not path.exists():
             res["laws"]["no_xml"] += 1
             continue

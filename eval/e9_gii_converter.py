@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E9 GII converter: does src/preprocess/gii_to_records.py rebuild the corpus records from the official XML?
+"""E9 GII converter: does src/preprocess/gii_to_records.py parse the official XML as the bundesrecht corpus does?
 
     python -I eval/e9_gii_converter.py              -> data/eval/e9_gii_converter.json
 
-The 93 documents published after the corpus snapshot are built from records that gii_to_records.py converts from
-the official XML. This experiment converts the XML of every corpus law that did not change after the snapshot
-(GII `standangabe`, as in E2) and compares the result with the corpus record of that law, field by field:
+The release's records are converted by gii_to_records.py from the official XML (common.GII_SNAPSHOT). The bundesrecht
+corpus (snapshot common.REFERENCE_SNAPSHOT, kept as common.REFERENCE_CORPUS) parsed the same XML independently. This
+experiment converts the XML of every law that did not change after the corpus snapshot (GII `standangabe`, as in E2)
+and compares the result with the corpus record of that law, field by field:
 
 - sections: the same section labels (`paragraf`) in the same order;
 - per § / Art. section, the structure the builder reads: number of blocks, list items per level, closing texts;
@@ -28,7 +29,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "preprocess
 
 import networkx as nx                                                                       # noqa: E402
 
-from common import GII_XML, SNAPSHOT, corpus_record, law_records, norm_space, overlap, pct, tokens, write_result  # noqa: E402
+from common import (REFERENCE_SNAPSHOT, gii_xml_path, law_records, norm_space, overlap, pct, reference_records,  # noqa: E402
+                    tokens, write_result)
 from e2_official_xml import parse_gii                                                       # noqa: E402
 from gesetz_graph.legal_text_segmenter import LegalTextSegmenter                            # noqa: E402
 from gesetz_graph.tree import add_code, unit_label                                          # noqa: E402
@@ -75,18 +77,22 @@ def main() -> None:
     rng = random.Random(7)
     res, examples, tok = Counter(), {"section_differs": [], "text_differs": [], "graph_differs": []}, Counter()
     graph_sample = []
+    reference = reference_records()
     for rec in law_records():
         if rec["folder"] != "complete":
             continue
-        path = GII_XML / f"{rec['graph_id']}.xml"
+        corpus = reference.get(rec["jurabk"])
+        if corpus is None:
+            res["laws_not_in_corpus"] += 1               # published after the corpus snapshot
+            continue
+        path = gii_xml_path(rec)
         if not path.exists():
             res["laws_without_xml"] += 1
             continue
         gii = parse_gii(path)
-        if gii["latest_change"] and gii["latest_change"] > SNAPSHOT:
+        if gii["latest_change"] and gii["latest_change"] > REFERENCE_SNAPSHOT:
             res["laws_changed_after_snapshot"] += 1
             continue
-        corpus = corpus_record(rec)
         conv = record_from_xml(path, rec["slug"])
         res["laws_compared"] += 1
         c_labels = [s.get("paragraf") for s in corpus["sections"]]

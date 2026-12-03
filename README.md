@@ -15,7 +15,7 @@ the unit it names:
   2019-06-10, what changed since and the amendment events per provision (when it changed, through which act) are built
   by the code from QuantLaw's archive of gesetze-im-internet.de and come with the next release.
 
-Release 1.0.0 (texts of 2026-05-01): 6,015 documents, 1.09 million nodes, 442,615 citation edges, 9.9 million court
+Release 1.0.0 (texts of 2026-12-03): 5,973 documents, 1.09 million nodes, 448,320 citation edges, 9.8 million court
 citations. The data are published separately (see [Data](#data)); this repository holds the code that builds and
 checks them.
 
@@ -40,7 +40,7 @@ More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
 
 | Folder | Contents |
 |---|---|
-| `src/preprocess/` | the corpus split into one file per law; the official XML converter (`gii_to_records.py`) for laws published later and annex texts; NeuRIS download; amendment events from the QuantLaw archive (next release) |
+| `src/preprocess/` | the official XML of one day (`fetch_gii_snapshot.py`) and its converter into the corpus format (`gii_to_records.py`); the corpus split into one file per law; NeuRIS download; amendment events from the QuantLaw archive (next release) |
 | `src/gesetz_graph/` | the builder: tree, Satz segmentation, citation linking, dates, definitions; the layers (court decisions, ELI, 2019 vs 2026); the release export ([README](src/gesetz_graph/README.md)) |
 | `gesetzgraph/` | the loader for the release files (`pip install .`) |
 | `eval/` | the quality checks E1–E17 and `paper_numbers.py`, which writes every reported number into the dataset card and `VALIDATION.md` ([README](eval/README.md)) |
@@ -54,6 +54,10 @@ More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
 ```bash
 pip install -r requirements.txt                 # Python >= 3.10
 
+python src/preprocess/fetch_gii_snapshot.py     # today's official XML -> $BGKG_TEMP/gii-snapshots/<day>/ (about 1 hour)
+S=$BGKG_TEMP/gii-snapshots/<day>                # the corpus, parsed from it:
+python src/preprocess/gii_to_records.py --standalone data/hf/bundesrecht/gesetze.jsonl \
+    --xml-dir $S/items --toc $S/gii-toc.xml --abrufdatum <DD.MM.YYYY>
 python src/preprocess/filter_codes.py           # the corpus -> data/codes/complete/<law>.json
 python src/preprocess/extract_law_codes.py      # -> data/law_codes.json
 src/build_graph.sh --all                        # the graph -> data/kg/ (about 4 minutes on one core)
@@ -73,9 +77,9 @@ build is byte-identical to the first (E7).
 
 - **Code:** Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Copyright 2026 Ibrahim Siddig.
 - **Authors:** Ibrahim Siddig, Sviatoslav Tugeev, Munir Georges (AImotion Bavaria, Technische Hochschule Ingolstadt).
-- **Data:** the graph is derived from `harshildarji/bundesrecht` (ODbL 1.0) and its court layer from Open Legal Data
-  (ODbL 1.0), so data releases are published under ODbL 1.0. German statute texts are official works and not
-  protected by copyright (§ 5 UrhG).
+- **Data:** the texts are parsed from the official XML of gesetze-im-internet.de; German statute texts are official
+  works and not protected by copyright (§ 5 UrhG). The court layer is derived from Open Legal Data (ODbL 1.0), so
+  data releases are published under ODbL 1.0. References are resolved with the `bundesrecht` library (MIT).
 
 ## Citation
 

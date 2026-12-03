@@ -4,14 +4,15 @@
 # Run all quality experiments and stress tests (see README.md). Results: data/eval/*.json
 #
 #   bundesrecht-kg/eval/run_all.sh            everything
-#   bundesrecht-kg/eval/run_all.sh --no-fetch skip the download of the official XML (use what is there)
 #   bundesrecht-kg/eval/run_all.sh --judges   also the LLM judges (E10: 8 GPUs, the vLLM env, the models in $HF_HOME)
+#
+# The official XML the experiments read is the snapshot the release was parsed from
+# ($BGKG_TEMP/gii-snapshots/<date>/, src/preprocess/fetch_gii_snapshot.py); nothing is downloaded here.
 set -euo pipefail
 
-FETCH=1; JUDGES=0
+JUDGES=0
 for a in "$@"; do
   case "$a" in
-    --no-fetch) FETCH=0 ;;
     --judges) JUDGES=1 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
@@ -21,7 +22,6 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"            # bundesrecht-kg
 if [ -f "$HERE/../../env.sh" ]; then source "$HERE/../../env.sh"; fi
 cd "$HERE"
 
-[ "$FETCH" = 0 ] || python fetch_gii.py
 python e1_source_fidelity.py
 python -I e2_official_xml.py
 python e3_structure.py

@@ -1,9 +1,11 @@
-# gesetz_graph – statute knowledge graph from the bundesrecht corpus
+# gesetz_graph – statute knowledge graph from the official XML
 
-Builds a knowledge graph of German federal laws from the **bundesrecht corpus** (the HF dataset
-`harshildarji/bundesrecht`, split into one file per law in `data/codes/complete/`), not from HTML. The corpus
-already holds each law's structure; this package copies it into a graph, adds the **Satz** level, and links the
-citations in the text, with the **bundesrecht** library (0.1.4) resolving them.
+Builds a knowledge graph of German federal laws from a **corpus of records in the format of the bundesrecht corpus**
+(the HF dataset `harshildarji/bundesrecht`), split into one file per law in `data/codes/complete/`. For release 1.0.0
+the corpus is the official XML of gesetze-im-internet.de of 3 Dec 2026, converted by `preprocess/gii_to_records.py
+--standalone`; the bundesrecht corpus itself (1 May 2026) builds the same way. The records already hold each law's
+structure; this package copies it into a graph, adds the **Satz** level, and links the citations in the text, with
+the **bundesrecht** library (0.1.4) resolving them against the same corpus.
 
 ## Quick start
 
@@ -84,22 +86,22 @@ Only two relations: `contains` (the hierarchy, a tree) and `cites` (citations). 
 | Node type | ID (parts joined with `::`) | Parent | Nodes in the full build |
 |---|---|---|---|
 | Root | `Root` | – | 1 |
-| Code | `STVO2013` (the law's graph ID, see below) | Root | 6,015 |
-| Titel | `BGB::Titel 010010` | Code or Titel | 14,448 |
-| Paragraf | `BGB::§ 433`, `GG::Art 3`, `BINSCHSTRO2012::§ 1.02` | Titel (or Code if the law has no Titel) | 95,668 |
-| Textabschnitt | `AARKZUSTANO::Textabschnitt I`, `ALBEITRBEK2012::Textabschnitt (1)` | Titel or Code | 2,000 |
-| Anlage | `STVO2013::Anlage 2`, `UWG2004::Anhang`, `EINIGVTR::Anlage I Kap II A II` | Titel or Code | 5,053 |
-| Absatz | `BGB::§ 433::Abs 1` | Paragraf or Textabschnitt | 254,377 |
-| Satz | `…::Abs 1::Satz 2` | Absatz | 452,379 |
-| Nummer | `…::Abs 4::Satz 1::Nr 2` | Satz | 205,231 |
-| Buchstabe | `…::Satz 1::Nr 2::Buchst a`, or `…::Satz 1::Buchst a` for a lettered list | Nummer, or Satz | 48,208 |
-| Unterbuchstabe | `…::Buchst a::Doppelbuchst aa` | Buchstabe | 3,764 |
+| Code | `STVO2013` (the law's graph ID, see below) | Root | 5,973 |
+| Titel | `BGB::Titel 010010` | Code or Titel | 14,376 |
+| Paragraf | `BGB::§ 433`, `GG::Art 3`, `BINSCHSTRO2012::§ 1.02` | Titel (or Code if the law has no Titel) | 95,289 |
+| Textabschnitt | `AARKZUSTANO::Textabschnitt I`, `ALBEITRBEK2012::Textabschnitt (1)` | Titel or Code | 2,015 |
+| Anlage | `STVO2013::Anlage 2`, `UWG2004::Anhang`, `EINIGVTR::Anlage I Kap II A II` | Titel or Code | 4,995 |
+| Absatz | `BGB::§ 433::Abs 1` | Paragraf or Textabschnitt | 253,762 |
+| Satz | `…::Abs 1::Satz 2` | Absatz | 451,746 |
+| Nummer | `…::Abs 4::Satz 1::Nr 2` | Satz | 205,663 |
+| Buchstabe | `…::Satz 1::Nr 2::Buchst a`, or `…::Satz 1::Buchst a` for a lettered list | Nummer, or Satz | 49,367 |
+| Unterbuchstabe | `…::Buchst a::Doppelbuchst aa` | Buchstabe | 4,231 |
 
-The full build (2026-11-23) has 6,015 documents: 4,740 laws with § or Art. units and 1,190 documents without them
-(announcements, orders: built with Textabschnitt nodes) from the bundesrecht snapshot of 1 May 2026, and 85 documents
-published on gesetze-im-internet.de after the snapshot (`source: gii_xml`, converted from the official XML by
-`preprocess/gii_to_records.py`). 12 documents have only formulas or a table of contents and are left out, and the
-939 corpus documents without any section (mostly treaties) have no text to build.
+The full build (2026-12-03) has 5,973 documents, all parsed from the official XML of gesetze-im-internet.de of
+3 December 2026 by `preprocess/gii_to_records.py`: 4,769 laws with § or Art. units, 1,195 documents without them
+(announcements, orders: built with Textabschnitt nodes) and 9 with annexes only. Left out: 174 documents without any
+section (mostly treaties; 171 have no text, 3 untitled text) and 5 whose sections hold no units (1 only formulas,
+4 with text a later release can add).
 
 The ID of a node is its parent's ID plus one part, so it tells where the node sits: `BGB::§ 31a::Abs 1::Satz 3` is
 Satz 3 of Absatz 1 of § 31a BGB. Titel nodes are the exception: they are not part of the IDs below them (a § keeps
@@ -122,14 +124,14 @@ Every node has **`type`** (the node type) and, except Root, **`code`** (the ID o
 | `kurztitel` | the short title, where the law has one | `"Bundespolizeigesetz"` |
 | `label` | the long title (`langtitel`), else the abbreviation | `"Straßenverkehrs-Ordnung"` |
 | `url` | the full-text page on gesetze-im-internet.de | `"https://www.gesetze-im-internet.de/stvo_2013/…"` |
-| `source` | `bundesrecht` (the corpus snapshot of 1 May 2026) or `gii_xml` (published later, from the official XML) | `"bundesrecht"` |
+| `source` | where the law's record comes from: `gii_xml` (converted from the official XML by `preprocess/gii_to_records.py`; every law of release 1.0.0) or `bundesrecht` (a record of the bundesrecht corpus, in builds from it) | `"gii_xml"` |
 | `ausfertigung_datum` | the signing date | `"2013-03-06"` |
 | `fundstelle` | the promulgation reference (gazette, year, page or number) | `"BGBl I 2013, 367"` |
 | `stand` | every status note of the law, typed, with the date of the act it names (`date`) and, where the note says so, the date it takes effect (`effective`: "mWv", "mit Ablauf des") | `[{"typ": "Stand", "text": "Zuletzt geändert durch Art. 24 V v. 11.12.2024 I Nr. 411", "date": "2024-12-11", "effective": ""}]` |
 | `last_amended` | the date of the latest amending act named in a `Stand` note | `"2024-12-11"` |
 | `neugefasst` | the date of the latest new promulgation (`Neuf` note: "Neugefasst durch Bek. v. 30.6.2015 I 1095") | `""` |
 | `text_valid_from` | the date from the footnote "(+++ Textnachweis [Geltung] ab: 1.4.2013 +++)" | `"2013-04-01"` |
-| `abrufdatum` | the day the corpus fetched the law (empty for `gii_xml` laws) | `"2026-05-01"` |
+| `abrufdatum` | the day the law's text was fetched | `"2026-12-03"` |
 | `fussnoten` | the law's footnotes, one per line (application notes, EU-law notes, text validity) | `"(+++ Textnachweis ab: 1.4.2013 +++)\n(+++ Zur Anwendung vgl. § 52 +++)"` |
 
 All dates are ISO (`YYYY-MM-DD`) and are read, never inferred (`dates.py`); an impossible date gives `""`.
@@ -171,7 +173,7 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 | `label` | the annex label, as in the ID | `"Anlage 2"` |
 | `titel` | its heading | `"(zu § 41 Absatz 1) Vorschriftzeichen"` |
 | `text` | the whole text | `"Abschnitt 1 Allgemeine Verkehrsregeln …"` |
-| `text_source` | `bundesrecht`, or `gii_xml` for 760 annexes that the corpus stores only as "(Fundstelle: …)" and whose text was taken from the official XML (`preprocess/annex_texts.py`) | `"gii_xml"` |
+| `text_source` | where the text comes from: the law's `source`, or `gii_xml` where `preprocess/annex_texts.py` replaced an annex that the bundesrecht corpus stores only as "(Fundstelle: …)" (in builds from that corpus) | `"gii_xml"` |
 
 **Absatz** – one "(n)" of a §. A § without any "(n)" gets one Absatz per corpus block.
 
@@ -216,7 +218,7 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 ### Attributes of the edges
 
 `contains` edges (parent → child, 1,087,143 in the full build) have only `relation = "contains"`; they form the
-tree, in the order of the law. `cites` edges (text node → cited node, 442,615) have:
+tree, in the order of the law. `cites` edges (text node → cited node, 448,320) have:
 
 | Attribute | Meaning | Example |
 |---|---|---|
@@ -229,9 +231,10 @@ tree, in the order of the law. `cites` edges (text node → cited node, 442,615)
 | `anlage_from_graph` | True for a citation of an annex ("Anlage 2 StVO", "Anlage 1 zu § 7 ARegV"; 5,316): bundesrecht does not resolve annexes, so the law is confirmed by bundesrecht (`get_law`) and the annex must exist in the graph; `ref` is then our own string, e.g. `"Anlage 1 zu § 7 ARegV"` | `False` |
 
 The text nodes – Satz, Nummer, Buchstabe, Unterbuchstabe and Anlage – cite. A target can be any node from Paragraf
-(or Anlage) down. The laws published after the snapshot (`source: gii_xml`) are resolved against an extended corpus
-that adds them (`data/hf/bundesrecht/gesetze_extended.jsonl`); all other laws against the snapshot, so "§ 1 BPolG" in
-a law of the snapshot still means BGSG 1994 and in a law of 2026 the new BPolG.
+(or Anlage) down. References are resolved against the corpus the graph is built from (release 1.0.0: the official
+XML of 3 Dec 2026), so an abbreviation means what it means on that day. Laws added to a corpus because they were
+published after it (`codes/gii_new/`) are resolved against an extended copy that includes them
+(`data/hf/bundesrecht/gesetze_extended.jsonl`), the corpus's own laws against the corpus.
 
 ## How the tree is built
 
@@ -428,18 +431,18 @@ Example line of `citation_spans.jsonl` (the law name after the § group is read,
 The log of every run is in `data/logs/build_graph_<time>.log`. Use `--out` to keep several builds side by side
 (e.g. `data/stvo-bgb-kg`); without it, `data/kg` is overwritten.
 
-**Full build of 2026-11-06** (all 4,740 laws in 2 min 38 s, 0 failed, self-check passed for all):
+**Full build of 2026-12-03** (all 5,973 documents in 220 s, 0 failed, self-check passed for all):
 
 | | |
 |---|---|
-| Nodes | 1,045,416 (Paragraf 94,204, Absatz 246,157, Satz 437,901, Nummer 198,331, Buchstabe 46,459, Unterbuchstabe 3,546) |
-| Citations | 453,804 single references → **413,314 linked** (68,418 into another law), 50,291 not linked |
-| Linked by target level | Absatz 174,068, Satz 81,914, Paragraf 78,704, Nummer 72,989, Buchstabe 5,426, Unterbuchstabe 213 |
-| Not linked, main reasons | sub_reference_not_found 20,297, not_found_by_bundesrecht 14,585, law_named_but_unknown 10,751, dotted_paragraf 4,575 |
-| Linked less deep than cited | 2,550 |
-| Taken from the graph | Absatz 175, Satz 10,951, Nummer 962 |
-| Satz agreement with bundesrecht | 88.4 % |
-| Files | `codes_graph.json` 620 MB, `codes_graph.pkl` 400 MB, `citation_spans.jsonl` 102 MB, `00_REPORT.md` 230 KB |
+| Nodes | 1,087,418 (Paragraf 95,289, Textabschnitt 2,015, Anlage 4,995, Absatz 253,762, Satz 451,746, Nummer 205,663, Buchstabe 49,367, Unterbuchstabe 4,231) |
+| Citations | 519,418 single references → **448,320 linked** (79,976 into another law), 72,142 not linked |
+| Linked by target level | Absatz 157,752, Paragraf 111,587, Satz 85,198, Nummer 82,114, Buchstabe 6,127, Anlage 5,290, Unterbuchstabe 252 |
+| Not linked, main reasons | not_found_by_bundesrecht 25,169, sub_reference_not_found 23,101, law_named_but_unknown 14,119, dotted_paragraf 5,522, anlage_not_in_graph 4,144 |
+| Linked less deep than cited | 2,860 |
+| Taken from the graph | Absatz 171, Satz 11,369, Nummer 1,016, Anlage 5,290 |
+| Satz agreement with bundesrecht | 88.3 % |
+| Files | `codes_graph.json` 700 MB, `codes_graph.pkl` 551 MB, `citation_spans.jsonl` 113 MB, `00_REPORT.md` 290 KB |
 
 At this size `codes_graph.json` is too large to open comfortably in an editor: read `00_REPORT.md` and
 `codes_graph_structure.md`, and load `codes_graph.pkl` in Python for queries.
@@ -467,7 +470,7 @@ keeps the full text and its own markers, but links only to the §; this links to
 | `decision_unlinked.jsonl` | every reference not linked, with its outcome (EU or state law, `no_law_named`, `sub_reference_not_found`, …) |
 | `REPORT.json` | counts per outcome and the run time |
 
-The resolution uses the snapshot of 1 May 2026. A court that cites an earlier wording may name a unit that no longer
+The resolution uses the graph's snapshot (release 1.0.0: 3 Dec 2026). A court that cites an earlier wording may name a unit that no longer
 exists ("§ 62 Abs. 3 Satz 1 Nr. 5 AufenthG" before 2019): it is not linked (`sub_reference_not_found`), never moved
 to another node.
 
@@ -549,8 +552,6 @@ to another node.
   inside them (17 Sätze) are not found: the citation grammar reads Arabic article numbers only. Relative references
   inside these articles ("Absatzes 1", "Nr. 2": 152) are found but not linked (`not_found_by_bundesrecht`), because
   bundesrecht cannot resolve "Art IV Absatz 1"; while these sections were text sections they were not counted at all.
-- **Two points in time.** The 85 documents published after the snapshot are newer than the laws that cite them; a
-  snapshot law that names their abbreviation still links to the law of the snapshot (BGSG 1994 for "BPolG").
 - **Sätze come from a splitter**: rare cases stay wrong, e.g. a sentence that really ends with "e. V." is joined to
   the next one.
 - **Citations to laws outside the build** are not linked; the report lists the most cited ones – build them too.

@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Build the statute knowledge graph from the bundesrecht corpus.
+"""Build the statute knowledge graph from a corpus of records in the bundesrecht format.
+
+Release 1.0.0's corpus is the official XML of gesetze-im-internet.de of 3 Dec 2026, converted by
+preprocess/gii_to_records.py --standalone; the bundesrecht library resolves the references against it.
 
 Usage: bundesrecht-kg/src/build_graph.sh [args] (sources env.sh), or from bundesrecht-kg/src/ after `source ../../env.sh`:
 
     python -m gesetz_graph.build_graph                    # default codes: StVO and BGB
     python -m gesetz_graph.build_graph StVO BGB           # these codes (abbreviation, graph id or slug)
-    python -m gesetz_graph.build_graph --all              # every document of codes/complete/ and codes/gii_new/
+    python -m gesetz_graph.build_graph --all              # every document of codes/complete/ (and codes/gii_new/)
     python -m gesetz_graph.build_graph --all 100          # ... only the first 100
     python -m gesetz_graph.build_graph StVO --out /tmp/kg # other output folder
 
@@ -27,10 +30,10 @@ A build has four phases:
     4. definitions  every Satz and list item: the legal definitions it marks (definitions.py)
 A failing code is logged and listed in the report; the run continues.
 
-Two corpora, one per point in time. The laws of the bundesrecht snapshot (1 May 2026) are resolved against that
-corpus; the laws published later (codes/gii_new/, converted from the official XML by preprocess/gii_to_records.py)
-against the extended corpus, which adds them. So "§ 1 BPolG" in a law of the snapshot still means the Bundespolizei-
-gesetz of 1994 (BGSG 1994, official abbreviation BPolG), and in a law of 2026 the new BPolG that replaced it.
+References are resolved against the corpus the trees are built from, so an abbreviation means what it means on the
+corpus's day. A corpus can also be extended with laws published after it (codes/gii_new/, gii_to_records.py without
+--standalone): those laws are resolved against the extended corpus (gesetze_extended.jsonl), the others against the
+corpus, so an abbreviation in an older law keeps naming the act it meant then.
 """
 from __future__ import annotations
 
@@ -218,8 +221,11 @@ def build(records: list[dict], out: Path, all_records: list[dict]) -> int:
     log.info("loading bundesrecht with the local corpus %s", CORPUS)
     libs = {"bundesrecht": Bundesrecht(local_path=CORPUS)}
     if any(r.get("source") == "gii_xml" for r in records):
-        log.info("loading bundesrecht with the extended corpus %s", CORPUS_EXTENDED)
-        libs["gii_xml"] = Bundesrecht(local_path=CORPUS_EXTENDED)
+        if CORPUS_EXTENDED.exists():          # the corpus followed by the laws of codes/gii_new/
+            log.info("loading bundesrecht with the extended corpus %s", CORPUS_EXTENDED)
+            libs["gii_xml"] = Bundesrecht(local_path=CORPUS_EXTENDED)
+        else:                                 # the corpus itself was converted from the official XML (--standalone)
+            libs["gii_xml"] = libs["bundesrecht"]
     graph, run = nx.DiGraph(), Run()
     annex_texts = json.loads(ANNEX_TEXTS.read_text(encoding="utf-8")) if ANNEX_TEXTS.exists() else {}
 
@@ -305,7 +311,7 @@ def _added_nodes(graph: nx.DiGraph, before: int, code_id: str) -> list[str]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build the statute knowledge graph from the bundesrecht corpus.",
+    ap = argparse.ArgumentParser(description="Build the statute knowledge graph from a corpus of records in the bundesrecht format.",
                                  epilog="Examples: StVO BGB | --all | --all 100 | StVO --out /tmp/kg")
     ap.add_argument("codes", nargs="*", help="codes to build (abbreviation, graph id or slug); default: StVO and BGB")
     ap.add_argument("--all", nargs="?", type=int, const=0, default=None, metavar="N",

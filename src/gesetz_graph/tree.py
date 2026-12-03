@@ -586,7 +586,7 @@ def add_code(graph: nx.DiGraph, record: dict, graph_id: str, segmenter,
             continue
         parent = _titel_parent(graph, tally, graph_id, section.get("gliederung"), graph_id)
         if kind == "anlage":
-            _add_anlage(graph, tally, parent, graph_id, section, titel, annex_texts or {})
+            _add_anlage(graph, tally, parent, graph_id, section, titel, annex_texts or {}, source)
             continue
         content = content_list(section)
         if kind == "paragraf":
@@ -603,10 +603,12 @@ def add_code(graph: nx.DiGraph, record: dict, graph_id: str, segmenter,
     return tally, absatz_index
 
 
-def _add_anlage(graph, tally, parent: str, code: str, section: dict, titel: str, annex_texts: dict) -> str:
-    """One annex: a node with the annex's whole text; its heading ("Anlage 2 (zu § 41 Absatz 1)") is label + titel."""
+def _add_anlage(graph, tally, parent: str, code: str, section: dict, titel: str, annex_texts: dict,
+                source: str = "bundesrecht") -> str:
+    """One annex: a node with the annex's whole text; its heading ("Anlage 2 (zu § 41 Absatz 1)") is label + titel.
+    source: where the law's record comes from; the annex text is from there unless annex_texts replaces it."""
     label = annex_label(section.get("paragraf"))
-    text, source = content_text(content_list(section)), "bundesrecht"
+    text = content_text(content_list(section))
     xml_text = annex_texts.get(label)
     if xml_text and (not text or (text.startswith("(Fundstelle") and len(xml_text) > len(text) + 20)):
         text, source = xml_text, "gii_xml"

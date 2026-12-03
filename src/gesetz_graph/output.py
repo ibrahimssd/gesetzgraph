@@ -85,7 +85,7 @@ def graph_to_tree(graph: nx.DiGraph, codes: list[str]) -> dict:
     """The whole graph as one nested dict: Code -> Titel -> Paragraf -> Absatz -> Satz/Nummer -> ..."""
     types = Counter(d["type"] for _, d in graph.nodes(data=True))
     return {
-        "about": "Statute knowledge graph built from the bundesrecht corpus by gesetz_graph. Each node lists its "
+        "about": "Statute knowledge graph built by gesetz_graph from its corpus (records in the bundesrecht format). Each node lists its "
                  "children (the 'contains' hierarchy) and its outgoing citations ('cites').",
         "built": f"{datetime.now():%Y-%m-%d %H:%M}",
         "counts": {t: types[t] for t in TYPES_IN_ORDER if types[t]},
@@ -216,8 +216,8 @@ def _summary(graph, built, failed, check_problems, cites, satz, repairs, seconds
     not_linked = sum(cites.not_linked.values())
     satz_total = max(1, sum(satz.values()))
     return ["# Knowledge graph report", "",
-            f"Built {datetime.now():%Y-%m-%d %H:%M} by `gesetz_graph` from the bundesrecht corpus in {seconds:.0f} s. "
-            f"Codes built: {len(built)}, failed: {len(failed)}.", "",
+            f"Built {datetime.now():%Y-%m-%d %H:%M} by `gesetz_graph` from its corpus (records in the bundesrecht "
+            f"format) in {seconds:.0f} s. Codes built: {len(built)}, failed: {len(failed)}.", "",
             "## Summary", "",
             "| | |", "|---|---|",
             f"| Nodes | {graph.number_of_nodes():,} ({', '.join(f'{t} {types[t]:,}' for t in TYPES_IN_ORDER[3:] if types[t])}) |",

@@ -2,25 +2,29 @@
 # Copyright 2026 Ibrahim Siddig
 """Convert official gesetze-im-internet.de (GII) XML into records of the bundesrecht corpus format.
 
-The bundesrecht corpus (`harshildarji/bundesrecht`, snapshot 1 May 2026) is itself derived from this XML. Laws
-published on GII after the snapshot are missing from it (93 documents on 18 November 2026). This script converts
-their XML into the same record format, so that the builder builds them like every other law and the bundesrecht
-library resolves citations into them, from an extended copy of the corpus:
+Release 1.0.0 is built this way: a whole snapshot of the XML (fetched by fetch_gii_snapshot.py, in the layout of
+QuantLaw's archive) becomes the corpus (`--standalone`), which the builder builds and the bundesrecht library resolves
+references against:
+
+    python src/preprocess/gii_to_records.py --xml-dir SNAP/items --toc SNAP/gii-toc.xml \
+        --standalone $BGKG_DATA/hf/bundesrecht/gesetze.jsonl --abrufdatum 03.12.2026
+
+One tag of the QuantLaw archive (github.com/QuantLaw/gesetze-im-internet) works the same way (TAG/data/items,
+TAG/data/toc.xml), e.g. the graph of 2019, built with BGKG_DATA pointing to its own folder.
+
+Without --standalone, the script adds documents to an existing corpus: the laws published on GII after the corpus's
+snapshot (as earlier builds added 85 laws to the bundesrecht corpus of 1 May 2026), which the builder then resolves
+against an extended copy of the corpus:
 
     python src/preprocess/gii_to_records.py                     # $BGKG_TEMP/eval/gii_new/*.xml
     python src/preprocess/gii_to_records.py --xml-dir DIR --toc gii-toc.xml
-
-A whole snapshot can also become a corpus of its own (`--standalone`), e.g. one tag of the QuantLaw archive of the
-official XML (github.com/QuantLaw/gesetze-im-internet), which is then built with BGKG_DATA pointing to its own folder:
-
-    python src/preprocess/gii_to_records.py --xml-dir TAG/data/items --toc TAG/data/toc.xml \
-        --standalone ROOT/hf/bundesrecht/gesetze.jsonl --abrufdatum 10.06.2019
 
     $BGKG_DATA/codes/gii_new/<jurabk>.json               one record per document (same format as codes/complete/)
     $BGKG_DATA/hf/bundesrecht/gesetze_extended.jsonl     the corpus, unchanged, followed by the new records
     $BGKG_DATA/codes/gii_new/_index.json                 jurabk -> file, slug, url, sections, units, version_of
 
-The converter is checked against the corpus on laws that did not change after the snapshot (eval/e9_gii_converter.py).
+The converter is checked against the bundesrecht corpus of 1 May 2026 (bundesrecht's own parse of the same XML), on
+the laws that did not change after it (eval/e9_gii_converter.py).
 
 Mapping (XML element -> record field), per `norm`:
     metadaten/enbez                     section `paragraf` ("§ 4", "Art 3", "Anlage 2"; none -> "(XXXX)")

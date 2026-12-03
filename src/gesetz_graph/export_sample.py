@@ -16,9 +16,9 @@ Neo4j import work on it unchanged:
 - laws.parquet: one row per full or context law, with an added column `sample` = "full" | "context". Its counts
   (nodes, cites_out, …) are those of the full release.
 
-The default laws show every kind of unit and both sources: road traffic law (StVO, StVG, FeV, FZV, StVZO, BKatV,
-OWiG, closely linked to each other), the Grundgesetz (Art. units), UWG (an Anhang), BPolG (published after the corpus
-snapshot, built from GII XML) and its predecessor BGSG 1994, and two documents with text sections (Textabschnitt).
+The default laws show every kind of unit: road traffic law (StVO, StVG, FeV, FZV, StVZO, BKatV, OWiG, closely
+linked to each other), the Grundgesetz (Art. units), UWG (an Anhang), the new BPolG (2026, which replaced BGSG 1994),
+and two documents with text sections (Textabschnitt).
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ from gesetz_graph.export import (CITE_COLUMNS, DATA, FOOTNOTE_COLUMNS, LAW_COLUM
                                  write_neo4j, write_table)
 
 DEFAULT_LAWS = ["STVO2013", "STVG", "FEV2010", "FZV2023", "STVZO2012", "BKATV2013", "OWIG1968",
-                "GG", "UWG2004", "BPOLG", "BGSG1994", "BEGSCHLG", "AARKZUSTANO"]
+                "GG", "UWG2004", "BPOLG", "SGB11PAR30BEK2025", "AARKZUSTANO"]
 LOADER = Path(__file__).resolve().parents[2] / "gesetzgraph" / "__init__.py"
 
 README = """# GesetzGraph {version}: sample
@@ -81,8 +81,9 @@ kg.cites("STVO2013::§ 2::Abs 3a::Satz 2::Nr 5")   # what it cites (here § 36 A
 kg.cited_by("STVG::§ 24", within=True)    # what cites § 24 StVG or any part of it
 ```
 
-Licence: ODbL v1.0 (data, derived from the `bundesrecht` corpus, ODbL), Apache-2.0 (loader). Not legal advice; the
-law as of the corpus snapshot ({snapshot}), not current law. Not yet public: please do not redistribute.
+Licence: ODbL v1.0 (data; the statute texts, parsed from the official XML, are official works, § 5 UrhG),
+Apache-2.0 (loader). Not legal advice; the law as of {snapshot}, not current law. Not yet public: please do not
+redistribute.
 """
 
 EXAMPLE = '''"""A short tour of the GesetzGraph sample: run `python example.py` in this folder."""
@@ -104,7 +105,7 @@ print("\\nwhat cites § 24 StVG (or any part of it), first 10:")
 print(kg.cited_by("STVG::§ 24", within=True)[["source", "cited_ref"]].head(10).to_string(index=False))
 
 print("\\nprovisions reached from § 49 Abs. 1 StVO in at most 2 citation steps:", len(kg.closure("STVO2013::§ 49::Abs 1", hops=2)))
-print("BPolG (published after the corpus snapshot):", kg.law("BPolG"))
+print("BPolG:", kg.law("BPolG"))
 '''
 
 
@@ -172,7 +173,7 @@ def main() -> None:
     titles = dict(zip(laws["id"].to_pylist(), laws["jurabk"].to_pylist()))
     nodes_full = sum(1 for c in nodes["code"].to_pylist() if c in full)
     (out / "README.md").write_text(README.format(
-        version=full_manifest["version"], snapshot=full_manifest["corpus_snapshot"],
+        version=full_manifest["version"], snapshot=full_manifest["texts_of"],
         full_nodes=fc["nodes"], full_cites=fc["cites"], full_laws=fc["laws"],
         full_list=", ".join(titles[c] for c in args.laws), n_full=len(full), n_context=len(codes - full),
         nodes=counts["nodes"], nodes_full=nodes_full, cites=counts["cites"],
@@ -182,7 +183,7 @@ def main() -> None:
     files = sorted(p for p in out.rglob("*") if p.is_file())
     manifest = {
         "name": "GesetzGraph (sample)", "version": full_manifest["version"], "exported": date.today().isoformat(),
-        "corpus_snapshot": full_manifest["corpus_snapshot"], "built": full_manifest["built"],
+        "texts_of": full_manifest["texts_of"], "built": full_manifest["built"],
         "full_laws": args.laws, "context_laws": len(codes - full),
         "counts": {**counts, "node_types": dict(Counter(nodes["type"].to_pylist())),
                    "cite_rules": dict(Counter(cites["rule"].to_pylist()))},

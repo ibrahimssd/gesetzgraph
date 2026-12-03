@@ -13,8 +13,7 @@ with the same resolver, so a court's "§ 13 BGB" lands on the node a statute's "
 the text's context: it belongs to no law and no §.
 - A § group without a law ("nach § 5") cannot be attributed and gets the outcome `no_law_named`; relative references
   ("Absatz 2", "Satz 1") are not searched at all.
-- References are resolved against the snapshot corpus (1 May 2026), so an abbreviation means what it meant then
-  ("BPolG" -> BGSG 1994).
+- References are resolved against the corpus of the snapshot, so an abbreviation means what it meant then.
 Nothing is added to a graph: the result lists every citation with the outcome of each of its references, in the
 format of citation_spans.jsonl.
 """

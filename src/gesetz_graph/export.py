@@ -9,7 +9,7 @@ Writes:
     nodes.parquet           one row per node: id, type, code, parent_id, seq, depth, its texts and its NeuRIS eId
     footnotes.parquet       one row per unit below the law with editorial footnotes (the law's own are in laws)
     cites.parquet           one row per citation edge: source, target and how it was resolved (`rule`)
-    laws.parquet            one row per law (Code): abbreviations, titles, source, footnotes, ELI, sizes, citation counts
+    laws.parquet            one row per law (Code): abbreviations, titles, footnotes, ELI, sizes, citation counts
     citation_spans.jsonl    every citation found in a text, its character offsets and outcome (from the build, without
                             the version clause (next release), the resolver's note and from_graph)
     gesetzgraph.jsonld.gz   the graph in the ELI ontology (JSON-LD): laws, subdivisions, is_part_of, cites; laws link
@@ -22,7 +22,9 @@ Writes:
     snapshot-2019/          the graph of 2019-06-10 in the same format (export.py --kg data/kg-2019 --snapshot 2019-06-10)
     nodes.jsonl.gz, cites.jsonl.gz      the same rows as JSON lines
     neo4j/                  nodes.csv, contains.csv, cites.csv for `neo4j-admin database import`
-    MANIFEST.json           version, build date, counts per type and SHA-256 of every file
+    sources.json            the official XML the texts were parsed from: every file's SHA-256, and the comparison
+                            with QuantLaw's archive of the same day (preprocess/fetch_gii_snapshot.py)
+    MANIFEST.json           version, date of the texts, build date, counts per type, SHA-256 of every file
 
 `contains` edges are not a separate table: each node's `parent_id` column is its contains parent, and `seq` orders
 the nodes as they appear in the law (reading order), so the tree is rebuilt with a sort and a group-by.
@@ -45,7 +47,8 @@ import pyarrow.parquet as pq
 
 DATA = Path(os.environ.get("BGKG_DATA", Path(__file__).resolve().parents[2] / "data"))
 VERSION = "1.0.0"
-SNAPSHOT = "2026-05-01"
+SNAPSHOT = "2026-12-03"            # the day the official XML was fetched (preprocess/fetch_gii_snapshot.py)
+GII_SNAPSHOTS = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "gii-snapshots"
 
 # Node columns, in order (missing attributes are null). The build keeps more attributes per node (label, titel,
 # number, repealed, …; see src/gesetz_graph/README.md, "Schema"); the release keeps the texts: a heading (label and
@@ -71,7 +74,7 @@ CITE_COLUMNS = [
 ]
 LAW_COLUMNS = [
     ("id", pa.string()), ("jurabk", pa.string()), ("amtabk", pa.string()), ("kurztitel", pa.string()),
-    ("title", pa.string()), ("url", pa.string()), ("source", pa.string()), ("fussnoten", pa.string()),
+    ("title", pa.string()), ("url", pa.string()), ("fussnoten", pa.string()),
     ("eli_work", pa.string()), ("eli_expression", pa.string()), ("neuris_name", pa.string()),
     ("paragrafen", pa.int32()), ("textabschnitte", pa.int32()), ("anlagen", pa.int32()), ("nodes", pa.int32()),
     ("cites_out", pa.int32()), ("cites_in", pa.int32()), ("cites_in_from_other_laws", pa.int32()),
@@ -137,7 +140,7 @@ def law_rows(graph, eli: dict | None = None):
     for c in graph.successors("Root"):
         d = graph.nodes[c]
         yield {"id": c, "jurabk": d["jurabk"], "amtabk": d.get("amtabk") or None, "kurztitel": d.get("kurztitel") or None,
-               "title": d.get("label"), "url": d.get("url") or None, "source": d.get("source"),
+               "title": d.get("label"), "url": d.get("url") or None,
                "fussnoten": d.get("fussnoten") or None,
                **{k: (eli or {}).get(c, {}).get(k) for k in ("eli_work", "eli_expression", "neuris_name")},
                "paragrafen": kinds[c, "Paragraf"], "textabschnitte": kinds[c, "Textabschnitt"], "anlagen": kinds[c, "Anlage"],
@@ -303,6 +306,20 @@ def load_eli() -> tuple[dict, dict]:
     return laws, eids
 
 
+def copy_sources(path: Path, out: Path) -> dict:
+    """Copy the fetch record of the official XML (fetch_gii_snapshot.py: every file's SHA-256, and the comparison
+    with QuantLaw's archive of the same day) into the release; return its summary for the MANIFEST."""
+    if not path.exists():
+        return {}
+    src = json.loads(path.read_text(encoding="utf-8"))
+    (out / "sources.json").write_text(json.dumps(src, ensure_ascii=False, indent=1), encoding="utf-8")
+    q = src.get("quantlaw") or {}
+    return {"source": src["source"], "fetched": [src["started"], src["finished"]], "xml_files": src["files"],
+            "failed": len(src.get("failed") or {}), "toc_sha256": src["toc_sha256"],
+            **({"quantlaw": {k: q[k] for k in ("repository", "tag", "commit", "identical", "different", "only_here",
+                                                 "only_in_tag")}} if q else {})}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--kg", type=Path, default=DATA / "kg")
@@ -310,6 +327,9 @@ def main() -> None:
     ap.add_argument("--version", default=VERSION)
     ap.add_argument("--no-neo4j", action="store_true")
     ap.add_argument("--snapshot", default=SNAPSHOT, help="the date of the consolidated texts (2019-06-10 for kg-2019)")
+    ap.add_argument("--sources", type=Path, default=None,
+                    help="sources.json of the official XML the texts were parsed from (default: "
+                         "$BGKG_TEMP/gii-snapshots/<snapshot>/sources.json, if it exists)")
     ap.add_argument("--no-layers", action="store_true", help="no ELI, JSON-LD, court layer, changes (e.g. for 2019)")
     args = ap.parse_args()
     out = args.out or DATA / "release" / args.version
@@ -347,13 +367,14 @@ def main() -> None:
         counts["laws_with_eli"], counts["nodes_with_eid"] = len(eli), len(eids)
         counts.update(copy_layers(graph, out))
 
+    texts = copy_sources(args.sources or GII_SNAPSHOTS / args.snapshot / "sources.json", out)
     types = Counter(d["type"] for _, d in graph.nodes(data=True))
     rules = Counter(rule_of(d) for _, _, d in graph.edges(data=True) if d["relation"] == "cites")
     files = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "MANIFEST.json"
                    and "snapshot-2019" not in p.relative_to(out).parts)
     manifest = {
         "name": "GesetzGraph", "version": args.version, "exported": date.today().isoformat(),
-        "corpus_snapshot": args.snapshot, "built": build_date(args.kg),
+        "texts_of": args.snapshot, "built": build_date(args.kg), **({"texts": texts} if texts else {}),
         "counts": {**counts, "node_types": dict(types), "cite_rules": dict(rules),
                    "sources": dict(Counter(d.get("source") for _, d in graph.nodes(data=True) if d["type"] == "Code"))},
         "files": {str(p.relative_to(out)): {"bytes": p.stat().st_size, "sha256": sha256(p)} for p in files},

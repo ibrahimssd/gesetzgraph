@@ -62,11 +62,11 @@ def collect() -> dict:
     e6, e7, e9, cov, diff = (load(x) for x in ("e6_stress", "e7_reproducibility", "e9_gii_converter",
                                                "coverage_study", "diff_builds"))
     law_list = json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]
-    gii = [r for r in law_list if r.get("source") == "gii_xml"]
+    texts = m.get("texts") or {}                  # the official XML the texts were parsed from (sources.json)
     n = {"version": VERSION, "snapshot": SNAPSHOT, "export_date": m["exported"],
-         "gii_until": max((r.get("ausfertigung_datum") or "") for r in gii) if gii else "",
          "nodes": c["nodes"], "cites": c["cites"], "codes": c["laws"],
-         "codes_gii": c["sources"].get("gii_xml", 0), "codes_corpus": c["sources"].get("bundesrecht", 0),
+         "xml_files": texts.get("xml_files"), "xml_fetched": (texts.get("fetched") or [""])[0][:10],
+         "quantlaw_identical": (texts.get("quantlaw") or {}).get("identical"),
          "spans": sum(1 for _ in (RELEASE / "citation_spans.jsonl").open(encoding="utf-8"))}
     for t, k in c["node_types"].items():
         n[f"n_{t}"] = k
@@ -94,13 +94,11 @@ def collect() -> dict:
     cites = pq.read_table(RELEASE / "cites.parquet", columns=["cross_code", "source_type"]).to_pandas()
     n["cites_cross"] = int(cites["cross_code"].sum())
     n["cites_from_anlage"] = int((cites["source_type"] == "Anlage").sum())
-    n["n_anlage_xml"] = c["anlage_text_gii_xml"]                       # annex texts from the official XML
     # a repeated number: "…::Nr 4 (2)" (positional IDs of unnumbered items, "…::Nr (1)", are not counted)
     n["n_suffix"] = int(nodes["id"].str.rsplit("::", n=1).str[-1].str.match(r"^\S+ [^ (]+ \(\d+\)$").sum())
-    corpus_laws = laws[laws["source"] == "bundesrecht"]
-    n["codes_units"] = int((corpus_laws["paragrafen"] > 0).sum())
-    n["codes_textabschnitt"] = int(((corpus_laws["paragrafen"] == 0) & (corpus_laws["textabschnitte"] > 0)).sum())
-    n["codes_anlage_only"] = int(((corpus_laws["paragrafen"] == 0) & (corpus_laws["textabschnitte"] == 0)).sum())
+    n["codes_units"] = int((laws["paragrafen"] > 0).sum())
+    n["codes_textabschnitt"] = int(((laws["paragrafen"] == 0) & (laws["textabschnitte"] > 0)).sum())
+    n["codes_anlage_only"] = int(((laws["paragrafen"] == 0) & (laws["textabschnitte"] == 0)).sum())
     n["codes_empty"] = sum(1 for r in law_list if r["folder"] in ("complete", "gii_new")) - c["laws"]
     n["codes_no_sections"] = sum(1 for r in law_list if r["folder"] == "no_sections")
     n["laws_with_anlage"] = int((laws["anlagen"] > 0).sum())
@@ -143,11 +141,18 @@ def collect() -> dict:
     n["e5_padas_exist"] = e5.get("padas", {}).get("gold_node_exists", {}).get("ok")
     n["pct_e5_bgh"] = e5.get("bgh", {}).get("linked_pct")
     n["e5_bgh_cases"] = 12037
+    # E9: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
     n["pct_e9_units_identical"] = e9.get("rates_pct", {}).get("units_identical_ignoring_spaces")
     n["e9_units"] = e9.get("counts", {}).get("units")
+    n["e9_laws"] = e9.get("counts", {}).get("laws_compared")
+    n["pct_e9_recall"] = e9.get("rates_pct", {}).get("token_recall")
+    n["pct_e9_precision"] = e9.get("rates_pct", {}).get("token_precision")
     n["e7_identical"] = e7.get("graphs_identical")
     bf = cov.get("by_folder", {}).get("no_sections", {})
-    n["cov_gone"] = bf.get("xml_not_available")
+    n["cov_nosec_recoverable"] = bf.get("recoverable_as_single_text_unit (untitled text only)", 0)
+    be = cov.get("by_folder", {}).get("sections_without_units", {})
+    n["cov_empty_no_text"] = be.get("no_text (formulas or title only)", 0)
+    n["cov_empty_recoverable"] = sum(v for k, v in be.items() if k.startswith("recoverable"))
     n["cov_title_only"] = bf.get("no_text (formulas or title only)")
     # every listed document not in the graph: no text (gone from the portal, or title / formulas only), or text
     # without units that a later release can recover
