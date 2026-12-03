@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 import time
 from collections import Counter
 from pathlib import Path
@@ -29,7 +30,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("BGKG_DATA", ROOT / "data"))
 DIR = DATA / "eval" / "judge"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import SNAPSHOT                                     # noqa: E402  the date of the texts shown
+
 PROMPT = (Path(__file__).resolve().parent / "judge_prompt.md").read_text(encoding="utf-8")
+PROMPT = PROMPT.replace("{snapshot}", SNAPSHOT)
 PROMPT_SHA = hashlib.sha256(PROMPT.encode("utf-8")).hexdigest()[:12]   # which prompt version judged
 VERDICTS = ("correct", "partly", "wrong")
 JSON_RE = re.compile(r"\{[^{}]*\"verdict\"\s*:\s*\"(correct|partly|wrong)\"[^{}]*\}", re.S)

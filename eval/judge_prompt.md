@@ -25,7 +25,7 @@ Verdicts:
 - "wrong": the target is another provision or another law, or the marked text is not a citation of this federal
   provision at all.
 
-Judge only from the texts shown (the law as of 1 May 2026). Do not guess what the provision might say elsewhere.
+Judge only from the texts shown (the law as of {snapshot}). Do not guess what the provision might say elsewhere.
 
 Citing provision: {citing_location}
 Citing text: {citing_text}
