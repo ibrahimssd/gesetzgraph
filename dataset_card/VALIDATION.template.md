@@ -57,7 +57,7 @@ a § is cited by laws and by courts is {{court_spearman}}.
 ## What is not checked
 
 - No person has annotated a sample: precision rests on Q10, Q11, Q13, Q15 and, as supporting evidence, the judges.
-- The reference sources have their own errors and dates (NeuRIS serves other versions than the snapshot and lacks the
-  large codes; in {{pct_old_unsupported_own_text}} % of Open Legal Data's law-to-law pairs the cited number does not
-  occur in its own text of the citing provision; the only annotated references, PaDaS, hold just
-  {{e5_padas_evaluated}} to federal law). Agreement with them is evidence, not proof.
+- Each reference source was made for its own purpose, so agreement with them is evidence, not proof: Open Legal Data
+  extracts links for case law, and in {{pct_old_unsupported_own_text}} % of its law-to-law pairs the cited number does
+  not occur in the citing provision's own text; NeuRIS, in its test phase, serves other versions than the snapshot and
+  does not yet hold the large codes; and PaDaS, the annotated references, holds {{e5_padas_evaluated}} to federal law.

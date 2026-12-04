@@ -85,8 +85,9 @@ texts are cut here (…); the files hold them in full.
 
 > **Research use only; not legal advice.** The texts are those of {{snapshot}}. Laws change; check the current
 > official text on [gesetze-im-internet.de](https://www.gesetze-im-internet.de). The graph holds only the references the
-> legislator wrote out, so relations that legal experts draw from the meaning of provisions are missing, and its
-> correctness is measured against annotated resources (`VALIDATION.md`), not certified by lawyers.
+> legislator wrote out, so relations that legal experts draw from the meaning of provisions are missing; no legal
+> expert evaluated a sample, and its correctness is measured against annotated resources (`VALIDATION.md`), not
+> certified by lawyers.
 
 ## Quick start
 
@@ -242,7 +243,7 @@ The citations in the {{court_decisions}} decisions of [Open Legal Data](https://
 "S. 2", "BGB a.F.", "Bürgerliches Gesetzbuch (BGB)"). {{court_links}} citations are linked;
 {{pct_court_below_paragraf}} % of them point below the § (to an Absatz, Satz, Nummer or Buchstabe), while Open Legal
 Data links to the § only. Our finder and Open Legal Data's own citation markers agree on {{court_found_both}} links;
-{{court_found_ours}} come from citations Open Legal Data has no marker for, and {{court_found_open_legal_data}} only
+{{court_found_ours}} are found in the decisions' text in addition to Open Legal Data's markers, and {{court_found_open_legal_data}} only
 from its markers (resolved by our resolver). Decisions are a
 separate layer, not units of the graph. **The decision texts are not included**; `start`/`end` are positions in the
 text of the Open Legal Data dump.
@@ -341,11 +342,11 @@ were resolved faithfully, against sources GesetzGraph is not built from. The num
 
 **Known limits**
 
-- **No new annotation.** The reference sources have errors of their own: in Q13, for {{pct_old_unsupported_own_text}} %
-  of Open Legal Data's law-to-law pairs the cited number does not occur in its own text of the citing provision;
-  NeuRIS serves other versions than the snapshot and lacks the large codes; and the only annotated references, PaDaS,
-  hold just {{e5_padas_evaluated}} to federal law. Agreement with them is evidence, not proof; the LLM judges are
-  supporting evidence only.
+- **No new annotation.** Each reference source was made for its own purpose, so agreement with them is evidence, not
+  proof: Open Legal Data extracts links for case law, and in Q13, for {{pct_old_unsupported_own_text}} % of its
+  law-to-law pairs the cited number does not occur in the citing provision's own text; NeuRIS, in its test phase,
+  serves other versions than the snapshot and does not yet hold the large codes; and PaDaS, the annotated references,
+  holds {{e5_padas_evaluated}} to federal law. The LLM judges are supporting evidence only.
 - **Nothing is guessed.** References that cannot be confirmed stay unlinked: written-out law names not in the name
   index, EU law, treaties and state law, and forms the finder does not read (a bare "Buchstabe a").
 - **Annexes** are one unit each, tables read row by row. Own-law § references in annex texts are less reliable than in
@@ -396,7 +397,7 @@ citations that the gold of such datasets refers to. Checked against each dataset
 | **German datasets** | | | |
 | [GerDaLIR](https://github.com/lavis-nlp/GerDaLIR) (NLLP 2021) | German | 123k queries, each with at least one relevant decision among 131k from Open Legal Data | precedent retrieval; GesetzGraph links decisions to the statute units they cite |
 | [German Legal Sentences](https://huggingface.co/datasets/lavis-nlp/german_legal_sentences) (dataset card) | German | sentences of Open Legal Data decisions, weakly labelled for sentence matching; their citations normalised to strings such as "§ 211 Abs. 1 StGB" | GesetzGraph resolves such citations to the statute unit and its text, not to a normalised string |
-| [German Legal Reference Annotations](https://huggingface.co/datasets/PaDaS-Lab/legal-reference-annotations) (ICAIL 2023) | German | 2,944 references annotated by law experts, 21 properties each | a test set of references, not a graph; GesetzGraph finds {{pct_e5_padas}} % of them (see Quality) |
+| [German Legal Reference Annotations](https://huggingface.co/datasets/PaDaS-Lab/legal-reference-annotations) (ICAIL 2023) | German | 2,944 references annotated by law experts, 21 properties each | a test set of references, used here as one; GesetzGraph finds {{pct_e5_padas}} % of them (see Quality) |
 | [German LER](https://huggingface.co/datasets/elenanereiss/german-ler) (LREC 2020) | German | about 67,000 sentences of federal court decisions with 54,000 entities in 19 classes, among them law and ordinance | entity spans in decisions; GesetzGraph resolves the references of decisions to statute units |
 | [C-DBR](https://doi.org/10.5281/zenodo.3832111) (Zenodo, since 2020) | German | the federal laws of gesetze-im-internet.de about every 3 months since 2020 (CC0): one CSV row per single provision, the official XML, and per law a containment tree of its table of contents (headings only, without the provisions) | a table-of-contents tree per law, without links; GesetzGraph's tree goes down to the sentence and item, and its citation edges link provisions within and across laws and to court decisions |
 | [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) (2026) | German | 6,873 federal laws parsed down to the Unterbuchstabe, collected on 01.05.2026; with a library that resolves a given citation string | GesetzGraph parses the official XML itself, into the same records (Q9 compares the two parses), and uses the library to resolve references; it adds the sentence level, the citations found in the text and resolved to nodes, the references it cannot resolve with their reasons, and the linked layers (court decisions, ELI and eId identifiers) |
