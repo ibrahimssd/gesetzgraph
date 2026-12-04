@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E12 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
+"""Q4–Q7 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
 
-    python eval/e12_neuris.py      -> data/eval/e12_neuris.json
+    python eval/q04_neuris.py      -> data/eval/q04_neuris.json
 
 Reads data/eli/ (gesetz_graph.eli: laws_eli.parquet, node_eids.parquet, sentences.jsonl, REPORT.json).
 
 1. Sentences. NeuRIS (the federal legal information portal) marks the end of every sentence in its LegalDocML.de XML
    (`<akn:marker refersTo="satzende"/>`). GesetzGraph's Satz level is derived by its own splitter. For every Absatz
    aligned with a NeuRIS paragraph, both sides are compared by the start of each sentence (its first five words, as in
-   E2): start recall (official sentences whose start GesetzGraph has), start precision, Absätze that agree exactly.
-   This is the check of E2 (8 laws with printed sentence numbers) on every law NeuRIS holds.
+   Q2): start recall (official sentences whose start GesetzGraph has), start precision, Absätze that agree exactly.
+   This is the check of Q3 (8 laws with printed sentence numbers) on every law NeuRIS holds.
 2. Reach. Laws with a NeuRIS ELI; units with an eId, per type; laws NeuRIS does not hold (BGB, GG, … in 2026).
 3. Reference markup. How many of NeuRIS's LegalDocML.de files contain a reference element (`<akn:ref>`), and whether
    any points outside its own document: does the official source already link provisions? (It does not.)
@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import DATA, load_graph, pct, wilson, write_result   # noqa: E402
-from e2_official_xml import start_sig                 # noqa: E402
+from q02_official_xml import start_sig                 # noqa: E402
 
 ELI = DATA / "eli"
 NEURIS_XML = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "neuris" / "xml"
@@ -116,7 +116,7 @@ def main() -> None:
         "examples": examples,
     }
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, ensure_ascii=False, indent=1))
-    write_result("e12_neuris", result)
+    write_result("q04_neuris", result)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E7 Reproducibility: is a second full build identical, and is the JSON export the same graph as the pickle?
+"""Q17 Reproducibility: is a second full build identical, and is the JSON export the same graph as the pickle?
 
     src/build_graph.sh --all --out $BGKG_TEMP/eval/rebuild     # the second build (about 3 minutes)
-    python eval/e7_reproducibility.py                           -> data/eval/e7_reproducibility.json
+    python eval/q17_reproducibility.py                           -> data/eval/q17_reproducibility.json
 
 1. data/kg vs the rebuild: same nodes in the same order, same attributes, same edges in the same order with the
    same attributes (compared as SHA-256 over a canonical serialisation), and byte-identical side files.
@@ -107,7 +107,7 @@ def main() -> None:
         result["rebuild"] = f"no rebuild in {REBUILD}"
     tree = json.loads((KG / "codes_graph.json").read_text(encoding="utf-8"))
     result["json_vs_pickle"] = json_vs_pickle(g, tree)
-    write_result("e7_reproducibility", result)
+    write_result("q17_reproducibility", result)
     print(json.dumps(result, indent=1)[:2000])
 
 

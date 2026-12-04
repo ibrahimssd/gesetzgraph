@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E15 Statistics of the release (RQ2): structure, definitions, time and courts, from the release files only.
+"""Statistics of the release (RQ2): structure, definitions, time and courts, from the release files only.
 
-    python eval/e15_statistics.py [--release DIR]      -> data/eval/e15_statistics.json
+    python eval/graph_statistics.py [--release DIR]      -> data/eval/graph_statistics.json
 
 Everything is computed from the published files (nodes/cites/laws/definitions.parquet, decisions/, changes/,
 amendments/), so anyone with the release gets the same numbers. Dates and versions (the laws' dates, version clauses,
@@ -36,7 +36,7 @@ from common import DATA, pct, write_result   # noqa: E402
 KINDS = [("Vertrag", r"Abkommen|Übereinkommen|Vertrag|Protokoll|Konvention|Notenwechsel"),
          ("Bekanntmachung", r"Bekanntmachung"), ("Verordnung", r"[Vv]erordnung|Anordnung"),
          ("Gesetz", r"[Gg]esetz|[Gg]esetzbuch|Ordnung")]
-NOT_BELOW_PARAGRAF = ("Paragraf", "Anlage")   # an annex is beside the §§, not part of one (as in e11 and e13)
+NOT_BELOW_PARAGRAF = ("Paragraf", "Anlage")   # an annex is beside the §§, not part of one (as in q13 and q15)
 
 
 def kind_of(title: str) -> str:
@@ -157,7 +157,7 @@ def main() -> None:
     res["network"]["closure_sample"] = {"units": quantiles(closure_units), "other_laws": quantiles(closure_laws),
                                         "longest_shortest_chain": quantiles(depth)}
 
-    # ---------------------------------------------------------------- definitions (not in release 1.0.0: see E17)
+    # ---------------------------------------------------------------- definitions (not in release 1.0.0: see definitions_study.py)
     if (R / "definitions.parquet").exists():
         defs = pq.read_table(R / "definitions.parquet").to_pandas()
         res["definitions"] = {
@@ -205,7 +205,7 @@ def main() -> None:
         }
     print(json.dumps({k: (v if k != "network" else {kk: vv for kk, vv in v.items() if "top" not in kk})
                       for k, v in res.items()}, ensure_ascii=False, indent=1, default=str)[:6000])
-    write_result("e15_statistics", res)
+    write_result("graph_statistics", res)
 
 
 if __name__ == "__main__":

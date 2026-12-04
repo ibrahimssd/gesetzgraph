@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E13 Court layer: GesetzGraph's links from court decisions vs Open Legal Data's own case→law links.
+"""Q15–Q16 Court layer: GesetzGraph's links from court decisions vs Open Legal Data's own case→law links.
 
-    python eval/e13_courts.py        -> data/eval/e13_courts.json
+    python eval/q15_courts.py        -> data/eval/q15_courts.json
 
 Open Legal Data (OLD, dump-20260520) links 423,941 decisions to laws at § level (6.36M case→law edges). The court
 layer (gesetz_graph/decisions.py, data/decisions/) links the same decisions to the cited node. Both sides become
@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import DATA, pct, write_result                         # noqa: E402
-from e11_open_legal_data import DUMP, OLD, RELEASE, gg_unit, load_old_books, norm_num, old_unit   # noqa: E402
+from q13_open_legal_data import DUMP, OLD, RELEASE, gg_unit, load_old_books, norm_num, old_unit   # noqa: E402
 
 DECISIONS = DATA / "decisions"
 REF_RE = re.compile(r"^(?:§|Art\.?)\s*(?P<num>\d+[a-z]?)\b.*?\s(?P<law>[A-ZÄÖÜ][\wÄÖÜäöüß./-]*(?:\s\d{4})?)\s*$")
@@ -38,7 +38,7 @@ def main() -> None:
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
 
-    # laws: OLD book -> GesetzGraph code (as in E11), and abbreviations -> code (to read unlinked references)
+    # laws: OLD book -> GesetzGraph code (as in Q13), and abbreviations -> code (to read unlinked references)
     laws = pq.read_table(RELEASE / "laws.parquet", columns=["id", "jurabk", "amtabk", "url"]).to_pylist()
     by_jurabk = {r["jurabk"]: r["id"] for r in laws if r["jurabk"]}
     by_abbr = {**{(r["amtabk"] or "").lower(): r["id"] for r in laws if r["amtabk"]},
@@ -139,7 +139,7 @@ def main() -> None:
                                                           for y, (a, b) in sorted(year_drift.items())},
     }
     print(json.dumps({k: v for k, v in result.items() if k != "by"}, ensure_ascii=False, indent=1))
-    write_result("e13_courts", result)
+    write_result("q15_courts", result)
 
 
 if __name__ == "__main__":

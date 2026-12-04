@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""What changed between two snapshots of the graph (2019-06-10 -> 2026-05-01): changes.parquet and E14.
+"""What changed between two snapshots of the graph (2019-06-10 -> 2026-05-01): changes.parquet and eval/evolution_study.py.
 
     python -m gesetz_graph.changes OLD_KG NEW_KG [--out DIR]
         OLD_KG, NEW_KG: folders with codes_graph.pkl (e.g. data/kg-2019 and data/kg)

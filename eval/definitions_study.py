@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E17 Legal definitions: how many, which patterns, and do they agree with the citations that point to them?
+"""Legal definitions: how many, which patterns, and do they agree with the citations that point to them?
 
-    python -I eval/e17_definitions.py      -> data/eval/e17_definitions.json
+    python -I eval/definitions_study.py      -> data/eval/definitions_study.json
 
 Reads the build under test (data/kg: definitions.jsonl, citation_spans.jsonl, codes_graph.pkl). No annotation:
 
@@ -131,7 +131,7 @@ def main() -> None:
         "examples": examples,
     }
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, ensure_ascii=False, indent=1)[:3000])
-    write_result("e17_definitions", result)
+    write_result("definitions_study", result)
 
 
 if __name__ == "__main__":

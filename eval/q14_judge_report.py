@@ -2,14 +2,14 @@
 # Copyright 2026 Ibrahim Siddig
 """E10c What the two LLM judges say about the citation edges, and how far they can be trusted.
 
-    python -I eval/e10_judge_report.py [JUDGE …]     -> data/eval/e10_llm_judge.json, data/eval/judge/disagreements.csv
+    python -I eval/q14_judge_report.py [JUDGE …]     -> data/eval/q14_llm_judge.json, data/eval/judge/disagreements.csv
 
 JUDGE: the names of the judges' result files in data/eval/judge/ (default: DeepSeek-V4-Flash-0731,
 Qwen3.5-397B-A17B-FP8).
 
 1. Calibration (human gold from PaDaS-Lab): per judge, how often it accepts a correct link (sensitivity) and how
    often it rejects a near miss (specificity), with 95 % Wilson intervals.
-2. Precision on the E8 sample, which stands for all edges: per stratum and overall, weighted by the size of each
+2. Precision on the Q14 sample, which stands for all edges: per stratum and overall, weighted by the size of each
    stratum. strict = "correct", lenient = "correct" or "partly". For the two judges together: a lower bound (both
    say correct), an upper bound (at least one does), and, once the disagreements are checked by a person, the
    adjudicated precision (the verdict both agree on, else the person's).
@@ -100,7 +100,7 @@ def main() -> None:
     # 2./3. precision
     sheet = read_sheet()
     human = {i: r["human"].strip().lower() for i, r in sheet.items() if r.get("human", "").strip()}
-    sample = [i for i, it in items.items() if it["set"] in ("e8", "v1") and i in A and i in B]
+    sample = [i for i, it in items.items() if it["set"] in ("edges", "v1") and i in A and i in B]
     by_stratum = defaultdict(lambda: defaultdict(lambda: [0, 0]))
     disagreements = []
     for i in sample:
@@ -121,12 +121,12 @@ def main() -> None:
         for k, ok in checks.items():
             by_stratum[k][s][0] += ok
             by_stratum[k][s][1] += 1
-    e8 = {s for i in sample if items[i]["set"] == "e8" for s in [items[i]["stratum"]]}
+    q14 = {s for i in sample if items[i]["set"] == "edges" for s in [items[i]["stratum"]]}
     precision = {}
     for k, strata in by_stratum.items():
-        precision[k] = {"overall_e8": weighted({s: tuple(v) for s, v in strata.items() if s in e8}, population),
+        precision[k] = {"overall_edges": weighted({s: tuple(v) for s, v in strata.items() if s in q14}, population),
                         "v1_strata": {s: {"pct": pct(*v), "ci95": wilson(*v), "edges": v[1]}
-                                      for s, v in sorted(strata.items()) if s not in e8}}
+                                      for s, v in sorted(strata.items()) if s not in q14}}
     n_checked = sum(1 for i in disagreements if i in human)
     result["precision"] = precision
     result["disagreements"] = {"edges": len(disagreements), "checked_by_a_person": n_checked}
@@ -150,11 +150,11 @@ def main() -> None:
         w = csv.DictWriter(f, fieldnames=SHEET_COLUMNS)
         w.writeheader()
         w.writerows(rows)
-    write_result("e10_llm_judge", result)
+    write_result("q14_llm_judge", result)
     print(json.dumps({k: v for k, v in result.items() if k != "precision"}, ensure_ascii=False, indent=1))
     for k in ("both_correct", "either_correct", "adjudicated:strict", f"{a_name}:strict", f"{b_name}:strict"):
         if k in precision:
-            print(k, precision[k]["overall_e8"])
+            print(k, precision[k]["overall_edges"])
     print(f"-> {SHEET} ({len(rows)} rows, {n_checked} checked)")
 
 

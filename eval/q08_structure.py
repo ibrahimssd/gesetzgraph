@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E3 Structure plausibility: numbering, sentence boundaries, empty and repealed nodes (all nodes).
+"""Q8 Structure plausibility: numbering, sentence boundaries, empty and repealed nodes (all nodes).
 
-    python eval/e3_structure.py        -> data/eval/e3_structure.json
+    python eval/q08_structure.py        -> data/eval/q08_structure.json
 
 1. Numbering under each parent, in reading order: Absatz (1), (2), (2a), (3) ...; Nummer 1, 2, 2a ...;
    Buchstabe a, b, c ...; Unterbuchstabe aa, bb ... Reported: sequences that do not start at the first number,
@@ -224,7 +224,7 @@ def main() -> None:
         "satz_length_chars": {"p50": q(.5), "p90": q(.9), "p99": q(.99), "p999": q(.999), "max": lengths[-1]},
         "empty_text": dict(empty), "paragraf_repealed": dict(repealed), "repealed_examples": rep_examples,
     }
-    write_result("e3_structure", result)
+    write_result("q08_structure", result)
     print("numbering", result["numbering"])
     print("parents", result["parents_checked"])
     print("sentences", result["sentence_boundaries"])

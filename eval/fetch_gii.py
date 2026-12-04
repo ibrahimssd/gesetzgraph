@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Download the official XML (gesetze-im-internet.de) of every law in the graph, for experiment E2.
+"""Download the official XML (gesetze-im-internet.de) of every law in the graph, for experiment Q2.
 
     python eval/fetch_gii.py            # all laws of the graph; resumable (existing files are skipped)
     python eval/fetch_gii.py 50         # only the first 50 (a test)

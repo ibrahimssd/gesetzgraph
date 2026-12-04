@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E2 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
+"""Q2–Q3 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
 
-    python -I eval/e2_official_xml.py             -> data/eval/e2_official_xml.json
+    python -I eval/q02_official_xml.py             -> data/eval/q02_official_xml.json
 
 The XML is that of common.GII_SNAPSHOT (src/preprocess/fetch_gii_snapshot.py).
 
@@ -37,8 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (KG, SNAPSHOT, gii_xml_path, TOKEN_RE, children, corpus_record, law_records, load_graph, overlap,  # noqa: E402
                     pct, tokens, wilson, write_result)
-from e1_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
-from e4_citations import parse_ref                                                                           # noqa: E402
+from q01_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
+from q10_citations import parse_ref                                                                           # noqa: E402
 from gesetz_graph.tree import unit_label                                                                      # noqa: E402
 
 ABS_RE = re.compile(r"^\s*\((\d+[a-z]*)\)")
@@ -300,7 +300,7 @@ def main() -> None:
     result["sentence_gold_examples"] = random.sample(sat_examples, min(30, len(sat_examples)))
     result["unplaced_references"] = unplaced_references(g, gii_cache)
     result["no_text_and_repealed"] = no_text_and_repealed(g, gii_cache)
-    write_result("e2_official_xml", result)
+    write_result("q02_official_xml", result)
     print("laws", result["laws"])
     for k, v in result["per_scope"].items():
         print(f"{k:45} {v}")

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E5 External gold: references written by others, resolved against the graph.
+"""Q11 External gold: references written by others, resolved against the graph.
 
-    python eval/e5_external_gold.py        -> data/eval/e5_external_gold.json
+    python eval/q11_external_gold.py        -> data/eval/q11_external_gold.json
 
 A. PaDaS-Lab legal-reference-annotations (Darji et al. 2023; HF cache): 2,944 references with gold components
    (§/Art., Abs., Satz, Nr., Buchst.), two alternative spellings ("§ 11 (1)", "§ 11 I") and the cited Absatz's
@@ -31,7 +31,7 @@ from pathlib import Path
 import networkx as nx
 
 from common import DATA, children, law_records, load_api, overlap, pct, tokens, wilson, write_result
-from e4_citations import parse_ref
+from q10_citations import parse_ref
 
 HF_CACHE = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface"))
 BGH_CASES = Path(os.environ.get("BGH_CASES", Path.home() / "RAG-KG" / "data" / "experiment" / "cases.jsonl"))
@@ -349,7 +349,7 @@ def main() -> None:
     print("BGH", bgh.get("counts"), "| linked %", bgh.get("linked_pct"), "| full depth %",
           bgh.get("full_depth_pct_of_linked"))
     print("  unlinked", bgh.get("unlinked_reasons"), "\n  resolver vs pipeline", bgh.get("resolver_vs_pipeline"))
-    write_result("e5_external_gold", {"padas": padas, "bgh": bgh})
+    write_result("q11_external_gold", {"padas": padas, "bgh": bgh})
 
 
 if __name__ == "__main__":

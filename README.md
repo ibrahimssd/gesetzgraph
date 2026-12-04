@@ -43,7 +43,7 @@ More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
 | `src/preprocess/` | the official XML of one day (`fetch_gii_snapshot.py`) and its converter into the corpus format (`gii_to_records.py`); the corpus split into one file per law; NeuRIS download; amendment events from the QuantLaw archive (next release) |
 | `src/gesetz_graph/` | the builder: tree, Satz segmentation, citation linking, dates, definitions; the layers (court decisions, ELI, 2019 vs 2026); the release export ([README](src/gesetz_graph/README.md)) |
 | `gesetzgraph/` | the loader for the release files (`pip install .`) |
-| `eval/` | the quality checks E1–E17 and `paper_numbers.py`, which writes every reported number into the dataset card and `VALIDATION.md` ([README](eval/README.md)) |
+| `eval/` | the quality checks Q1–Q18 (`qNN_*.py`), the statistics, evolution and definitions studies, and `paper_numbers.py`, which writes every reported number into the dataset card and `VALIDATION.md` ([README](eval/README.md)) |
 | `dataset_card/` | templates of the dataset card and `VALIDATION.md` |
 | `examples/` | the quickstart notebook |
 | `explorer/` | a web app to browse the graph ([README](explorer/README.md)) |
@@ -71,7 +71,7 @@ The layers have their own commands (court decisions: `python -m gesetz_graph.dec
 `python -m gesetz_graph.eli`; 2019 vs 2026: `python -m gesetz_graph.changes`; amendment events, for the next release:
 `src/preprocess/amendment_events.py`), described in [src/gesetz_graph/README.md](src/gesetz_graph/README.md). The
 checks are in [eval/](eval/README.md). Outputs go to `data/` in this folder, or to `$BGKG_DATA` if set. A second
-build is byte-identical to the first (E7).
+build is byte-identical to the first (Q17).
 
 ## Licence
 
