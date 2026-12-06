@@ -58,7 +58,7 @@ g.nodes["STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a"]["text"]
 | `link_text.py` | `TextLinker`: the build's citation resolution for any text outside the graph (court decisions, benchmark questions), on the same trees and resolver, with spans and outcomes in the format of `citation_spans.jsonl` |
 | `decisions.py` | The court layer: links the citations of Open Legal Data's court decisions to graph nodes (`python -m gesetz_graph.decisions DUMP_DIR`), see "Court layer" below |
 | `changes.py` | What changed between two snapshots of the graph (`python -m gesetz_graph.changes OLD_KG NEW_KG`): per §/Absatz/Satz `unchanged`, `changed` (with the share of words kept), `added`, `removed`, `moved`; laws aligned by their BJNR number; edges added and removed; citations into changed §§ (amendment impact) |
-| `eli.py` | The official identifiers of NeuRIS (`python -m gesetz_graph.eli`): work and expression ELI per law, the LegalDocML.de eId per §/Absatz/Nummer/Buchstabe (matched by printed labels, never computed), and NeuRIS's sentences for the Q4 check; input from `preprocess/neuris_fetch.py` |
+| `eli.py` | The official identifiers of NeuRIS (`python -m gesetz_graph.eli`): work and expression ELI per law, the LegalDocML.de eId per §/Absatz/Nummer/Buchstabe (matched by printed labels, never computed), and NeuRIS's sentences for the Q2 check; input from `preprocess/neuris_fetch.py` |
 | `output.py` | Writes the graph (pkl + readable JSON), the structure file, the report, the citation spans and the temporal spans |
 
 The web app for browsing the graph is in its own folder, [`bundesrecht-kg/explorer/`](../../explorer/README.md).

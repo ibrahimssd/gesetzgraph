@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q10 Citation layer: detection coverage, resolution funnel, ref/target agreement, network sanity (all edges).
+"""Q3 Citation layer: detection coverage, resolution funnel, ref/target agreement, network sanity (all edges).
 
     python eval/q10_citations.py        -> data/eval/q10_citations.json
 

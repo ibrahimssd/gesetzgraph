@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q9 GII converter: does src/preprocess/gii_to_records.py parse the official XML as the bundesrecht corpus does?
+"""Q14 GII converter: does src/preprocess/gii_to_records.py parse the official XML as the bundesrecht corpus does?
 
     python -I eval/q09_gii_converter.py              -> data/eval/q09_gii_converter.json
 
 The release's records are converted by gii_to_records.py from the official XML (common.GII_SNAPSHOT). The bundesrecht
 corpus (snapshot common.REFERENCE_SNAPSHOT, kept as common.REFERENCE_CORPUS) parsed the same XML independently. This
-experiment converts the XML of every law that did not change after the corpus snapshot (GII `standangabe`, as in Q2)
+experiment converts the XML of every law that did not change after the corpus snapshot (GII `standangabe`, as in Q1)
 and compares the result with the corpus record of that law, field by field:
 
 - sections: the same section labels (`paragraf`) in the same order;

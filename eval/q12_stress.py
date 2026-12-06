@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q12 Stress tests: loading, API latency, citation round trip and negative tests, fuzzing, HTTP load, closure.
+"""Q15 Stress tests: loading, API latency, citation round trip and negative tests, fuzzing, HTTP load, closure.
 
     python eval/q12_stress.py            all parts  -> data/eval/q12_stress.json
     python eval/q12_stress.py http       one part (load | api | roundtrip | fuzz | http | closure)

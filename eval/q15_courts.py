@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q15–Q16 Court layer: GesetzGraph's links from court decisions vs Open Legal Data's own case→law links.
+"""Q7, Q16 Court layer: GesetzGraph's links from court decisions vs Open Legal Data's own case→law links.
 
     python eval/q15_courts.py        -> data/eval/q15_courts.json
 
@@ -38,7 +38,7 @@ def main() -> None:
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
 
-    # laws: OLD book -> GesetzGraph code (as in Q13), and abbreviations -> code (to read unlinked references)
+    # laws: OLD book -> GesetzGraph code (as in Q5), and abbreviations -> code (to read unlinked references)
     laws = pq.read_table(RELEASE / "laws.parquet", columns=["id", "jurabk", "amtabk", "url"]).to_pylist()
     by_jurabk = {r["jurabk"]: r["id"] for r in laws if r["jurabk"]}
     by_abbr = {**{(r["amtabk"] or "").lower(): r["id"] for r in laws if r["amtabk"]},

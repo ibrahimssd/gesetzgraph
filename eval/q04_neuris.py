@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q4–Q7 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
+"""Q2, Q10–Q12 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
 
     python eval/q04_neuris.py      -> data/eval/q04_neuris.json
 
@@ -9,8 +9,8 @@ Reads data/eli/ (gesetz_graph.eli: laws_eli.parquet, node_eids.parquet, sentence
 1. Sentences. NeuRIS (the federal legal information portal) marks the end of every sentence in its LegalDocML.de XML
    (`<akn:marker refersTo="satzende"/>`). GesetzGraph's Satz level is derived by its own splitter. For every Absatz
    aligned with a NeuRIS paragraph, both sides are compared by the start of each sentence (its first five words, as in
-   Q2): start recall (official sentences whose start GesetzGraph has), start precision, Absätze that agree exactly.
-   This is the check of Q3 (8 laws with printed sentence numbers) on every law NeuRIS holds.
+   Q1): start recall (official sentences whose start GesetzGraph has), start precision, Absätze that agree exactly.
+   This is the check of Q9 (8 laws with printed sentence numbers) on every law NeuRIS holds.
 2. Reach. Laws with a NeuRIS ELI; units with an eId, per type; laws NeuRIS does not hold (BGB, GG, … in 2026).
 3. Reference markup. How many of NeuRIS's LegalDocML.de files contain a reference element (`<akn:ref>`), and whether
    any points outside its own document: does the official source already link provisions? (It does not.)

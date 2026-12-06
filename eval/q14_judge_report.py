@@ -9,7 +9,7 @@ Qwen3.5-397B-A17B-FP8).
 
 1. Calibration (human gold from PaDaS-Lab): per judge, how often it accepts a correct link (sensitivity) and how
    often it rejects a near miss (specificity), with 95 % Wilson intervals.
-2. Precision on the Q14 sample, which stands for all edges: per stratum and overall, weighted by the size of each
+2. Precision on the Q6 sample, which stands for all edges: per stratum and overall, weighted by the size of each
    stratum. strict = "correct", lenient = "correct" or "partly". For the two judges together: a lower bound (both
    say correct), an upper bound (at least one does), and, once the disagreements are checked by a person, the
    adjudicated precision (the verdict both agree on, else the person's).

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q8 Structure plausibility: numbering, sentence boundaries, empty and repealed nodes (all nodes).
+"""Q13 Structure plausibility: numbering, sentence boundaries, empty and repealed nodes (all nodes).
 
     python eval/q08_structure.py        -> data/eval/q08_structure.json
 

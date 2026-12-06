@@ -25,7 +25,7 @@ TEMP = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval"   # dow
 GII_XML = TEMP / "gii_xml"                                       # older layout: one file per law (fetched before 2026-12-03)
 SNAPSHOT = "2026-12-03"                                          # the day the release's official XML was fetched
 GII_SNAPSHOT = TEMP.parent / "gii-snapshots" / SNAPSHOT          # that XML: items/<slug>/<doknr>.xml (fetch_gii_snapshot.py)
-REFERENCE_SNAPSHOT = "2026-05-01"                                # the bundesrecht corpus, kept as a reference (Q9)
+REFERENCE_SNAPSHOT = "2026-05-01"                                # the bundesrecht corpus, kept as a reference (Q14)
 REFERENCE_CORPUS = DATA / "hf" / f"bundesrecht-corpus-{REFERENCE_SNAPSHOT}" / "gesetze.jsonl"
 
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "explorer")]       # gesetz_graph and graph_api
@@ -71,7 +71,7 @@ def gii_xml_path(rec: dict) -> Path:
 
 
 def reference_records() -> dict[str, dict]:
-    """The records of the bundesrecht corpus (REFERENCE_CORPUS) by jurabk: the reference Q9 compares our converter with."""
+    """The records of the bundesrecht corpus (REFERENCE_CORPUS) by jurabk: the reference Q14 compares our converter with."""
     out = {}
     with REFERENCE_CORPUS.open(encoding="utf-8") as f:
         for line in f:

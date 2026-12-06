@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q13 Open Legal Data: how do GesetzGraph's citation edges compare with the law→law edges of Open Legal Data?
+"""Q5 Open Legal Data: how do GesetzGraph's citation edges compare with the law→law edges of Open Legal Data?
 
     python -I eval/q13_open_legal_data.py --download     # once: the two OLD datasets into $BGKG_TEMP/eval/openlegaldata
     python -I eval/q13_open_legal_data.py                -> data/eval/q13_open_legal_data.json

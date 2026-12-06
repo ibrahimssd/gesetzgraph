@@ -80,7 +80,7 @@ def collect() -> dict:
     n.update(report_numbers())
     n["not_linked"] = sum(v for k, v in n.items() if k.startswith("nl_") and k[3:] in NOT_LINKED)
     n["nl_other"] = sum(n.get(f"nl_{k}", 0) for k in OTHER_NOT_LINKED)      # small reasons, one row in the paper
-    # share of the single references found in the laws that were linked (Q10 funnel; a reference to the citing unit
+    # share of the single references found in the laws that were linked (Q3 funnel; a reference to the citing unit
     # itself is left out; "already_linked" = an earlier reference in the same text already made the edge)
     funnel = q10.get("funnel_outcomes", {})
     if funnel:
@@ -141,7 +141,7 @@ def collect() -> dict:
     n["q11_padas_exist"] = q11.get("padas", {}).get("gold_node_exists", {}).get("ok")
     n["pct_q11_bgh"] = q11.get("bgh", {}).get("linked_pct")
     n["q11_bgh_cases"] = 12037
-    # Q9: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
+    # Q14: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
     n["pct_q9_units_identical"] = q9.get("rates_pct", {}).get("units_identical_ignoring_spaces")
     n["q9_units"] = q9.get("counts", {}).get("units")
     n["q9_laws"] = q9.get("counts", {}).get("laws_compared")
@@ -171,7 +171,7 @@ def collect() -> dict:
 
 
 def layer_numbers(c: dict) -> dict:
-    """The linked layers and their checks: ELI (Q4), the court layer (Q15), 2019 vs 2026 (evolution_study),
+    """The linked layers and their checks: ELI (Q11), the court layer (Q7), 2019 vs 2026 (evolution_study),
     statistics (graph_statistics) and definitions (definitions_study). `c`: the counts of the release's MANIFEST."""
     import pyarrow.parquet as pq
     q4, q15, evolution, graph_stats, def_study = (load(x) for x in ("q04_neuris", "q15_courts", "evolution_study", "graph_statistics",
@@ -264,7 +264,7 @@ def layer_numbers(c: dict) -> dict:
 
 
 def old_numbers(q13: dict) -> dict:
-    """Q13 (Open Legal Data): unit pairs on both sides, why OLD-only pairs differ, recall, depth of shared edges."""
+    """Q5 (Open Legal Data): unit pairs on both sides, why OLD-only pairs differ, recall, depth of shared edges."""
     if not q13:
         return {}
     a, g = q13["agreement_all"], q13["old_only_summary"]["old_only_groups"]
@@ -288,7 +288,7 @@ def old_numbers(q13: dict) -> dict:
 
 
 def judge_numbers(q14: dict) -> dict:
-    """Q14 (LLM judges, optional): calibration per judge (a = first, b = second), precision bounds, agreement."""
+    """Q6 (LLM judges, optional): calibration per judge (a = first, b = second), precision bounds, agreement."""
     if not q14:
         return {}
     out = {}

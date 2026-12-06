@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q2–Q3 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
+"""Q1, Q9 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
 
     python -I eval/q02_official_xml.py             -> data/eval/q02_official_xml.json
 
