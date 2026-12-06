@@ -173,7 +173,7 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 | `label` | the annex label, as in the ID | `"Anlage 2"` |
 | `titel` | its heading | `"(zu § 41 Absatz 1) Vorschriftzeichen"` |
 | `text` | the whole text | `"Abschnitt 1 Allgemeine Verkehrsregeln …"` |
-| `text_source` | where the text comes from: the law's `source`, or `gii_xml` where `preprocess/annex_texts.py` replaced an annex that the bundesrecht corpus stores only as "(Fundstelle: …)" (in builds from that corpus) | `"gii_xml"` |
+| `text_source` | where the text comes from: the law's `source`, or `gii_xml` where the official XML replaced an annex that the bundesrecht corpus stores only as "(Fundstelle: …)" (in builds from that corpus) | `"gii_xml"` |
 
 **Absatz** – one "(n)" of a §. A § without any "(n)" gets one Absatz per corpus block.
 

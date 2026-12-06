@@ -561,7 +561,7 @@ def add_code(graph: nx.DiGraph, record: dict, graph_id: str, segmenter,
     Returns (tally, absatz_index). `absatz_index` maps (Paragraf ID, absatz_key(corpus text)) to the
     Absatz node, so citations resolved by bundesrecht can be placed on the right node.
     annex_texts: annex label -> text from the official XML, used for annexes whose corpus text is only
-    "(Fundstelle: …)" (preprocess/annex_texts.py). source: where the record comes from ("bundesrecht" or "gii_xml").
+    "(Fundstelle: …)" (only in builds from the bundesrecht corpus). source: where the record comes from ("bundesrecht" or "gii_xml").
     """
     tally, absatz_index = Tally(), {}
     if ROOT_ID not in graph:
