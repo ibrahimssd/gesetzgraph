@@ -328,20 +328,22 @@ vom …", "a.F."), whether a law was amended after a decision that cites it, and
 
 There is no new annotation: the labels are the legislator's own references, and the checks measure whether they
 were resolved faithfully, against sources GesetzGraph is not built from. The numbers (Q1, Q2, …) are those of
-`VALIDATION.md`, which gives each one's method, script and result; the result files are in `quality/`.
+`VALIDATION.md`, which gives each one's method, script and result; the result files are in `quality/`. The column
+*Paper* gives the number of the same check in the GesetzGraph paper (WWW 2027), which numbers its checks in its own
+order (– = not in the paper).
 
-| Check | Against | Result |
-|---|---|---|
-| Q1 text kept | the parsed records | {{pct_q1_word_recall}} % of the words, nothing added |
-| Q2 text | the official XML, read by an independent parser | recall {{pct_q2_recall}} %, precision {{pct_q2_precision}} % |
-| Q4 sentence ends | NeuRIS's sentence-end markers ({{q4_sentences}} sentences, {{q4_absaetze}} Absätze) | F1 {{pct_q4_satz_f1}} %; {{pct_q4_absatz_exact}} % of the Absätze split exactly alike |
-| Q9 parser | bundesrecht's own parse of 2026-05-01 ({{q9_units}} §§ of {{q9_laws}} laws unchanged since) | {{pct_q9_units_identical}} % of the §§ identical; words: recall {{pct_q9_recall}} %, precision {{pct_q9_precision}} % |
-| Q10 citation edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
-| Q11 annotated references | the PaDaS-Lab reference annotations ({{q11_padas_evaluated}} of their {{q11_padas_rows}} references cite federal law with one target) | for {{pct_q11_padas}} % of them the cited unit exists in the graph |
-| Q13 law → law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
-| Q14 two LLM judges (supporting only) | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
-| Q15 decision → law | Open Legal Data's case citations of the laws in the graph ({{q15_old_triples}} decision–law–§ triples; {{q15_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_q15_recall}} %; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
-| Q17 rebuild | a second build | byte-identical: {{q17_identical}} |
+| Check | Paper | Against | Result |
+|---|---|---|---|
+| Q1 text kept | – | the parsed records | {{pct_q1_word_recall}} % of the words, nothing added |
+| Q2 text | Q1 | the official XML, read by an independent parser | recall {{pct_q2_recall}} %, precision {{pct_q2_precision}} % |
+| Q4 sentence ends | Q2 | NeuRIS's sentence-end markers ({{q4_sentences}} sentences, {{q4_absaetze}} Absätze) | F1 {{pct_q4_satz_f1}} %; {{pct_q4_absatz_exact}} % of the Absätze split exactly alike |
+| Q9 parser | – | bundesrecht's own parse of 2026-05-01 ({{q9_units}} §§ of {{q9_laws}} laws unchanged since) | {{pct_q9_units_identical}} % of the §§ identical; words: recall {{pct_q9_recall}} %, precision {{pct_q9_precision}} % |
+| Q10 citation edges | Q3 | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
+| Q11 annotated references | Q4 | the PaDaS-Lab reference annotations ({{q11_padas_evaluated}} of their {{q11_padas_rows}} references cite federal law with one target) | for {{pct_q11_padas}} % of them the cited unit exists in the graph |
+| Q13 law → law | Q5 | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
+| Q14 two LLM judges (supporting only) | Q6 | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
+| Q15 decision → law | Q7 | Open Legal Data's case citations of the laws in the graph ({{q15_old_triples}} decision–law–§ triples; {{q15_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_q15_recall}} %; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
+| Q17 rebuild | § 3.2 (text) | a second build | byte-identical: {{q17_identical}} |
 
 **Known limits**
 
