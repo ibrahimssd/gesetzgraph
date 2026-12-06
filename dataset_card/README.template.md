@@ -35,8 +35,11 @@ configs:
 # GesetzGraph {{version}}: a sentence-level citation graph of German federal law
 
 German statutes cite each other below the level of the section: "§ 36 Absatz 4 der StVZO", "Satz 1 gilt
-entsprechend". GesetzGraph resolves these references to the unit they name. Every law is a tree, from the law down to
-the sentence and the lettered item, and every reference that can be resolved without guessing is an edge to that unit.
+entsprechend". GesetzGraph resolves these references to the unit they name. It is a structure-driven knowledge graph (KG),
+the design of [Siddig et al. 2026](https://ceur-ws.org/Vol-4312/paper26/) extended from 58 codes to {{n_Code}}
+documents and to links between laws, with two edge types: `contains` for the hierarchy and `cites` for
+cross-references. Every law is a tree, from the law down to the sentence and the sub-letter (Unterbuchstabe), and
+every reference that can be resolved without guessing is an edge to that unit.
 
 **What you get**
 
@@ -151,9 +154,9 @@ Each law is a tree of units, connected by `contains` edges:
 | Paragraf | a section, "§ 5" (or an article, "Art. 3") | {{n_Paragraf}} | `STGB::§ 5`, `GG::Art 3` |
 | Absatz | a numbered subsection, "(1)" | {{n_Absatz}} | `STGB::§ 5::Abs 1` |
 | Satz | a sentence of an Absatz, with the lists it introduces | {{n_Satz}} (+ {{n_Satz_placeholder}} of repealed units, text "(weggefallen)") | `STGB::§ 5::Abs 1::Satz 1` |
-| Nummer | a numbered item, "1." | {{n_Nummer}} | `…::Satz 1::Nr 3` |
-| Buchstabe | a lettered item, "a)" | {{n_Buchstabe}} | `…::Nr 3::Buchst a` |
-| Unterbuchstabe | a double-lettered item, "aa)" | {{n_Unterbuchstabe}} | `…::Buchst a::Doppelbuchst aa` |
+| Nummer | a number: a numbered item, "1." | {{n_Nummer}} | `…::Satz 1::Nr 3` |
+| Buchstabe | a letter: a lettered item, "a)" | {{n_Buchstabe}} | `…::Nr 3::Buchst a` |
+| Unterbuchstabe | a sub-letter, "aa)" | {{n_Unterbuchstabe}} | `…::Buchst a::Doppelbuchst aa` |
 | Textabschnitt | a section of a document without § or Art. (Bekanntmachung, Anordnung, Erlass, …): "I.", "1." or untitled text | {{n_Textabschnitt}} | `AARKZUSTANO::Textabschnitt I` |
 | Anlage | an annex ("Anlage 2", "Anhang I", "Muster 3") | {{n_Anlage}} | `STVO2013::Anlage 2` |
 
@@ -200,7 +203,7 @@ as its text ("(weggefallen)", "(aufgehoben)", "-"), so the numbering stays and c
 
 ## Citation edges
 
-An edge goes from the unit that contains a reference (a Satz, Nummer, Buchstabe, Unterbuchstabe or Anlage) to the
+A citation edge (`cites`, a cross-reference) goes from the unit that contains a reference (a Satz, Nummer, Buchstabe, Unterbuchstabe or Anlage) to the
 unit it names. A reference is linked only if the [bundesrecht](https://github.com/harshildarji/bundesrecht) resolver,
 reading the same parsed texts, confirms its law and its §, and only as deep as the reference is confirmed and names: "§ 13 MünzG" links to the §,
 even where the § has a single Absatz. Where the resolver's view of a law differs

@@ -1,13 +1,15 @@
 # GesetzGraph
 
-A sentence-level citation graph of German federal law. Every law is a strict tree from the law down to the sentence
-(Satz) and the lettered sub-item, and every reference in the text that can be resolved without guessing is an edge to
-the unit it names:
+A sentence-level citation graph of German federal law: a structure-driven knowledge graph (KG), the design of
+[Siddig et al. 2026](https://ceur-ws.org/Vol-4312/paper26/) extended from 58 codes to 5,973 documents and to links
+between laws. Every law is a strict tree
+from the law down to the sentence (Satz) and the sub-letter (Unterbuchstabe), and every reference in the text that can
+be resolved without guessing is an edge to the unit it names:
 
 - **Structure (`contains`):** Code → Titel → Paragraf (§ / Art.) → Absatz → Satz → Nummer → Buchstabe →
   Unterbuchstabe, plus Textabschnitt (documents without § or Art.) and Anlage (annexes), with readable node IDs such as
   `STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a`.
-- **Citations (`cites`):** each edge records the reference string, the cited level and how it was resolved; every
+- **Citations (`cites`, cross-references):** each edge records the reference string, the cited depth and how it was resolved; every
   reference that is not linked is logged with its reason. In the build, edges also say which version a reference
   names (`version_clause`) where the text says so; the release adds this with the next version.
 - **Linked layers** (separate tables, keyed by node ID): citations of 424k court decisions (Open Legal Data) resolved to
