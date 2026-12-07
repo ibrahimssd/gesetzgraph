@@ -332,17 +332,17 @@ were resolved faithfully, mostly against sources GesetzGraph is not built from. 
 GesetzGraph paper; `VALIDATION.md` lists them with 5 further checks (Q10–Q14), each with its method, script and
 result; the result files are in `quality/`.
 
-| Check | Against | Result |
+| Check | Question | Result |
 |---|---|---|
-| Q1 official XML | the official XML, read by an independent parser | recall {{pct_q2_recall}} %, precision {{pct_q2_precision}} % |
-| Q2 sentence ends | NeuRIS's sentence-end markers ({{q4_sentences}} sentences, {{q4_absaetze}} Absätze) | full sentences, word for word: F1 {{pct_q4_satz_f1}} %; {{pct_q4_absatz_exact}} % of the Absätze identical |
-| Q3 edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
-| Q4 PaDaS | the PaDaS-Lab reference annotations ({{q11_padas_evaluated}} of their {{q11_padas_rows}} references cite federal law with one target) | for {{pct_q11_padas}} % of them the cited unit exists in the graph |
-| Q5 references within a law | Open Legal Data's citation graph | recall {{pct_old_recall}} % over the {{pct_old_supported}} % of pairs that the citing provision's text supports |
-| Q6 LLM judges (supporting only) | two local LLMs, on {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
-| Q7 court → law | Open Legal Data's case citations of the laws in the graph ({{q15_old_triples}} decision–law–§ triples; {{q15_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_q15_recall}} %; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
-| Q8 ELIs | NeuRIS's ELIs, derived from each law's promulgation reference (year and page) | not reliable: {{pct_eli_template_match}} % reproduced; a unique ELI for only {{eli_missing_unique}} of the {{laws_without_eli}} laws without one |
-| Q9 second parser | bundesrecht's own parse of the official XML ({{q9_laws}} laws unchanged since its corpus) | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical, ignoring spacing |
+| Q1 official XML | Does the graph hold the official §§, Absätze, list items and words, as a separate parser reads them? | {{pct_q2_recall}} % of the official words kept (recall), {{pct_q2_precision}} % of ours official (precision) |
+| Q2 sentence ends | Do our sentences match the {{q4_sentences}} that NeuRIS marks, in {{q4_absaetze}} Absätze, word for word? (NeuRIS serves other versions than the snapshot.) | {{pct_q4_satz_f1}} % of the sentences match (F1); all match in {{pct_q4_absatz_exact}} % of the Absätze |
+| Q3 edges | Does each edge reach the unit its reference names? | {{pct_ref_exact}} % of the edges match in law, § and every deeper level named |
+| Q4 PaDaS | Does the graph have the units that annotated references to federal law name? ({{q11_padas_evaluated}} of the {{q11_padas_rows}} references in the PaDaS-Lab annotations cite federal law with one target.) | {{pct_q11_padas}} % of the named units exist in the graph |
+| Q5 references within a law | How many of Open Legal Data's links between a law's provisions do we find? Counted: the {{pct_old_supported}} % that the citing provision's text supports. | {{pct_old_recall}} % of the counted links found (recall) |
+| Q6 LLM judges (supporting only) | Do two local LLMs, calibrated on PaDaS, find {{judge_edges}} sampled edges correct? | {{pct_judge_low}} % correct for both LLMs, {{pct_judge_high}} % for at least one |
+| Q7 court → law | How many of Open Legal Data's {{q15_old_triples}} links from a decision to a § of a law in the graph do we find? ({{q15_old_out_of_scope}} more cite laws not in the graph.) | {{pct_q15_recall}} % of the links found (recall); at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
+| Q8 ELIs | Can a missing ELI be derived from the law's gazette reference (year, page)? Tested on the {{laws_with_eli}} laws that have one. | not reliably: {{pct_eli_template_match}} % derived correctly; of the {{laws_without_eli}} missing, {{eli_missing_unique}} get a unique one |
+| Q9 second parser | Does bundesrecht's parser read the official XML as ours does, in the {{q9_laws}} laws unchanged since its corpus? | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical (ignoring spacing) |
 
 **Known limits**
 
