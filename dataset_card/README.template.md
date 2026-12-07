@@ -53,7 +53,7 @@ every reference that can be resolved without guessing is an edge to that unit.
 - **References not linked are listed too**, each with the reason ({{not_linked}} in the laws), so nothing is guessed.
 - **Linked layers:** {{court_links}} citations from {{court_decisions}} court decisions resolved to the same units;
   the official ELI identifiers of {{laws_with_eli}} laws.
-- **Checked without annotators**, against sources the graph is not built from (see [Quality](#quality) and
+- **Checked without annotators**, mostly against sources the graph is not built from (see [Quality](#quality) and
   `VALIDATION.md`).
 
 **One edge, as an example.** The winter-tyre rule of the road traffic regulations (StVO, § 2 Abs. 3a Satz 1) says
@@ -328,7 +328,7 @@ vom …", "a.F."), whether a law was amended after a decision that cites it, and
 ## Quality
 
 There is no new annotation: the labels are the legislator's own references, and the checks measure whether they
-were resolved faithfully, against sources GesetzGraph is not built from. Q1–Q9 are the checks reported in the
+were resolved faithfully, mostly against sources GesetzGraph is not built from. Q1–Q9 are the checks reported in the
 GesetzGraph paper; `VALIDATION.md` lists them with 5 further checks (Q10–Q14), each with its method, script and
 result; the result files are in `quality/`.
 
@@ -336,12 +336,12 @@ result; the result files are in `quality/`.
 |---|---|---|
 | Q1 official XML | the official XML, read by an independent parser | recall {{pct_q2_recall}} %, precision {{pct_q2_precision}} % |
 | Q2 sentence ends | NeuRIS's sentence-end markers ({{q4_sentences}} sentences, {{q4_absaetze}} Absätze) | full sentences, word for word: F1 {{pct_q4_satz_f1}} %; {{pct_q4_absatz_exact}} % of the Absätze identical |
-| Q3 citation edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
-| Q4 annotated references (PaDaS) | the PaDaS-Lab reference annotations ({{q11_padas_evaluated}} of their {{q11_padas_rows}} references cite federal law with one target) | for {{pct_q11_padas}} % of them the cited unit exists in the graph |
+| Q3 edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
+| Q4 PaDaS | the PaDaS-Lab reference annotations ({{q11_padas_evaluated}} of their {{q11_padas_rows}} references cite federal law with one target) | for {{pct_q11_padas}} % of them the cited unit exists in the graph |
 | Q5 references within a law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
-| Q6 two LLM judges (supporting only) | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
+| Q6 LLM judges (supporting only) | two local LLMs, on {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
 | Q7 court → law | Open Legal Data's case citations of the laws in the graph ({{q15_old_triples}} decision–law–§ triples; {{q15_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_q15_recall}} %; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
-| Q8 ELI template | NeuRIS's ELIs, derived from each law's promulgation reference | not reliable: {{pct_eli_template_match}}–{{pct_eli_rules_match}} % reproduced; a unique ELI for only {{eli_missing_unique}} of the {{laws_without_eli}} laws without one |
+| Q8 ELIs | NeuRIS's ELIs, derived from each law's promulgation reference | not reliable: {{pct_eli_template_match}}–{{pct_eli_rules_match}} % reproduced; a unique ELI for only {{eli_missing_unique}} of the {{laws_without_eli}} laws without one |
 | Q9 second parser | bundesrecht's own parse of the official XML ({{q9_laws}} laws unchanged since its corpus) | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical, ignoring spacing |
 
 **Known limits**
