@@ -174,12 +174,12 @@ def layer_numbers(c: dict) -> dict:
                   "eli_paragraf": a["paragraf"],
                   "eli_absatz": a["absatz"], "eli_items": a["nummer"] + a["buchstabe"] + a["unterbuchstabe"]})
         rm = neuris.get("reference_markup") or {}
-        et = neuris.get("eli_template") or {}
-        n.update({"eli_template_match": et.get("template_match"), "pct_eli_template_match": et.get("pct_template_match"),
-                  "pct_eli_extended_match": et.get("pct_extended_match"),
-                  "eli_missing_none": et.get("no_eli: nothing derived"),
-                  "eli_missing_shared": et.get("no_eli: derived, shared with another law"),
-                  "eli_missing_unique": et.get("no_eli: derived, unique")})
+        guess = neuris.get("eli_guess") or {"known": {}, "missing": {}}
+        n["pct_eli_reproduced"] = guess["known"].get("reproduced_pct")
+        gm = guess["missing"]
+        n.update({"eli_missing_shared": gm.get("another_laws_too", 0), "eli_missing_no_guess": gm.get("no_guess", 0),
+                  "eli_missing_year": gm.get("year_unclear", 0), "eli_missing_unconfirmed": gm.get("one_clear_guess", 0)})
+        n["eli_missing_none"] = n["eli_missing_no_guess"] + n["eli_missing_year"]
         n.update({"neuris_files": rm.get("files"), "neuris_files_with_ref": rm.get("files_with_ref"),
                   "neuris_refs_outside_document": rm.get("refs_outside_document")})
     if courts:

@@ -15,10 +15,9 @@ Reads data/eli/ (gesetz_graph.eli: laws_eli.parquet, node_eids.parquet, sentence
 2. Reach. Laws with a NeuRIS ELI; units with an eId, per type; laws NeuRIS does not hold (BGB, GG, … in 2026).
 3. Reference markup. How many of NeuRIS's LegalDocML.de files contain a reference element (`<akn:ref>`), and whether
    any points outside its own document: does the official source already link provisions? (It does not.)
-4. ELI template. Could the work ELI be derived from the promulgation reference ("BGBl I 2013, 367" ->
-   eli/bund/bgbl-1/2013/s367)? Share of NeuRIS's own work ELIs the template reproduces (and, for
-   comparison, with more rules), and what it gives the laws NeuRIS lacks: the evidence for minting no ELI for them (only the
-   official publisher mints ELIs, and they cannot be derived reliably).
+4. Missing ELIs. Could the ELIs that NeuRIS lacks be guessed from the laws' gazette references ("BGBl I 2013, 367" ->
+   eli/bund/bgbl-1/2013/s367)? How many laws would get another law's ELI, none, or one that nobody can confirm: the
+   evidence for minting none (only the official publisher does).
 """
 from __future__ import annotations
 
@@ -44,56 +43,57 @@ def sentence_words(text: str) -> tuple:
     return tuple(TOKEN_RE.findall(LEFTOVER_NUMBER_RE.sub("", ABS_RE.sub("", text or ""))))
 
 
-def simple_eli(fundstelle: str) -> str | None:
-    """The template: "BGBl I 2013, 367" -> eli/bund/bgbl-1/2013/s367 (year and first page); None if it does not apply."""
-    m = re.match(r"BGBl (I|II) (\d{4}), (\d+)", fundstelle)
-    return f"eli/bund/bgbl-{len(m.group(1))}/{m.group(2)}/s{m.group(3)}" if m else None
+def guess_eli(fundstelle: str) -> tuple[str, str] | None:
+    """(the work ELI that NeuRIS's pattern gives a gazette reference, the gazette's year); None if the pattern does not
+    apply (Reichsgesetzblatt, GDR gazette, …). Corrections ("; 1989 I 254", "(1994 I 2439)") are ignored.
+    - until 2022, the page, within a larger act the law's own: "BGBl I 1991, 1606, 1677" -> …/bgbl-1/1991/s1677
+    - since 2023, the issue and the law's page in it: "BGBl I 2026, Nr. 139, 33" -> …/bgbl-1/2026/139-33
+    - Bundesanzeiger: "BAnz AT 23.12.2014 V1" -> …/banz-at/2014/1223v1; "BAnz 1990, Nr 168, 4613" -> …/banz/1990/168-4613"""
+    f = re.sub(r"\s*[;(\[].*$", "", fundstelle).strip()
+    if m := re.match(r"BGBl\.? ?(I{1,2})? ?(\d{4}) ?,? ?(Nr\.? ?)?(.+)$", f):
+        part, year, issue, rest = m.groups()
+        numbers = re.findall(r"\d+[a-z]?", rest)
+        if not numbers:
+            return None
+        number = "-".join(dict.fromkeys((numbers[0], numbers[-1]))) if issue else f"s{numbers[-1]}"
+        return f"eli/bund/bgbl{f'-{len(part)}' if part else ''}/{year}/{number}", year
+    if m := re.match(r"BAnz AT (\d\d)\.(\d\d)\.(\d{4}) V(\d+)", f):
+        return f"eli/bund/banz-at/{m[3]}/{m[2]}{m[1]}v{m[4]}", m[3]
+    if m := re.match(r"BAnz (\d{4}),? Nr\.? ?(\d+)(?:, (\d+))?", f):
+        return f"eli/bund/banz/{m[1]}/{m[2]}{f'-{m[3]}' if m[3] else ''}", m[1]
+    return None
 
 
-def extended_eli(fundstelle: str) -> str | None:
-    """The template with two more rules: the law's own page within a larger act ("1991, 1606, 1677" -> …/1991/s1677),
-    and since 2023 the issue ("2026, Nr. 208" -> …/2026/208; "Nr. 139, 33" -> …/139-33)."""
-    m = re.match(r"BGBl\.? (I|II) (\d{4}),? (Nr\.? ?)?(\d+)(?:, (\d+))?", fundstelle)
-    if not m:
-        return None
-    part, year, issue, first, own = m.groups()
-    number = f"{first}-{own}" if issue and own else first if issue else f"s{own or first}"
-    return f"eli/bund/bgbl-{len(part)}/{year}/{number}"
-
-
-def eli_template(eli_path: Path) -> dict:
-    """How many work ELIs equal the template (`simple_eli`, and with more rules `extended_eli`) of the law's
-    `fundstelle`, and what the template gives the laws without an ELI: none, one that another law has or gets too, or a
-    unique one (which only the publisher could confirm).
+def eli_guess(eli_path: Path) -> dict:
+    """Can the ELIs that NeuRIS lacks be guessed from the laws' gazette references (`guess_eli`)? For each law without an
+    ELI: the guess is another law's too (several laws on one page), there is none, its year is unclear (enacted in one
+    year, published in the next: NeuRIS takes now the one, now the other), or it is one clear guess, which only the
+    publisher can confirm. For comparison, how many official ELIs the pattern reproduces.
     The ELIs come from the ELI layer (data/eli/laws_eli.parquet); `fundstelle` from the build's law nodes (it is not
     in release 1.0.0: the laws' dates and references come with the next release). Laws in the build's order."""
     import pyarrow.parquet as pq
     eli_work = dict(zip(*pq.read_table(eli_path, columns=["law", "eli_work"]).to_pydict().values()))
     g = load_graph()
-    laws = [{"fundstelle": g.nodes[c].get("fundstelle") or "", "eli_work": eli_work.get(c)} for c in g.successors("Root")]
-    derived = Counter(simple_eli(r["fundstelle"]) for r in laws)
-    official = {r["eli_work"] for r in laws if r["eli_work"]}
-    c, examples = Counter(), {}
-    for r in laws:
-        guess = simple_eli(r["fundstelle"])
-        if not r["eli_work"]:
-            c["no_eli: " + ("nothing derived" if guess is None else
-                            "derived, shared with another law" if derived[guess] > 1 or guess in official else
-                            "derived, unique")] += 1
+    laws = []
+    for code in g.successors("Root"):
+        d = g.nodes[code]
+        guess, year = guess_eli(d.get("fundstelle") or "") or (None, None)
+        laws.append((code, d.get("fundstelle"), guess, year == (d.get("ausfertigung_datum") or "")[:4], eli_work.get(code)))
+    guesses = Counter(guess for _, _, guess, _, _ in laws if guess)
+    official = set(eli_work.values())
+    known, missing, examples = Counter(), Counter(), {}
+    for code, fundstelle, guess, same_year, eli in laws:
+        if eli:
+            known["laws"] += 1
+            known["reproduced"] += guess == eli
             continue
-        c["laws_with_eli"] += 1
-        c["extended_match"] += extended_eli(r["fundstelle"]) == r["eli_work"]
-        if guess == r["eli_work"]:
-            c["template_match"] += 1
-        else:
-            kind = ("no page reference (since 2023: issue number)" if not guess and "Nr" in r["fundstelle"]
-                    else "historical (date + FNA number)" if "/hist/" in r["eli_work"]
-                    else "other gazette (BAnz, …)" if not guess
-                    else "another page of the act (Artikelgesetz)")
-            c[f"mismatch: {kind}"] += 1
-            examples.setdefault(kind, [r["fundstelle"], r["eli_work"]])
-    return {**dict(c), "pct_template_match": pct(c["template_match"], c["laws_with_eli"]),
-            "pct_extended_match": pct(c["extended_match"], c["laws_with_eli"]), "examples": examples}
+        kind = ("no_guess" if not guess else "another_laws_too" if guesses[guess] > 1 or guess in official
+                else "one_clear_guess" if same_year else "year_unclear")
+        missing["laws"] += 1
+        missing[kind] += 1
+        examples.setdefault(kind, []).append([code, fundstelle, guess])
+    return {"known": {**known, "reproduced_pct": pct(known["reproduced"], known["laws"])}, "missing": dict(missing),
+            "examples": {kind: rows[:10] for kind, rows in examples.items()}}
 
 
 def reference_markup(folder: Path) -> dict:
@@ -144,7 +144,7 @@ def main() -> None:
         "laws_with_eli": len(laws), "law_matching": report.get("laws"),
         "eids": len(eids), "alignment": {k: v for k, v in report.items() if k != "laws"},
         "reference_markup": reference_markup(NEURIS_XML) if NEURIS_XML.exists() else None,
-        "eli_template": eli_template(ELI / "laws_eli.parquet") if (ELI / "laws_eli.parquet").exists() else None,
+        "eli_guess": eli_guess(ELI / "laws_eli.parquet") if (ELI / "laws_eli.parquet").exists() else None,
         "examples": examples,
     }
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, ensure_ascii=False, indent=1))
