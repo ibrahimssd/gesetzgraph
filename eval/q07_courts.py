@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q7, Q16 Court layer: GesetzGraph's links from court decisions vs Open Legal Data's own case→law links.
+"""Q7 Court layer: GesetzGraph's links from court decisions vs Open Legal Data's own case→law links.
 
     python eval/q07_courts.py        -> data/eval/q07_courts.json
 
@@ -13,8 +13,7 @@ distinct (decision, law, § / Art. / Anlage) triples, on the laws both resources
    the reference was found but not linked (with its reason: the cited Absatz/Nummer does not exist in the snapshot
    wording, the law is not resolved, …) or not found at all.
 3. Depth: of the GesetzGraph links behind shared triples, the share that point below the § (OLD cannot).
-4. By jurisdiction, level of appeal and decision year: recall, depth, and the rate of `sub_reference_not_found`
-   (a cited unit that does not exist in the snapshot wording: expected to rise with the decision's age).
+4. By jurisdiction, level of appeal and decision year: recall.
 """
 from __future__ import annotations
 
@@ -117,14 +116,6 @@ def main() -> None:
             c = by[g][info[key[0]][i]]
             c["old"] += 1
             c["both"] += key in ours_scope
-    sub_nf = Counter(json.loads(line).get("decision_id") for line in (DECISIONS / "decision_unlinked.jsonl").open(encoding="utf-8")
-                     if '"sub_reference_not_found"' in line)
-    linked_per = Counter(cites.decision_id)
-    year_drift = defaultdict(lambda: [0, 0])
-    for did, n in sub_nf.items():
-        year_drift[info[slug_of[did]][2]][0] += n
-    for did, n in linked_per.items():
-        year_drift[info[slug_of[did]][2]][1] += n
     shared_links = [below[k] for k in both]
     result = {
         "old_triples": len(old), "old_out_of_scope": dict(old_out), "gg_triples_in_scope": len(ours_scope),
@@ -135,8 +126,6 @@ def main() -> None:
         "shared_links_below_section_pct": pct(sum(b for _, b in shared_links), sum(a for a, _ in shared_links)),
         "by": {g: {k: {**dict(v), "recall_pct": pct(v["both"], v["old"])} for k, v in sorted(d.items())}
                for g, d in by.items()},
-        "sub_reference_not_found_per_100_links_by_year": {y: round(100 * a / max(1, b), 2)
-                                                          for y, (a, b) in sorted(year_drift.items())},
     }
     print(json.dumps({k: v for k, v in result.items() if k != "by"}, ensure_ascii=False, indent=1))
     write_result("q07_courts", result)

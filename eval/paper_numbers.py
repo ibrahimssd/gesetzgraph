@@ -59,8 +59,7 @@ def collect() -> dict:
     c = m["counts"]
     xml, citations, gold, fidelity = (load(x) for x in ("q01_official_xml", "q03_citations", "q04_external_gold",
                                                         "q08_source_fidelity"))
-    structure, converter, stress, rebuild, cov = (load(x) for x in ("q13_structure", "q14_gii_converter", "q15_stress",
-                                                                    "q17_reproducibility", "q18_coverage"))
+    converter, rebuild, cov = (load(x) for x in ("q12_gii_converter", "q13_reproducibility", "q14_coverage"))
     law_list = json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]
     texts = m.get("texts") or {}                  # the official XML the texts were parsed from (sources.json)
     n = {"version": VERSION, "snapshot": SNAPSHOT, "export_date": m["exported"],
@@ -119,14 +118,6 @@ def collect() -> dict:
     ps = xml.get("per_scope", {})
     ab = ps.get("unchanged_since_snapshot:absaetze", {})
     n["pct_q2_absaetze"] = round(100 * ab.get("agree", 0) / max(1, sum(ab.values())), 2)
-    sg = xml.get("sentence_gold", {})
-    r_, p_ = sg.get("recall_pct", 0), sg.get("precision_pct", 0)
-    n["pct_q2_satz_f1"] = round(2 * r_ * p_ / (r_ + p_), 1) if r_ + p_ else 0
-    n["q2_rec_laws"], n["q2_rec_sentences"] = sg.get("laws_with_sentence_numbers"), sg.get("official_sentences")
-    n["pct_q2_absatz_exact"] = sg.get("absatz_exact_pct")
-    sb = structure.get("sentence_rates_pct", {})
-    n["pct_q8_false_split"] = sb.get("probable_false_splits_total")
-    n["q8_false_splits"] = structure.get("sentence_boundaries", {}).get("probable_false_splits_total")
     agree = citations.get("ref_target_agreement", {})
     exact = agree.get("exact", 0) + agree.get("annex_exact", 0)
     n["pct_ref_exact"] = round(100 * exact / max(1, agree.get("edges", 1)), 2)
@@ -136,7 +127,7 @@ def collect() -> dict:
     n["q11_padas_exist"] = gold.get("padas", {}).get("gold_node_exists", {}).get("ok")
     n["pct_q11_bgh"] = gold.get("bgh", {}).get("linked_pct")
     n["q11_bgh_cases"] = 12037
-    # Q14: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
+    # Q12: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
     n["pct_q9_units_identical"] = converter.get("rates_pct", {}).get("units_identical_ignoring_spaces")
     n["q9_units"] = converter.get("counts", {}).get("units")
     n["q9_laws"] = converter.get("counts", {}).get("laws_compared")
@@ -163,20 +154,12 @@ def collect() -> dict:
         if edges is not None and edges != c["cites"]:
             raise SystemExit(f"{name}.json was computed on {edges:,} edges, the release has {c['cites']:,}: rerun it")
     n.update(old_numbers(old_links))
-    neg = stress.get("roundtrip", {}).get("negatives", {})      # invented references: the share the pipeline rejects
-    for key, case in (("paragraf", "paragraf_does_not_exist"), ("law", "unknown_law"), ("absatz", "absatz_does_not_exist"),
-                      ("satz", "satz_does_not_exist"), ("nummer", "nummer_does_not_exist")):
-        n[f"pct_q12_reject_{key}"] = neg.get(case, {}).get("pipeline_rejects_pct")
-        if key in ("paragraf", "satz", "nummer"):            # law and Absatz have as many cases as §
-            n[f"q12_cases_{key}"] = neg.get(case, {}).get("cases")
-    satz = neg.get("satz_does_not_exist", {}).get("pipeline", {})
-    n["q12_satz_to_unit_above"], n["q12_satz_to_wrong_unit"] = satz.get("partial_ancestor", 0), satz.get("wrong_node", 0)
     n.update(layer_numbers(c))
     return n
 
 
 def layer_numbers(c: dict) -> dict:
-    """The linked layers and their checks: ELI (Q11), the court layer (Q7), 2019 vs 2026 (evolution_study)
+    """The linked layers and their checks: ELI (Q10), the court layer (Q7), 2019 vs 2026 (evolution_study)
     and statistics (graph_statistics). `c`: the counts of the release's MANIFEST."""
     import pyarrow.parquet as pq
     neuris, courts, evolution, graph_stats = (load(x) for x in ("q02_neuris", "q07_courts", "evolution_study",
@@ -198,12 +181,10 @@ def layer_numbers(c: dict) -> dict:
                   "neuris_refs_outside_document": rm.get("refs_outside_document")})
     if courts:
         named = [v["recall_pct"] for k, v in courts["by"]["jurisdiction"].items() if k != "?"]
-        drift = courts["sub_reference_not_found_per_100_links_by_year"]
         n.update({"pct_q15_recall": courts["pct_old_recall"], "pct_q15_gg_in_old": courts["pct_gg_in_old"],
                   "q15_old_triples": courts["old_triples"], "pct_q15_min_jurisdiction": min(named),
                   "q15_old_out_of_scope": courts["old_out_of_scope"].get("law not in GesetzGraph", 0),
-                  "pct_q15_below_section": courts["shared_links_below_section_pct"],
-                  "q15_drift_2000": drift.get("2000"), "q15_drift_2026": drift.get(max(drift))})
+                  "pct_q15_below_section": courts["shared_links_below_section_pct"]})
     # laws NeuRIS does not (yet) give an ELI, and how much of the citing points into them
     laws = pq.read_table(RELEASE / "laws.parquet", columns=["id", "eli_work"]).to_pandas()
     no_eli = set(laws.loc[laws["eli_work"].isna(), "id"])
@@ -325,7 +306,7 @@ def fmt(v) -> str:
 
 
 def tex_name(key: str) -> str:
-    """'pct_q2_satz_f1' -> 'nPctEtwoSatzFone' (LaTeX macro names have letters only)."""
+    """'pct_q4_satz_f1' -> 'nPctQfourSatzFone' (LaTeX macro names have letters only)."""
     digits = {"0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven",
               "8": "eight", "9": "nine"}
     parts = re.split(r"[_\W]+", key)

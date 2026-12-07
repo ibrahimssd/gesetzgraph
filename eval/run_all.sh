@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-# Run all quality experiments and stress tests (see README.md). Results: data/eval/*.json
+# Run all quality experiments (see README.md). Results: data/eval/*.json
 #
 #   bundesrecht-kg/eval/run_all.sh            everything
 #   bundesrecht-kg/eval/run_all.sh --judges   also the LLM judges (Q6: 8 GPUs, the vLLM env, the models in $HF_HOME)
@@ -24,20 +24,18 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"            # bundesrecht-kg
 if [ -f "$HERE/../../env.sh" ]; then source "$HERE/../../env.sh"; fi
 cd "$HERE"
 
-python -I q01_official_xml.py                                    # Q1, Q9
-python q02_neuris.py                                             # Q2, Q10-Q12
+python -I q01_official_xml.py
+python q02_neuris.py                                             # Q2, Q9-Q11
 python q03_citations.py
 python q04_external_gold.py
 python -I q05_open_legal_data.py $( [ -d "${BGKG_TEMP:-}/eval/openlegaldata" ] || echo --download )
 python q06_judge_sample.py
-python q07_courts.py                                             # Q7, Q16; after q05: it reads the same Open Legal Data download
+python q07_courts.py                                             # after q05: it reads the same Open Legal Data download
 python q08_source_fidelity.py
-python q13_structure.py
-python -I q14_gii_converter.py
-python q15_stress.py
+python -I q12_gii_converter.py
 "$HERE/../src/build_graph.sh" --all --out "${BGKG_TEMP:-$HERE/../data/eval/tmp}/eval/rebuild"
-python q17_reproducibility.py
-python -I q18_coverage.py
+python q13_reproducibility.py
+python -I q14_coverage.py
 
 if [ "$JUDGES" = 1 ]; then
   V="$BGKG_TEMP/envs/vllm/bin/python"

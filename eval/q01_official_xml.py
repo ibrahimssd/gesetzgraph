@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q1, Q9 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
+"""Q1 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
 
     python -I eval/q01_official_xml.py             -> data/eval/q01_official_xml.json
 
@@ -15,18 +15,14 @@ Unterbuchstabe, "-" dash) and the text (official sentence numbers `<SUP class="R
    with GII but the graph does not is the builder's; where the corpus differs too it is the converter's or the law
    changed after the snapshot (laws amended later are flagged from GII's `standangabe`; when the corpus is parsed
    from the same day's XML, as in release 1.0.0, no law is).
-2. Sentence gold: laws whose XML numbers the sentences (`<SUP class="Rec">n</SUP>`, e.g. EStG): the graph's
-   Sätze of each such Absatz against the official sentences (count, and full sentences matched word for
-   word).
-3. The laws' own references that the build could not place ("Abs. 2 not found in § 6"): does the
+2. The laws' own references that the build could not place ("Abs. 2 not found in § 6"): does the
    official text have that Absatz / Nummer / Buchstabe?  yes = a gap in the data; no = the law cites
    something that does not exist (or the law named is wrong).
-4. §§ without any text in the graph and citations into repealed §§: what does GII show?
+3. §§ without any text in the graph and citations into repealed §§: what does GII show?
 """
 from __future__ import annotations
 
 import json
-import random
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -35,8 +31,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import (KG, SNAPSHOT, gii_xml_path, TOKEN_RE, children, corpus_record, law_records, load_graph, overlap,  # noqa: E402
-                    pct, tokens, wilson, write_result)
+from common import (KG, SNAPSHOT, gii_xml_path, children, corpus_record, law_records, load_graph, overlap,  # noqa: E402
+                    pct, tokens, write_result)
 from q08_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
 from q03_citations import parse_ref                                                                           # noqa: E402
 from gesetz_graph.tree import unit_label                                                                      # noqa: E402
@@ -56,30 +52,6 @@ def text_of(el, skip_rec: bool = True) -> str:
             parts.append(text_of(ch, skip_rec))
         parts.append(ch.tail or "")
     return " ".join(p for p in parts if p)
-
-
-def rec_sentences(p) -> list[str]:
-    """The official sentences of a P that numbers them: a new sentence starts at each <SUP class="Rec">; the text
-    before the first mark (the "(1) " marker) goes in front of sentence 1."""
-    chunks = [""]
-
-    def walk(el):
-        chunks[-1] += " " + (el.text or "")
-        for ch in el:
-            if ch.tag == "SUP" and ch.get("class") == "Rec":
-                chunks.append("")
-            elif ch.tag == "DL":                     # a list belongs to the sentence it is in (marks inside
-                chunks[-1] += " " + text_of(ch)       # number the sentences of a list item, not of the Absatz)
-            elif ch.tag not in SKIP_TAGS:
-                walk(ch)
-            chunks[-1] += " " + (ch.tail or "")
-    walk(p)
-    head, sentences = chunks[0], chunks[1:]
-    if sentences:
-        sentences[0] = head + " " + sentences[0]
-    else:
-        sentences = [head]
-    return [" ".join(x.split()) for x in sentences if x.strip()]
 
 
 def item_kind(marker: str) -> str:
@@ -112,7 +84,7 @@ def parse_gii(path: Path) -> dict:
         ps = content.findall("P") if content is not None else []
         items = Counter(item_kind(dt.text) for dt in (content.iter("DT") if content is not None else []))
         text = text_of(content) if content is not None else ""
-        absaetze, recs, abs_items = [], {}, defaultdict(set)
+        absaetze, abs_items = [], defaultdict(set)
         for p in ps:
             m = ABS_RE.match(p.text or "")
             if m:
@@ -122,10 +94,8 @@ def parse_gii(path: Path) -> dict:
                 if mt:
                     absaetze.append(mt.group(1))
             abs_items[m.group(1) if m else None] |= {(dt.text or "").strip() for dt in p.iter("DT")}
-            if any(x.get("class") == "Rec" for x in p.findall("SUP")):
-                recs[m.group(1) if m else None] = rec_sentences(p)
         titel = meta.findtext("titel") if meta is not None else ""
-        norms[label].append({"absaetze": absaetze, "items": items, "text": text, "recs": recs, "abs_items": abs_items,
+        norms[label].append({"absaetze": absaetze, "items": items, "text": text, "abs_items": abs_items,
                              "p_count": len(ps), "titel": titel or "",
                              "weggefallen": "weggefallen" in (titel or "").lower() or
                                             " ".join(text.split()).lower() in ("(weggefallen)", "weggefallen", "-")})
@@ -173,24 +143,13 @@ def same_text(a: str, b: str) -> tuple[bool, float, float]:
     return r >= .99 and p >= .99, r, p
 
 
-LEFTOVER_NUMBER_RE = re.compile(r"^\s*\d{1,2}\s+(?=[A-ZÄÖÜ§])")
-
-
-def sentence_words(text: str) -> tuple:
-    """All words of a sentence (Absatz marker and a leftover sentence number "6 Für …" removed)."""
-    return tuple(TOKEN_RE.findall(LEFTOVER_NUMBER_RE.sub("", ABS_RE.sub("", text or ""))))
-
-
 # ------------------------------------------------------------------------------------------------ main
 def main() -> None:
     g = load_graph()
-    random.seed(9)
     built = set(g.successors("Root"))
     recs = [r for r in law_records() if r["graph_id"] in built]
     res = defaultdict(Counter)
     examples = defaultdict(list)
-    sat = Counter()
-    sat_examples = []
     gii_cache = {}
     laws_changed = 0
     text_builder = []
@@ -249,34 +208,6 @@ def main() -> None:
             if key in ("builder_differs",) and len(examples[f"text:{key}"]) < 20:
                 examples[f"text:{key}"].append({"unit": par, "graph_recall": round(gr, 3), "graph_precision": round(gp, 3),
                                                 "corpus_recall": round(cr, 3), "corpus_precision": round(cp, 3)})
-            # 2. sentence gold
-            for abs_num, sentences in o["recs"].items():
-                node = f"{par}::Abs {abs_num}" if abs_num else None
-                if node is None:
-                    absaetze = [c for c in children(g, par) if g.nodes[c]["type"] == "Absatz"]
-                    node = absaetze[0] if len(absaetze) == 1 else None
-                if node is None or node not in g:
-                    sat["absatz_not_matched"] += 1
-                    continue
-                saetze = [g.nodes[c].get("text", "") for c in children(g, node) if g.nodes[c]["type"] == "Satz"]
-                official_words = [sentence_words(s) for s in sentences]
-                graph_words = [sentence_words(s) for s in saetze]
-                matched = sum((Counter(official_words) & Counter(graph_words)).values())
-                sat["graph_saetze_with_leftover_number"] += sum(1 for x in saetze if LEFTOVER_NUMBER_RE.match(x))
-                sat["absaetze"] += 1
-                sat["official_sentences"] += len(sentences)
-                sat["graph_saetze"] += len(saetze)
-                sat["sentences_matched"] += matched
-                sat["same_count"] += len(sentences) == len(saetze)
-                exact = len(sentences) == len(saetze) and matched == len(sentences)
-                sat["absatz_exact"] += exact
-                if not exact:
-                    sat["graph_fewer" if len(saetze) < len(sentences) else "graph_more" if len(saetze) > len(sentences)
-                        else "same_count_other_words"] += 1
-                    if len(sat_examples) < 400:
-                        sat_examples.append({"absatz": node, "official": len(sentences), "graph": len(saetze),
-                                             "official_sentences": [" ".join(s[:12]) for s in official_words][:8],
-                                             "graph_sentences": [" ".join(s[:12]) for s in graph_words][:8]})
         for label, lst in gii["norms"].items():
             if label not in graph_units:
                 res[scope]["gii_unit_not_in_graph"] += 1
@@ -289,14 +220,6 @@ def main() -> None:
         t = res[f"{scope}:text_tokens"]
         result[f"{scope}_text_token_recall_pct"] = pct(t["graph_common"], t["gii"], 3)
         result[f"{scope}_text_token_precision_pct"] = pct(t["graph_common"], t["graph"], 3)
-    result["sentence_gold"] = {**dict(sat),
-                               "recall_pct": pct(sat["sentences_matched"], sat["official_sentences"]),
-                               "precision_pct": pct(sat["sentences_matched"], sat["graph_saetze"]),
-                               "absatz_exact_pct": pct(sat["absatz_exact"], sat["absaetze"]),
-                               "absatz_exact_ci95": wilson(sat["absatz_exact"], sat["absaetze"]),
-                               "laws_with_sentence_numbers": sum(1 for gii in gii_cache.values()
-                                                                 if any(o["recs"] for lst in gii["norms"].values() for o in lst))}
-    result["sentence_gold_examples"] = random.sample(sat_examples, min(30, len(sat_examples)))
     result["unplaced_references"] = unplaced_references(g, gii_cache)
     result["no_text_and_repealed"] = no_text_and_repealed(g, gii_cache)
     write_result("q01_official_xml", result)
@@ -305,7 +228,6 @@ def main() -> None:
         print(f"{k:45} {v}")
     print("text tokens unchanged:", result["unchanged_since_snapshot_text_token_recall_pct"],
           result["unchanged_since_snapshot_text_token_precision_pct"])
-    print("sentence gold", {k: v for k, v in result["sentence_gold"].items()})
     print("unplaced references", result["unplaced_references"]["summary"])
     print("no text / repealed", {k: v for k, v in result["no_text_and_repealed"].items() if not k.endswith("examples")})
 

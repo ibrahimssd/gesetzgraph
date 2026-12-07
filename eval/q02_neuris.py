@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q2, Q10–Q12 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
+"""Q2, Q9–Q11 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
 
     python eval/q02_neuris.py      -> data/eval/q02_neuris.json
 
@@ -12,7 +12,6 @@ Reads data/eli/ (gesetz_graph.eli: laws_eli.parquet, node_eids.parquet, sentence
    introduces; punctuation, spacing, the Absatz marker and a printed sentence number are ignored): recall (official
    sentences GesetzGraph has), precision, Absätze with the same sentences. A wrong boundary fails every sentence it
    touches, and so does a different wording (NeuRIS serves other versions than the snapshot).
-   Q9 is the same check on the 8 laws whose official XML numbers the sentences.
 2. Reach. Laws with a NeuRIS ELI; units with an eId, per type; laws NeuRIS does not hold (BGB, GG, … in 2026).
 3. Reference markup. How many of NeuRIS's LegalDocML.de files contain a reference element (`<akn:ref>`), and whether
    any points outside its own document: does the official source already link provisions? (It does not.)
@@ -24,24 +23,30 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import DATA, load_graph, pct, wilson, write_result   # noqa: E402
-from q01_official_xml import sentence_words   # noqa: E402
+from common import DATA, TOKEN_RE, load_graph, pct, wilson, write_result   # noqa: E402
+from q01_official_xml import ABS_RE   # noqa: E402
 
 ELI = DATA / "eli"
 NEURIS_XML = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "neuris" / "xml"
+LEFTOVER_NUMBER_RE = re.compile(r"^\s*\d{1,2}\s+(?=[A-ZÄÖÜ§])")
+
+
+def sentence_words(text: str) -> tuple:
+    """All words of a sentence (Absatz marker and a leftover sentence number "6 Für …" removed)."""
+    return tuple(TOKEN_RE.findall(LEFTOVER_NUMBER_RE.sub("", ABS_RE.sub("", text or ""))))
 
 
 def eli_template(eli_path: Path) -> dict:
     """How many work ELIs equal the template eli/bund/bgbl-{1,2}/<year>/s<first page> of the law's `fundstelle`.
     The ELIs come from the ELI layer (data/eli/laws_eli.parquet); `fundstelle` from the build's law nodes (it is not
     in release 1.0.0: the laws' dates and references come with the next release). Laws in the build's order."""
-    import re
     import pyarrow.parquet as pq
     eli_work = dict(zip(*pq.read_table(eli_path, columns=["law", "eli_work"]).to_pydict().values()))
     g = load_graph()
@@ -67,7 +72,6 @@ def eli_template(eli_path: Path) -> dict:
 
 def reference_markup(folder: Path) -> dict:
     """Files with any <akn:ref> element, and refs whose href leaves the document (not '#…')."""
-    import re
     c = Counter()
     for f in sorted(folder.glob("*.xml")):
         hrefs = re.findall(rb"<akn:ref\b[^>]*?href=\"([^\"]*)\"", f.read_bytes())

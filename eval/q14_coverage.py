@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """Coverage study: what could be added to the graph from the official XML?
 
-    python -I eval/q18_coverage.py            -> data/eval/q18_coverage.json
+    python -I eval/q14_coverage.py            -> data/eval/q14_coverage.json
 
 The XML is that of the snapshot the release is parsed from (common.GII_SNAPSHOT, src/preprocess/fetch_gii_snapshot.py),
 which holds every document of GII's table of contents.
@@ -165,7 +165,7 @@ def main() -> None:
         "bgh_citations_of_missing_documents": sum(cited_by_bgh.values()),
         "top_missing_cited_by_bgh": [(c, k) for c, k in cited_by_bgh.most_common(15)],
     }
-    write_result("q18_coverage", result)
+    write_result("q14_coverage", result)
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, indent=1, ensure_ascii=False))
 
 

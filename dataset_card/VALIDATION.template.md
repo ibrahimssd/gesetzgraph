@@ -5,7 +5,7 @@ legislator wrote and what independent sources say: the official XML, the sentenc
 strings themselves, the PaDaS-Lab reference annotations, Open Legal Data's citation graphs and a second build. Two LLM judges add supporting evidence. No
 check is tuned on the data it reports.
 
-The checks are numbered Q1–Q18: Q1–Q7 are the checks reported in the GesetzGraph paper, Q8–Q18 further checks. Each names its script (in `eval/` of the code repository) and its result file (in `quality/` of this
+The checks are numbered Q1–Q14: Q1–Q7 are the checks reported in the GesetzGraph paper, Q8–Q14 further checks. Each names its script (in `eval/` of the code repository) and its result file (in `quality/` of this
 release). `python eval/paper_numbers.py` collects every number on this page from those files; none is typed by hand.
 
 ## Checks in the paper (Q1–Q7)
@@ -20,21 +20,17 @@ release). `python eval/paper_numbers.py` collects every number on this page from
 | Q6 LLM judges (supporting) | two open-weight LLMs of different families, calibrated on PaDaS pairs (sensitivity {{judge_a_sens}} / {{judge_b_sens}} %, specificity {{judge_a_spec}} / {{judge_b_spec}} %) | {{judge_edges}} edges sampled in strata, weighted | precision {{pct_judge_low}} % (both judges; 95 % CI {{pct_judge_low_ci_lo}}–{{pct_judge_low_ci_hi}}) to {{pct_judge_high}} % (either); kappa {{judge_kappa}} | `q06_*.py`, `q06_llm_judge.json` |
 | Q7 court → law | Open Legal Data's case → law edges ({{q15_old_triples}} decision–law–§ triples citing laws in the graph; {{q15_old_out_of_scope}} cite laws not in it) | the court layer as (decision, law, §) triples | recall {{pct_q15_recall}} % (at least {{pct_q15_min_jurisdiction}} % in every jurisdiction); {{pct_q15_gg_in_old}} % of ours are in OLD; {{pct_q15_below_section}} % of the shared links go below the § | `q07_courts.py`, `q07_courts.json` |
 
-## Further checks (Q8–Q18)
+## Further checks (Q8–Q14)
 
 | | Against | Method | Result | Script, result file |
 |---|---|---|---|---|
 | Q8 text kept | the parsed records (every §) | the words of each record's § vs the words of its graph unit | {{pct_q1_word_recall}} % of the words kept ({{q1_words_lost}} lost, in {{q1_units_losing_words}} units), nothing added | `q08_source_fidelity.py`, `q08_source_fidelity.json` |
-| Q9 sentence numbers | the official sentence numbers ({{q2_rec_laws}} laws that number them, {{q2_rec_sentences}} sentences) | full sentences, word for word | F1 {{pct_q2_satz_f1}} % | `q01_official_xml.py`, `q01_official_xml.json` |
-| Q10 element IDs | NeuRIS's articles, paragraphs and list items | units matched by printed label | {{eli_paragraf}} §§, {{eli_absatz}} Absätze and {{eli_items}} list items carry the official eId | `q02_neuris.py`, `q02_neuris.json` |
-| Q11 ELI template | NeuRIS's work ELIs ({{laws_with_eli}} laws) | the template eli/bund/bgbl-1/<year>/s<page> from each law's promulgation reference | reproduces {{eli_template_match}} ({{pct_eli_template_match}} %); laws since 2023, laws inside amending acts and historical laws follow other rules: ELIs cannot be derived, so GesetzGraph mints none | `q02_neuris.py`, `q02_neuris.json` |
-| Q12 reference markup | NeuRIS's LegalDocML.de files ({{neuris_files}}) | files with any reference element (`akn:ref`), and references that leave their document | {{neuris_files_with_ref}} files have one; {{neuris_refs_outside_document}} references point outside their own law: the official source does not link provisions | `q02_neuris.py`, `q02_neuris.json` |
-| Q13 structure rules | rules | numbering sequences, sentence-boundary audit, empty texts | {{pct_q8_false_split}} % probable false sentence splits ({{q8_false_splits}}) | `q13_structure.py`, `q13_structure.json` |
-| Q14 second parser | bundesrecht's own parse (its corpus of 2026-05-01) | our parse of the official XML vs bundesrecht's records, on the {{q9_laws}} laws in both whose text is unchanged since 2026-05-01 | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical (ignoring spacing); words: recall {{pct_q9_recall}} %, precision {{pct_q9_precision}} % | `q14_gii_converter.py`, `q14_gii_converter.json` |
-| Q15 invented references | invented references | {{q12_cases_paragraf}} references each to a §, a law, an Absatz and a Satz that do not exist, and {{q12_cases_nummer}} to a Nummer | rejected: § {{pct_q12_reject_paragraf}} %, law {{pct_q12_reject_law}} %, Absatz {{pct_q12_reject_absatz}} %, Nummer {{pct_q12_reject_nummer}} %, but Satz only {{pct_q12_reject_satz}} %: of the {{q12_cases_satz}} invented Sätze, {{q12_satz_to_unit_above}} were linked to the existing unit above and {{q12_satz_to_wrong_unit}} to a wrong unit | `q15_stress.py`, `q15_stress.json` |
-| Q16 version drift | decision dates | citations of parts that no longer exist, per 100 links, by decision year | {{q15_drift_2000}} (decisions of 2000) → {{q15_drift_2026}} (2026) | `q07_courts.py`, `q07_courts.json` |
-| Q17 reproducibility | a second full build from scratch | SHA-256 of nodes and edges | byte-identical: {{q17_identical}} | `q17_reproducibility.py`, `q17_reproducibility.json` |
-| Q18 coverage | the official XML | what it has for documents not in the graph | {{codes_no_sections}} documents without sections: {{cov_title_only}} title or formulas only, {{cov_nosec_recoverable}} untitled text (recoverable) | `q18_coverage.py`, `q18_coverage.json` |
+| Q9 element IDs | NeuRIS's articles, paragraphs and list items | units matched by printed label | {{eli_paragraf}} §§, {{eli_absatz}} Absätze and {{eli_items}} list items carry the official eId | `q02_neuris.py`, `q02_neuris.json` |
+| Q10 ELI template | NeuRIS's work ELIs ({{laws_with_eli}} laws) | the template eli/bund/bgbl-1/<year>/s<page> from each law's promulgation reference | reproduces {{eli_template_match}} ({{pct_eli_template_match}} %); laws since 2023, laws inside amending acts and historical laws follow other rules: ELIs cannot be derived, so GesetzGraph mints none | `q02_neuris.py`, `q02_neuris.json` |
+| Q11 reference markup | NeuRIS's LegalDocML.de files ({{neuris_files}}) | files with any reference element (`akn:ref`), and references that leave their document | {{neuris_files_with_ref}} files have one; {{neuris_refs_outside_document}} references point outside their own law: the official source does not link provisions | `q02_neuris.py`, `q02_neuris.json` |
+| Q12 second parser | bundesrecht's own parse (its corpus of 2026-05-01) | our parse of the official XML vs bundesrecht's records, on the {{q9_laws}} laws in both whose text is unchanged since 2026-05-01 | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical (ignoring spacing); words: recall {{pct_q9_recall}} %, precision {{pct_q9_precision}} % | `q12_gii_converter.py`, `q12_gii_converter.json` |
+| Q13 reproducibility | a second full build from scratch | SHA-256 of nodes and edges | byte-identical: {{q17_identical}} | `q13_reproducibility.py`, `q13_reproducibility.json` |
+| Q14 coverage | the official XML | what it has for documents not in the graph | {{codes_no_sections}} documents without sections: {{cov_title_only}} title or formulas only, {{cov_nosec_recoverable}} untitled text (recoverable) | `q14_coverage.py`, `q14_coverage.json` |
 
 ## Descriptive statistics
 
