@@ -36,9 +36,12 @@ release). `python eval/paper_numbers.py` collects every number on this page from
 
 `graph_statistics.py` (`graph_statistics.json`) describes the graph and its layers; it is not a check. Headlines:
 {{pct_within_unit}} % of the edges stay within their §, {{pct_same_law}} % elsewhere in their law and {{pct_cross_law}} %
-cross laws; {{pct_below_paragraf}} % point below the §. Courts: {{pct_court_below_paragraf}} % of their links point
-below the §, {{pct_never_cited_by_courts}} % of the §§ are never cited, and the Spearman correlation between how often
-a § is cited by laws and by courts is {{court_spearman}}.
+cross laws; {{pct_below_paragraf}} % point below the §. From {{pct_closure_core}} % of 2,000 sampled §§ that cite others,
+following the references leads to more than 500 other laws (median {{closure_core_laws}}); from the rest, to few or none
+(median {{closure_rest_laws}}). Courts: {{pct_court_below_paragraf}} % of their links point
+below the §, {{pct_never_cited_by_courts}} % of the §§ are never cited, and the Spearman correlation, over all §§,
+between how often a § is cited by laws and by courts is {{court_spearman}}; the 25 §§ that each cites most have
+{{court_top25_shared}} in common.
 
 ## What is not checked
 

@@ -342,7 +342,7 @@ result; the result files are in `quality/`.
 | Q6 LLM judges (supporting only) | Do two local LLMs, calibrated on PaDaS, find {{judge_edges}} sampled edges correct? | {{pct_judge_low}} % correct for both LLMs, {{pct_judge_high}} % for at least one |
 | Q7 court → law | How many of Open Legal Data's {{q15_old_triples}} links from a decision to a § of a law in the graph do we find? ({{q15_old_out_of_scope}} more cite laws not in the graph.) | {{pct_q15_recall}} % of the links found (recall); at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
 | Q8 ELIs | Can a missing ELI be derived from the law's gazette reference (year, page)? Tested on the {{laws_with_eli}} laws that have one. | not reliably: {{pct_eli_template_match}} % derived correctly; of the {{laws_without_eli}} missing, {{eli_missing_unique}} get a unique one |
-| Q9 second parser | Does bundesrecht's parser read the official XML as ours does, in the {{q9_laws}} laws unchanged since its corpus? | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical (ignoring spacing) |
+| Q9 second parser | Does bundesrecht's parser read the official XML as ours does, in the {{q9_laws}} laws unchanged since its corpus? | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical |
 
 **Known limits**
 

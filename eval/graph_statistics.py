@@ -16,8 +16,8 @@ dates in the texts) are not in release 1.0.0; they come with the next release, a
   to read a § completely, following citations transitively) on a sample of 2,000 §§, and the longest chains.
 - definitions: definitions per pattern and the terms defined in most laws.
 - time (if changes/ or amendments/ are in the release): 2019 -> 2026 and amendment events per year.
-- courts: links by jurisdiction and level; depth of court citations vs statute citations; Spearman correlation of a
-  provision's statutory in-degree with its court citations; §§ never cited by a court; links per decision year.
+- courts: links by jurisdiction and level; depth of court citations vs statute citations; Spearman correlation, over all §§, of a
+  §'s statutory in-degree with its court citations; the 25 §§ each cites most; §§ never cited by a court; links per decision year.
 """
 from __future__ import annotations
 
@@ -154,6 +154,12 @@ def main() -> None:
         closure_units.append(len(reach))
         closure_laws.append(len({v.split("::")[0] for v in reach} - {u.split("::")[0]}))
         depth.append(max(dist.values()))
+    # two groups: §§ that lead into the connected core (hundreds of other laws), and the rest (mostly none), so a median
+    # over all of them describes neither
+    core = [n for n in closure_laws if n > 500]
+    rest = [n for n in closure_laws if n <= 500]
+    res["network"]["closure_groups"] = {"pct_reaching_over_500_other_laws": pct(len(core), len(closure_laws)),
+                                        "other_laws_reached": quantiles(core), "other_laws_reached_by_the_rest": quantiles(rest)}
     res["network"]["closure_sample"] = {"units": quantiles(closure_units), "other_laws": quantiles(closure_laws),
                                         "longest_shortest_chain": quantiles(depth)}
 
@@ -188,8 +194,9 @@ def main() -> None:
         dc = dc.merge(dec, on="decision_id", how="left")
         dc["tu"] = dc.target.map(unit_of)
         court_in = dc.groupby("tu").size()
-        units = sorted(set(unit_in.index) | set(court_in.index))
         paragrafen = set(nodes[nodes.type == "Paragraf"].id)
+        units = sorted(paragrafen)            # all §§, also those nobody cites: without them the correlation is too low
+        top = [set(x[x.index.isin(paragrafen)].sort_values(ascending=False).head(25).index) for x in (unit_in, court_in)]
         res["courts"] = {
             "links": len(dc), "decisions": int(dec.decision_id.nunique()),
             "by_jurisdiction": dc.jurisdiction.fillna("?").value_counts().to_dict(),
@@ -199,6 +206,7 @@ def main() -> None:
             "by_target_level": dc.target_level.value_counts().to_dict(),
             "spearman_statutory_vs_court_in_degree": spearman([float(unit_in.get(u, 0)) for u in units],
                                                               [float(court_in.get(u, 0)) for u in units]),
+            "top_25_paragrafen_shared_by_laws_and_courts": len(top[0] & top[1]),
             "pct_paragrafen_never_cited_by_courts": pct(len(paragrafen - set(court_in.index)), len(paragrafen)),
             "top_court_cited_units": [(u, int(n)) for u, n in court_in.sort_values(ascending=False).head(25).items()],
             "links_by_year": dc.date.fillna("????").str[:4].value_counts().sort_index().to_dict(),

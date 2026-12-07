@@ -234,11 +234,13 @@ def layer_numbers(c: dict) -> dict:
         net, ct = graph_stats["network"], graph_stats["courts"]
         n.update({"pct_within_unit": net["pct_by_scope"]["within_unit"], "pct_same_law": net["pct_by_scope"]["same_law"],
                   "pct_cross_law": net["pct_by_scope"]["cross_law"], "pct_below_paragraf": net["pct_below_paragraf"],
-                  "closure_median_units": net["closure_sample"]["units"]["median"],
-                  "closure_median_laws": net["closure_sample"]["other_laws"]["median"],
+                  "pct_closure_core": net["closure_groups"]["pct_reaching_over_500_other_laws"],
+                  "closure_core_laws": net["closure_groups"]["other_laws_reached"]["median"],
+                  "closure_rest_laws": net["closure_groups"]["other_laws_reached_by_the_rest"]["median"],
                   "law_graph_largest_scc": net["law_graph"]["largest_scc"],
                   "pct_court_below_paragraf": ct["pct_below_paragraf_courts"],
-                  "court_spearman": f'{ct["spearman_statutory_vs_court_in_degree"]:.3f}',   # 0.016, not 0.02
+                  "court_spearman": f'{ct["spearman_statutory_vs_court_in_degree"]:.2f}',
+                  "court_top25_shared": ct["top_25_paragrafen_shared_by_laws_and_courts"],
                   "pct_never_cited_by_courts": ct["pct_paragrafen_never_cited_by_courts"]})
     return n
 
