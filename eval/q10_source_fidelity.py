@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q9 Source fidelity: does the graph hold exactly the text of the corpus it was built from? (all laws)
+"""Q10 Source fidelity: does the graph hold exactly the text of the corpus it was built from? (all laws)
 
-    python eval/q09_source_fidelity.py        -> data/eval/q09_source_fidelity.json
+    python eval/q10_source_fidelity.py        -> data/eval/q10_source_fidelity.json
 
 Per law, the §/Art. units of the corpus are matched to the Paragraf nodes (the k-th "§ 5" of a law is
 "§ 5", then "§ 5 (2)", ...). Per §, two texts are compared as word tokens (§ signs included, punctuation and
@@ -176,7 +176,7 @@ def main() -> None:
                              for w in random.sample(imperfect, min(40, len(imperfect)))],
         "laws_below_99_recall": sorted([c for c, v in per_law.items() if v["recall"] < 99]),
     }
-    write_result("q09_source_fidelity", result)
+    write_result("q10_source_fidelity", result)
     for k in ("units_compared", "units_missing_in_graph", "units_extra_in_graph", "identical_token_sequence_pct",
               "token_recall_pct", "token_precision_pct", "tokens_lost", "tokens_added", "imperfect_units",
               "units_losing_words", "words_lost", "units_losing_only_numbers"):

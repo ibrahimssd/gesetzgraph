@@ -2,13 +2,13 @@
 
 GesetzGraph is checked without new annotation: no person annotated anything for it. The reference is what the
 legislator wrote and what independent sources say: the official XML, the sentence ends that NeuRIS marks, the reference
-strings themselves, the PaDaS-Lab reference annotations, Open Legal Data's citation graphs and a second build. Two LLM judges add supporting evidence. No
+strings themselves, the PaDaS-Lab reference annotations, Open Legal Data's citation graphs, bundesrecht's parse and a second build. Two LLM judges add supporting evidence. No
 check is tuned on the data it reports.
 
-The checks are numbered Q1–Q14: Q1–Q8 are the checks reported in the GesetzGraph paper, Q9–Q14 further checks. Each names its script (in `eval/` of the code repository) and its result file (in `quality/` of this
+The checks are numbered Q1–Q14: Q1–Q9 are the checks reported in the GesetzGraph paper, Q10–Q14 further checks. Each names its script (in `eval/` of the code repository) and its result file (in `quality/` of this
 release). `python eval/paper_numbers.py` collects every number on this page from those files; none is typed by hand.
 
-## Checks in the paper (Q1–Q8)
+## Checks in the paper (Q1–Q9)
 
 | | Against | Method | Result | Script, result file |
 |---|---|---|---|---|
@@ -20,15 +20,15 @@ release). `python eval/paper_numbers.py` collects every number on this page from
 | Q6 LLM judges (supporting) | two open-weight LLMs of different families, calibrated on PaDaS pairs (sensitivity {{judge_a_sens}} / {{judge_b_sens}} %, specificity {{judge_a_spec}} / {{judge_b_spec}} %) | {{judge_edges}} edges sampled in strata, weighted | precision {{pct_judge_low}} % (both judges; 95 % CI {{pct_judge_low_ci_lo}}–{{pct_judge_low_ci_hi}}) to {{pct_judge_high}} % (either); kappa {{judge_kappa}} | `q06_*.py`, `q06_llm_judge.json` |
 | Q7 court → law | Open Legal Data's case → law edges ({{q15_old_triples}} decision–law–§ triples citing laws in the graph; {{q15_old_out_of_scope}} cite laws not in it) | the court layer as (decision, law, §) triples | recall {{pct_q15_recall}} % (at least {{pct_q15_min_jurisdiction}} % in every jurisdiction); {{pct_q15_gg_in_old}} % of ours are in OLD; {{pct_q15_below_section}} % of the shared links go below the § | `q07_courts.py`, `q07_courts.json` |
 | Q8 ELI template | NeuRIS's work ELIs ({{laws_with_eli}} laws; {{laws_without_eli}} more have none) | can a law's ELI be derived from its promulgation reference? The template eli/bund/bgbl-1/<year>/s<page>, then also rules for issue numbers (since 2023) and for a law's own page within a larger act | not reliably, so GesetzGraph mints none: the template reproduces {{eli_template_match}} ELIs ({{pct_eli_template_match}} %), all rules together {{pct_eli_rules_match}} %; of the {{laws_without_eli}} laws without an ELI, {{eli_missing_none}} get none this way (among them BGB, GG and StGB), {{eli_missing_shared}} one that another law shares, and {{eli_missing_unique}} a unique one, which only the publisher can confirm | `q02_neuris.py`, `q02_neuris.json` |
+| Q9 second parser | bundesrecht's own parse (its corpus of 2026-05-01) | our parse of the official XML vs bundesrecht's records, on the {{q9_laws}} laws in both whose text is unchanged since 2026-05-01 | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical (ignoring spacing); words: recall {{pct_q9_recall}} %, precision {{pct_q9_precision}} % | `q09_gii_converter.py`, `q09_gii_converter.json` |
 
-## Further checks (Q9–Q14)
+## Further checks (Q10–Q14)
 
 | | Against | Method | Result | Script, result file |
 |---|---|---|---|---|
-| Q9 text kept | the parsed records (every §) | the words of each record's § vs the words of its graph unit | {{pct_q1_word_recall}} % of the words kept ({{q1_words_lost}} lost, in {{q1_units_losing_words}} units), nothing added | `q09_source_fidelity.py`, `q09_source_fidelity.json` |
-| Q10 element IDs | NeuRIS's articles, paragraphs and list items | units matched by printed label | {{eli_paragraf}} §§, {{eli_absatz}} Absätze and {{eli_items}} list items carry the official eId | `q02_neuris.py`, `q02_neuris.json` |
-| Q11 reference markup | NeuRIS's LegalDocML.de files ({{neuris_files}}) | files with any reference element (`akn:ref`), and references that leave their document | {{neuris_files_with_ref}} files have one; {{neuris_refs_outside_document}} references point outside their own law: the official source does not link provisions | `q02_neuris.py`, `q02_neuris.json` |
-| Q12 second parser | bundesrecht's own parse (its corpus of 2026-05-01) | our parse of the official XML vs bundesrecht's records, on the {{q9_laws}} laws in both whose text is unchanged since 2026-05-01 | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical (ignoring spacing); words: recall {{pct_q9_recall}} %, precision {{pct_q9_precision}} % | `q12_gii_converter.py`, `q12_gii_converter.json` |
+| Q10 text kept | the parsed records (every §) | the words of each record's § vs the words of its graph unit | {{pct_q1_word_recall}} % of the words kept ({{q1_words_lost}} lost, in {{q1_units_losing_words}} units), nothing added | `q10_source_fidelity.py`, `q10_source_fidelity.json` |
+| Q11 element IDs | NeuRIS's articles, paragraphs and list items | units matched by printed label | {{eli_paragraf}} §§, {{eli_absatz}} Absätze and {{eli_items}} list items carry the official eId | `q02_neuris.py`, `q02_neuris.json` |
+| Q12 reference markup | NeuRIS's LegalDocML.de files ({{neuris_files}}) | files with any reference element (`akn:ref`), and references that leave their document | {{neuris_files_with_ref}} files have one; {{neuris_refs_outside_document}} references point outside their own law: the official source does not link provisions | `q02_neuris.py`, `q02_neuris.json` |
 | Q13 reproducibility | a second full build from scratch | SHA-256 of nodes and edges | byte-identical: {{q17_identical}} | `q13_reproducibility.py`, `q13_reproducibility.json` |
 | Q14 coverage | the official XML | what it has for documents not in the graph | {{codes_no_sections}} documents without sections: {{cov_title_only}} title or formulas only, {{cov_nosec_recoverable}} untitled text (recoverable) | `q14_coverage.py`, `q14_coverage.json` |
 

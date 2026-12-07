@@ -328,8 +328,8 @@ vom …", "a.F."), whether a law was amended after a decision that cites it, and
 ## Quality
 
 There is no new annotation: the labels are the legislator's own references, and the checks measure whether they
-were resolved faithfully, against sources GesetzGraph is not built from. Q1–Q8 are the checks reported in the
-GesetzGraph paper; `VALIDATION.md` lists them with 6 further checks (Q9–Q14), each with its method, script and
+were resolved faithfully, against sources GesetzGraph is not built from. Q1–Q9 are the checks reported in the
+GesetzGraph paper; `VALIDATION.md` lists them with 5 further checks (Q10–Q14), each with its method, script and
 result; the result files are in `quality/`.
 
 | Check | Against | Result |
@@ -342,6 +342,7 @@ result; the result files are in `quality/`.
 | Q6 two LLM judges (supporting only) | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
 | Q7 court → law | Open Legal Data's case citations of the laws in the graph ({{q15_old_triples}} decision–law–§ triples; {{q15_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_q15_recall}} %; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
 | Q8 ELI template | NeuRIS's ELIs, derived from each law's promulgation reference | not reliable: {{pct_eli_template_match}}–{{pct_eli_rules_match}} % reproduced; a unique ELI for only {{eli_missing_unique}} of the {{laws_without_eli}} laws without one |
+| Q9 second parser | bundesrecht's own parse of the official XML ({{q9_laws}} laws unchanged since its corpus) | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical, ignoring spacing |
 
 **Known limits**
 
@@ -404,7 +405,7 @@ citations that the gold of such datasets refers to. Checked against each dataset
 | [German Legal Reference Annotations](https://huggingface.co/datasets/PaDaS-Lab/legal-reference-annotations) (ICAIL 2023) | German | 2,944 references annotated by law experts, 21 properties each | a test set of references, used here as one; GesetzGraph finds {{pct_q11_padas}} % of them (see Quality) |
 | [German LER](https://huggingface.co/datasets/elenanereiss/german-ler) (LREC 2020) | German | about 67,000 sentences of federal court decisions with 54,000 entities in 19 classes, among them law and ordinance | entity spans in decisions; GesetzGraph resolves the references of decisions to statute units |
 | [C-DBR](https://doi.org/10.5281/zenodo.3832111) (Zenodo, since 2020) | German | the federal laws of gesetze-im-internet.de about every 3 months since 2020 (CC0): one CSV row per single provision, the official XML, and per law a containment tree of its table of contents (headings only, without the provisions) | a table-of-contents tree per law, without links; GesetzGraph's tree goes down to the sentence and item, and its citation edges link provisions within and across laws and to court decisions |
-| [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) (2026) | German | 6,873 federal laws parsed down to the Unterbuchstabe, collected on 01.05.2026; with a library that resolves a given citation string | GesetzGraph parses the official XML itself, into the same records (Q12 in `VALIDATION.md` compares the two parses), and uses the library to resolve references; it adds the sentence level, the citations found in the text and resolved to nodes, the references it cannot resolve with their reasons, and the linked layers (court decisions, ELI and eId identifiers) |
+| [bundesrecht](https://huggingface.co/datasets/harshildarji/bundesrecht) (2026) | German | 6,873 federal laws parsed down to the Unterbuchstabe, collected on 01.05.2026; with a library that resolves a given citation string | GesetzGraph parses the official XML itself, into the same records (Q9 compares the two parses), and uses the library to resolve references; it adds the sentence level, the citations found in the text and resolved to nodes, the references it cannot resolve with their reasons, and the linked layers (court decisions, ELI and eId identifiers) |
 | [harshildarji/openlegaldata](https://huggingface.co/datasets/harshildarji/openlegaldata) (JURIX 2025) | German | 423,941 decisions of the Open Legal Data dump of 2026-05-20, split into Tenor, Tatbestand and Entscheidungsgründe, with law and case references separated | GesetzGraph's court layer resolves the law citations of decisions from the same dump to statute units |
 | [GerLayQA](https://aclanthology.org/2024.eacl-long.122/) (EACL 2024) | German | 21k laymen's questions with lawyers' answers grounded in law-book paragraphs | gold at the level of the §; GesetzGraph resolves citations below it, to Absatz, Satz and Nummer |
 | [GerLeRB](https://dl.gi.de/handle/20.500.12116/47929) (RVI 2025) | German | 367 questions, each with at least one relevant paragraph among 90,798 statutory paragraphs | retrieval with § gold; GesetzGraph adds the units below the § and the citations between them |
@@ -419,7 +420,7 @@ citations that the gold of such datasets refers to. Checked against each dataset
 |---|---|---|
 | official XML of [gesetze-im-internet.de](https://www.gesetze-im-internet.de) (fetched {{snapshot}}) | the texts of the graph | official works (§ 5 UrhG) |
 | [bundesrecht](https://github.com/harshildarji/bundesrecht) library (0.1.4) | resolving the references, over the parsed texts | MIT |
-| [bundesrecht corpus](https://huggingface.co/datasets/harshildarji/bundesrecht) (2026-05-01) | the reference of Q12 only (`VALIDATION.md`; not in the release) | ODbL 1.0 |
+| [bundesrecht corpus](https://huggingface.co/datasets/harshildarji/bundesrecht) (2026-05-01) | the reference of Q9 only (not in the release) | ODbL 1.0 |
 | [Open Legal Data](https://openlegaldata.io) (dump of 2026-05-20) | the court layer (metadata, each citation's string and position; no decision texts) | ODbL 1.0 |
 | [NeuRIS](https://docs.rechtsinformationen.bund.de) | ELI and eId identifiers only (no texts) | — (identifiers only, no data) |
 

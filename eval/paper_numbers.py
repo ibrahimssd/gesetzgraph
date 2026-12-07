@@ -58,8 +58,8 @@ def collect() -> dict:
     m = json.loads((RELEASE / "MANIFEST.json").read_text(encoding="utf-8"))
     c = m["counts"]
     xml, citations, gold, fidelity = (load(x) for x in ("q01_official_xml", "q03_citations", "q04_external_gold",
-                                                        "q09_source_fidelity"))
-    converter, rebuild, cov = (load(x) for x in ("q12_gii_converter", "q13_reproducibility", "q14_coverage"))
+                                                        "q10_source_fidelity"))
+    converter, rebuild, cov = (load(x) for x in ("q09_gii_converter", "q13_reproducibility", "q14_coverage"))
     law_list = json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]
     texts = m.get("texts") or {}                  # the official XML the texts were parsed from (sources.json)
     n = {"version": VERSION, "snapshot": SNAPSHOT, "export_date": m["exported"],
@@ -127,7 +127,7 @@ def collect() -> dict:
     n["q11_padas_exist"] = gold.get("padas", {}).get("gold_node_exists", {}).get("ok")
     n["pct_q11_bgh"] = gold.get("bgh", {}).get("linked_pct")
     n["q11_bgh_cases"] = 12037
-    # Q12: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
+    # Q9: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
     n["pct_q9_units_identical"] = converter.get("rates_pct", {}).get("units_identical_ignoring_spaces")
     n["q9_units"] = converter.get("counts", {}).get("units")
     n["q9_laws"] = converter.get("counts", {}).get("laws_compared")

@@ -24,7 +24,7 @@ against an extended copy of the corpus:
     $BGKG_DATA/codes/gii_new/_index.json                 jurabk -> file, slug, url, sections, units, version_of
 
 The converter is checked against the bundesrecht corpus of 1 May 2026 (bundesrecht's own parse of the same XML), on
-the laws that did not change after it (eval/q12_gii_converter.py).
+the laws that did not change after it (eval/q09_gii_converter.py).
 
 Mapping (XML element -> record field), per `norm`:
     metadaten/enbez                     section `paragraf` ("§ 4", "Art 3", "Anlage 2"; none -> "(XXXX)")
