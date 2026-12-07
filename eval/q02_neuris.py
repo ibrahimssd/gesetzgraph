@@ -16,8 +16,8 @@ Reads data/eli/ (gesetz_graph.eli: laws_eli.parquet, node_eids.parquet, sentence
 3. Reference markup. How many of NeuRIS's LegalDocML.de files contain a reference element (`<akn:ref>`), and whether
    any points outside its own document: does the official source already link provisions? (It does not.)
 4. Missing ELIs. Could the ELIs that NeuRIS lacks be guessed from the laws' gazette references ("BGBl I 2013, 367" ->
-   eli/bund/bgbl-1/2013/s367)? How many laws would get another law's ELI, none, or one that nobody can confirm: the
-   evidence for minting none (only the official publisher does).
+   eli/bund/bgbl-1/2013/s367)? Only in part: some laws get one clear guess, others another law's ELI or
+   none. GesetzGraph mints none (only the official publisher does).
 """
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def eli_guess(eli_path: Path) -> dict:
     """Can the ELIs that NeuRIS lacks be guessed from the laws' gazette references (`guess_eli`)? For each law without an
     ELI: the guess is another law's too (several laws on one page), there is none, its year is unclear (enacted in one
     year, published in the next: NeuRIS takes now the one, now the other), or it is one clear guess, which only the
-    publisher can confirm. For comparison, how many official ELIs the pattern reproduces.
+    publisher can confirm. For comparison, how many official ELIs the pattern reproduces, of all and of the clear guesses.
     The ELIs come from the ELI layer (data/eli/laws_eli.parquet); `fundstelle` from the build's law nodes (it is not
     in release 1.0.0: the laws' dates and references come with the next release). Laws in the build's order."""
     import pyarrow.parquet as pq
@@ -86,13 +86,17 @@ def eli_guess(eli_path: Path) -> dict:
         if eli:
             known["laws"] += 1
             known["reproduced"] += guess == eli
+            if guess and guesses[guess] == 1 and same_year and (guess == eli or guess not in official):
+                known["one_clear_guess"] += 1
+                known["one_clear_guess_reproduced"] += guess == eli
             continue
         kind = ("no_guess" if not guess else "another_laws_too" if guesses[guess] > 1 or guess in official
                 else "one_clear_guess" if same_year else "year_unclear")
         missing["laws"] += 1
         missing[kind] += 1
         examples.setdefault(kind, []).append([code, fundstelle, guess])
-    return {"known": {**known, "reproduced_pct": pct(known["reproduced"], known["laws"])}, "missing": dict(missing),
+    return {"known": {**known, "reproduced_pct": pct(known["reproduced"], known["laws"]),
+                      "one_clear_guess_reproduced_pct": pct(known["one_clear_guess_reproduced"], known["one_clear_guess"])}, "missing": dict(missing),
             "examples": {kind: rows[:10] for kind, rows in examples.items()}}
 
 

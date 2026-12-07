@@ -176,6 +176,7 @@ def layer_numbers(c: dict) -> dict:
         rm = neuris.get("reference_markup") or {}
         guess = neuris.get("eli_guess") or {"known": {}, "missing": {}}
         n["pct_eli_reproduced"] = guess["known"].get("reproduced_pct")
+        n["pct_eli_clear_reproduced"] = guess["known"].get("one_clear_guess_reproduced_pct")
         gm = guess["missing"]
         n.update({"eli_missing_shared": gm.get("another_laws_too", 0), "eli_missing_no_guess": gm.get("no_guess", 0),
                   "eli_missing_year": gm.get("year_unclear", 0), "eli_missing_unconfirmed": gm.get("one_clear_guess", 0)})
