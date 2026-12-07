@@ -334,7 +334,7 @@ result; the result files are in `quality/`.
 | Check | Against | Result |
 |---|---|---|
 | Q1 official XML | the official XML, read by an independent parser | recall {{pct_q2_recall}} %, precision {{pct_q2_precision}} % |
-| Q2 sentence ends | NeuRIS's sentence-end markers ({{q4_sentences}} sentences, {{q4_absaetze}} Absätze) | F1 {{pct_q4_satz_f1}} %; {{pct_q4_absatz_exact}} % of the Absätze split exactly alike |
+| Q2 sentence ends | NeuRIS's sentence-end markers ({{q4_sentences}} sentences, {{q4_absaetze}} Absätze) | full sentences, word for word: F1 {{pct_q4_satz_f1}} %; {{pct_q4_absatz_exact}} % of the Absätze identical |
 | Q3 citation edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
 | Q4 annotated references (PaDaS) | the PaDaS-Lab reference annotations ({{q11_padas_evaluated}} of their {{q11_padas_rows}} references cite federal law with one target) | for {{pct_q11_padas}} % of them the cited unit exists in the graph |
 | Q5 law → law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |

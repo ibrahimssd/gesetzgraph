@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """Q6 The items the LLM judges see: a precision sample of citation edges and a calibration set from human gold.
 
-    python -I eval/q14_judge_sets.py     -> data/eval/judge/sample.jsonl, calibration.jsonl, strata.json
+    python -I eval/q06_judge_sets.py     -> data/eval/judge/sample.jsonl, calibration.jsonl, strata.json
 
 Precision sample
   - the edges of data/eval/annotation/citations.csv (Q6, about 1,000: strata = target level x same/other law x rule,
@@ -33,7 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import KG, OUT, children, law_records, load_graph   # noqa: E402
-from q11_external_gold import first, gold_node, padas_rows      # noqa: E402
+from q04_external_gold import first, gold_node, padas_rows      # noqa: E402
 
 DIR = OUT / "judge"
 NEW_STRATUM_SIZE = 100        # was 40 until 2026-12-03
@@ -98,7 +98,7 @@ def item(g, spans, source: str, target: str, **extra) -> dict | None:
 
 def precision_sample(g, spans, rng) -> tuple[list[dict], dict]:
     edges = [(s, t, e) for s, t, e in g.edges(data=True) if e["relation"] == "cites"]
-    # population of Q6's strata (same key as eval/q14_judge_sample.py)
+    # population of Q6's strata (same key as eval/q06_judge_sample.py)
     population = Counter()
     for s, t, e in edges:
         flag = next((f for f in FLAGS[:3] if e.get(f)), "")

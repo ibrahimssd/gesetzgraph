@@ -57,9 +57,10 @@ def report_numbers() -> dict:
 def collect() -> dict:
     m = json.loads((RELEASE / "MANIFEST.json").read_text(encoding="utf-8"))
     c = m["counts"]
-    q1, q2, q8, q10, q11 = (load(x) for x in ("q01_source_fidelity", "q02_official_xml", "q08_structure", "q10_citations",
-                                            "q11_external_gold"))
-    q12, q17, q9, cov = (load(x) for x in ("q12_stress", "q17_reproducibility", "q09_gii_converter", "q18_coverage"))
+    xml, citations, gold, fidelity = (load(x) for x in ("q01_official_xml", "q03_citations", "q04_external_gold",
+                                                        "q08_source_fidelity"))
+    structure, converter, stress, rebuild, cov = (load(x) for x in ("q13_structure", "q14_gii_converter", "q15_stress",
+                                                                    "q17_reproducibility", "q18_coverage"))
     law_list = json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]
     texts = m.get("texts") or {}                  # the official XML the texts were parsed from (sources.json)
     n = {"version": VERSION, "snapshot": SNAPSHOT, "export_date": m["exported"],
@@ -81,7 +82,7 @@ def collect() -> dict:
     n["nl_other"] = sum(n.get(f"nl_{k}", 0) for k in OTHER_NOT_LINKED)      # small reasons, one row in the paper
     # share of the single references found in the laws that were linked (Q3 funnel; a reference to the citing unit
     # itself is left out; "already_linked" = an earlier reference in the same text already made the edge)
-    funnel = q10.get("funnel_outcomes", {})
+    funnel = citations.get("funnel_outcomes", {})
     if funnel:
         n["linked_refs"] = funnel.get("linked", 0) + funnel.get("already_linked", 0)
         n["pct_linked_refs"] = round(100 * n["linked_refs"] / (n["linked_refs"] + n["not_linked"]), 1)
@@ -108,39 +109,40 @@ def collect() -> dict:
     with (KG / "temporal_spans.jsonl").open(encoding="utf-8") as f:
         n["temporal_spans"] = sum(1 for _ in f)
 
-    # quality
-    n["pct_q1_word_recall"] = round(q1.get("token_recall_pct", 0), 2)
-    n["q1_words_lost"] = q1.get("words_lost")
-    n["q1_units_losing_words"] = q1.get("units_losing_words")
-    n["pct_q2_recall"] = round(q2.get("unchanged_since_snapshot_text_token_recall_pct", 0), 2)
-    n["pct_q2_precision"] = round(q2.get("unchanged_since_snapshot_text_token_precision_pct", 0), 2)
-    ps = q2.get("per_scope", {})
+    # quality. The numbers in these names (q1_, q2_, …) are older check IDs, kept because the papers' LaTeX macros are
+    # made from them; the checks themselves are numbered as in VALIDATION.md, and the scripts and result files with them
+    n["pct_q1_word_recall"] = round(fidelity.get("token_recall_pct", 0), 2)
+    n["q1_words_lost"] = fidelity.get("words_lost")
+    n["q1_units_losing_words"] = fidelity.get("units_losing_words")
+    n["pct_q2_recall"] = round(xml.get("unchanged_since_snapshot_text_token_recall_pct", 0), 2)
+    n["pct_q2_precision"] = round(xml.get("unchanged_since_snapshot_text_token_precision_pct", 0), 2)
+    ps = xml.get("per_scope", {})
     ab = ps.get("unchanged_since_snapshot:absaetze", {})
     n["pct_q2_absaetze"] = round(100 * ab.get("agree", 0) / max(1, sum(ab.values())), 2)
-    sg = q2.get("sentence_gold", {})
-    r_, p_ = sg.get("start_recall_pct", 0), sg.get("start_precision_pct", 0)
+    sg = xml.get("sentence_gold", {})
+    r_, p_ = sg.get("recall_pct", 0), sg.get("precision_pct", 0)
     n["pct_q2_satz_f1"] = round(2 * r_ * p_ / (r_ + p_), 1) if r_ + p_ else 0
     n["q2_rec_laws"], n["q2_rec_sentences"] = sg.get("laws_with_sentence_numbers"), sg.get("official_sentences")
     n["pct_q2_absatz_exact"] = sg.get("absatz_exact_pct")
-    sb = q8.get("sentence_rates_pct", {})
+    sb = structure.get("sentence_rates_pct", {})
     n["pct_q8_false_split"] = sb.get("probable_false_splits_total")
-    n["q8_false_splits"] = q8.get("sentence_boundaries", {}).get("probable_false_splits_total")
-    agree = q10.get("ref_target_agreement", {})
+    n["q8_false_splits"] = structure.get("sentence_boundaries", {}).get("probable_false_splits_total")
+    agree = citations.get("ref_target_agreement", {})
     exact = agree.get("exact", 0) + agree.get("annex_exact", 0)
     n["pct_ref_exact"] = round(100 * exact / max(1, agree.get("edges", 1)), 2)
-    n["pct_q11_padas"] = q11.get("padas", {}).get("gold_exists_pct")
-    pr = q11.get("padas", {}).get("rows", {})     # PaDaS: all rows; those to federal law with one target are checked
+    n["pct_q11_padas"] = gold.get("padas", {}).get("gold_exists_pct")
+    pr = gold.get("padas", {}).get("rows", {})     # PaDaS: all rows; those to federal law with one target are checked
     n["q11_padas_rows"], n["q11_padas_evaluated"] = pr.get("rows"), pr.get("evaluated")
-    n["q11_padas_exist"] = q11.get("padas", {}).get("gold_node_exists", {}).get("ok")
-    n["pct_q11_bgh"] = q11.get("bgh", {}).get("linked_pct")
+    n["q11_padas_exist"] = gold.get("padas", {}).get("gold_node_exists", {}).get("ok")
+    n["pct_q11_bgh"] = gold.get("bgh", {}).get("linked_pct")
     n["q11_bgh_cases"] = 12037
     # Q14: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
-    n["pct_q9_units_identical"] = q9.get("rates_pct", {}).get("units_identical_ignoring_spaces")
-    n["q9_units"] = q9.get("counts", {}).get("units")
-    n["q9_laws"] = q9.get("counts", {}).get("laws_compared")
-    n["pct_q9_recall"] = q9.get("rates_pct", {}).get("token_recall")
-    n["pct_q9_precision"] = q9.get("rates_pct", {}).get("token_precision")
-    n["q17_identical"] = q17.get("graphs_identical")
+    n["pct_q9_units_identical"] = converter.get("rates_pct", {}).get("units_identical_ignoring_spaces")
+    n["q9_units"] = converter.get("counts", {}).get("units")
+    n["q9_laws"] = converter.get("counts", {}).get("laws_compared")
+    n["pct_q9_recall"] = converter.get("rates_pct", {}).get("token_recall")
+    n["pct_q9_precision"] = converter.get("rates_pct", {}).get("token_precision")
+    n["q17_identical"] = rebuild.get("graphs_identical")
     bf = cov.get("by_folder", {}).get("no_sections", {})
     n["cov_nosec_recoverable"] = bf.get("recoverable_as_single_text_unit (untitled text only)", 0)
     be = cov.get("by_folder", {}).get("sections_without_units", {})
@@ -153,15 +155,15 @@ def collect() -> dict:
     n["cov_missing"] = sum(sum(g.values()) for g in groups)
     n["cov_no_text"] = sum(g.get("xml_not_available", 0) + g.get("no_text (formulas or title only)", 0) for g in groups)
     n["cov_recoverable"] = n["cov_missing"] - n["cov_no_text"]
-    n.update(judge_numbers(load("q14_llm_judge")))
-    q13 = load("q13_open_legal_data")
+    n.update(judge_numbers(load("q06_llm_judge")))
+    old_links = load("q05_open_legal_data")
     # a check that ran on another build would report that build's numbers
-    for name, edges in (("q10_citations", q10.get("ref_target_agreement", {}).get("edges")),
-                        ("q13_open_legal_data", q13.get("gesetzgraph", {}).get("edges"))):
+    for name, edges in (("q03_citations", citations.get("ref_target_agreement", {}).get("edges")),
+                        ("q05_open_legal_data", old_links.get("gesetzgraph", {}).get("edges"))):
         if edges is not None and edges != c["cites"]:
             raise SystemExit(f"{name}.json was computed on {edges:,} edges, the release has {c['cites']:,}: rerun it")
-    n.update(old_numbers(q13))
-    neg = q12.get("roundtrip", {}).get("negatives", {})      # invented references: the share the pipeline rejects
+    n.update(old_numbers(old_links))
+    neg = stress.get("roundtrip", {}).get("negatives", {})      # invented references: the share the pipeline rejects
     for key, case in (("paragraf", "paragraf_does_not_exist"), ("law", "unknown_law"), ("absatz", "absatz_does_not_exist"),
                       ("satz", "satz_does_not_exist"), ("nummer", "nummer_does_not_exist")):
         n[f"pct_q12_reject_{key}"] = neg.get(case, {}).get("pipeline_rejects_pct")
@@ -177,29 +179,30 @@ def layer_numbers(c: dict) -> dict:
     """The linked layers and their checks: ELI (Q11), the court layer (Q7), 2019 vs 2026 (evolution_study)
     and statistics (graph_statistics). `c`: the counts of the release's MANIFEST."""
     import pyarrow.parquet as pq
-    q4, q15, evolution, graph_stats = (load(x) for x in ("q04_neuris", "q15_courts", "evolution_study", "graph_statistics"))
+    neuris, courts, evolution, graph_stats = (load(x) for x in ("q02_neuris", "q07_courts", "evolution_study",
+                                                                "graph_statistics"))
     n = {"jsonld_resources": c.get("jsonld_resources"), "laws_with_eli": c.get("laws_with_eli"),
          "nodes_with_eid": c.get("nodes_with_eid")}
-    if q4:
-        s, a = q4["sentences"], q4["alignment"]
-        n.update({"pct_q4_satz_f1": s["start_f1"], "pct_q4_satz_recall": s["start_recall_pct"],
-                  "pct_q4_satz_precision": s["start_precision_pct"], "pct_q4_absatz_exact": s["absatz_exact_pct"],
+    if neuris:
+        s, a = neuris["sentences"], neuris["alignment"]
+        n.update({"pct_q4_satz_f1": s["f1"], "pct_q4_satz_recall": s["recall_pct"],
+                  "pct_q4_satz_precision": s["precision_pct"], "pct_q4_absatz_exact": s["absatz_exact_pct"],
                   "q4_absaetze": s["absaetze"], "q4_sentences": s["official_sentences"],
-                  "eli_not_in_neuris": q4["law_matching"]["not_in_neuris"],
-                  "eli_ambiguous": q4["law_matching"]["ambiguous"], "eli_paragraf": a["paragraf"],
+                  "eli_not_in_neuris": neuris["law_matching"]["not_in_neuris"],
+                  "eli_ambiguous": neuris["law_matching"]["ambiguous"], "eli_paragraf": a["paragraf"],
                   "eli_absatz": a["absatz"], "eli_items": a["nummer"] + a["buchstabe"] + a["unterbuchstabe"]})
-        rm = q4.get("reference_markup") or {}
-        et = q4.get("eli_template") or {}
+        rm = neuris.get("reference_markup") or {}
+        et = neuris.get("eli_template") or {}
         n.update({"eli_template_match": et.get("template_match"), "pct_eli_template_match": et.get("pct_template_match")})
         n.update({"neuris_files": rm.get("files"), "neuris_files_with_ref": rm.get("files_with_ref"),
                   "neuris_refs_outside_document": rm.get("refs_outside_document")})
-    if q15:
-        named = [v["recall_pct"] for k, v in q15["by"]["jurisdiction"].items() if k != "?"]
-        drift = q15["sub_reference_not_found_per_100_links_by_year"]
-        n.update({"pct_q15_recall": q15["pct_old_recall"], "pct_q15_gg_in_old": q15["pct_gg_in_old"],
-                  "q15_old_triples": q15["old_triples"], "pct_q15_min_jurisdiction": min(named),
-                  "q15_old_out_of_scope": q15["old_out_of_scope"].get("law not in GesetzGraph", 0),
-                  "pct_q15_below_section": q15["shared_links_below_section_pct"],
+    if courts:
+        named = [v["recall_pct"] for k, v in courts["by"]["jurisdiction"].items() if k != "?"]
+        drift = courts["sub_reference_not_found_per_100_links_by_year"]
+        n.update({"pct_q15_recall": courts["pct_old_recall"], "pct_q15_gg_in_old": courts["pct_gg_in_old"],
+                  "q15_old_triples": courts["old_triples"], "pct_q15_min_jurisdiction": min(named),
+                  "q15_old_out_of_scope": courts["old_out_of_scope"].get("law not in GesetzGraph", 0),
+                  "pct_q15_below_section": courts["shared_links_below_section_pct"],
                   "q15_drift_2000": drift.get("2000"), "q15_drift_2026": drift.get(max(drift))})
     # laws NeuRIS does not (yet) give an ELI, and how much of the citing points into them
     laws = pq.read_table(RELEASE / "laws.parquet", columns=["id", "eli_work"]).to_pandas()
@@ -255,48 +258,48 @@ def layer_numbers(c: dict) -> dict:
     return n
 
 
-def old_numbers(q13: dict) -> dict:
+def old_numbers(old_links: dict) -> dict:
     """Q5 (Open Legal Data): unit pairs on both sides, why OLD-only pairs differ, recall, depth of shared edges."""
-    if not q13:
+    if not old_links:
         return {}
-    a, g = q13["agreement_all"], q13["old_only_summary"]["old_only_groups"]
+    a, g = old_links["agreement_all"], old_links["old_only_summary"]["old_only_groups"]
     grp = lambda prefix: next((v for k, v in g.items() if k.startswith(prefix)), 0)   # noqa: E731
     old_only = max(1, a["old_only"])
     return {
-        "old_edges": q13["old"]["edges"], "old_edges_million": round(q13["old"]["edges"] / 1e6, 1),
-        "old_law_sourced": q13["old"]["law_sourced"],
+        "old_edges": old_links["old"]["edges"], "old_edges_million": round(old_links["old"]["edges"] / 1e6, 1),
+        "old_law_sourced": old_links["old"]["law_sourced"],
         "old_pairs": a["both"] + a["old_only"], "gg_pairs_old_scope": a["both"] + a["gg_only"], "old_both": a["both"],
         "pct_old_in_gg": a["share_of_old_in_gg"], "pct_gg_in_old": a["share_of_gg_in_old"],
-        "old_cross_law_pairs": q13["agreement_cross_law"]["both"] + q13["agreement_cross_law"]["old_only"],
-        "gg_cross_law_pairs_old_scope": q13["agreement_cross_law"]["gg_only"] + q13["agreement_cross_law"]["both"],
+        "old_cross_law_pairs": old_links["agreement_cross_law"]["both"] + old_links["agreement_cross_law"]["old_only"],
+        "gg_cross_law_pairs_old_scope": old_links["agreement_cross_law"]["gg_only"] + old_links["agreement_cross_law"]["both"],
         "pct_old_only_unsupported": round(100 * grp("not supported") / old_only, 1),
         "pct_old_only_by_design": round(100 * grp("GesetzGraph gap") / old_only, 1),
         "pct_old_only_possible_miss": round(100 * grp("possible GesetzGraph miss") / old_only, 1),
-        "pct_old_recall": q13["old_only_summary"]["recall_vs_plausible_old"],
-        "pct_old_recall_no_ranges": q13["old_only_summary"]["recall_vs_plausible_old_without_ranges"],
-        "pct_old_unsupported_own_text": q13["old_support"]["unsupported_pct"],
-        "pct_old_shared_below_section": q13["depth_of_shared"]["below_section_pct"],
+        "pct_old_recall": old_links["old_only_summary"]["recall_vs_plausible_old"],
+        "pct_old_recall_no_ranges": old_links["old_only_summary"]["recall_vs_plausible_old_without_ranges"],
+        "pct_old_unsupported_own_text": old_links["old_support"]["unsupported_pct"],
+        "pct_old_shared_below_section": old_links["depth_of_shared"]["below_section_pct"],
     }
 
 
-def judge_numbers(q14: dict) -> dict:
+def judge_numbers(judges: dict) -> dict:
     """Q6 (LLM judges, optional): calibration per judge (a = first, b = second), precision bounds, agreement."""
-    if not q14:
+    if not judges:
         return {}
     out = {}
-    for tag, name in zip("ab", q14["judges"]):
-        cal = q14["calibration"][name]
+    for tag, name in zip("ab", judges["judges"]):
+        cal = judges["calibration"][name]
         out[f"judge_{tag}_sens"], out[f"judge_{tag}_spec"] = cal["sensitivity_pct"], cal["specificity_pct"]
-        out[f"pct_judge_{tag}"] = q14["precision"][f"{name}:strict"]["overall_edges"]["pct"]
-    p = q14["precision"]
+        out[f"pct_judge_{tag}"] = judges["precision"][f"{name}:strict"]["overall_edges"]["pct"]
+    p = judges["precision"]
     for key, tag in (("both_correct", "low"), ("either_correct", "high"), ("adjudicated:strict", "adjudicated")):
         if key in p:
             out[f"pct_judge_{tag}"] = p[key]["overall_edges"]["pct"]
             out[f"pct_judge_{tag}_ci_lo"], out[f"pct_judge_{tag}_ci_hi"] = p[key]["overall_edges"]["ci95"]
     out["judge_edges"] = p["both_correct"]["overall_edges"]["edges"]
-    out["judge_kappa"] = q14["agreement"]["kappa_correct_or_not"]
-    out["judge_disagreements"] = q14["disagreements"]["edges"]
-    out["judge_checked"] = q14["disagreements"]["checked_by_a_person"]
+    out["judge_kappa"] = judges["agreement"]["kappa_correct_or_not"]
+    out["judge_disagreements"] = judges["disagreements"]["edges"]
+    out["judge_checked"] = judges["disagreements"]["checked_by_a_person"]
     if out["judge_checked"] < out["judge_disagreements"]:           # adjudicated only once every one is checked
         for k in [k for k in out if k.startswith("pct_judge_adjudicated")]:
             del out[k]

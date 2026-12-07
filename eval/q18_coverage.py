@@ -28,8 +28,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import KG, gii_xml_path, law_records, load_graph, write_result  # noqa: E402
-from q02_official_xml import text_of                                   # noqa: E402
-from q11_external_gold import BGH_CASES                                 # noqa: E402
+from q01_official_xml import text_of                                   # noqa: E402
+from q04_external_gold import BGH_CASES                                 # noqa: E402
 
 CLASSES = [   # (class, pattern on the norm label), first match wins
     ("para_or_art", re.compile(r"^(§|Art\b|Art\.|Artikel)\s*\d", re.I)),

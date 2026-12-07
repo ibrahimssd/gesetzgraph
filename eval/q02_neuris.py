@@ -2,15 +2,17 @@
 # Copyright 2026 Ibrahim Siddig
 """Q2, Q10–Q12 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
 
-    python eval/q04_neuris.py      -> data/eval/q04_neuris.json
+    python eval/q02_neuris.py      -> data/eval/q02_neuris.json
 
 Reads data/eli/ (gesetz_graph.eli: laws_eli.parquet, node_eids.parquet, sentences.jsonl, REPORT.json).
 
 1. Sentences. NeuRIS (the federal legal information portal) marks the end of every sentence in its LegalDocML.de XML
    (`<akn:marker refersTo="satzende"/>`). GesetzGraph's Satz level is derived by its own splitter. For every Absatz
-   aligned with a NeuRIS paragraph, both sides are compared by the start of each sentence (its first five words, as in
-   Q1): start recall (official sentences whose start GesetzGraph has), start precision, Absätze that agree exactly.
-   This is the check of Q9 (8 laws with printed sentence numbers) on every law NeuRIS holds.
+   aligned with a NeuRIS paragraph, both sides are compared sentence by sentence, in full (every word, with the list a sentence
+   introduces; punctuation, spacing, the Absatz marker and a printed sentence number are ignored): recall (official
+   sentences GesetzGraph has), precision, Absätze with the same sentences. A wrong boundary fails every sentence it
+   touches, and so does a different wording (NeuRIS serves other versions than the snapshot).
+   Q9 is the same check on the 8 laws whose official XML numbers the sentences.
 2. Reach. Laws with a NeuRIS ELI; units with an eId, per type; laws NeuRIS does not hold (BGB, GG, … in 2026).
 3. Reference markup. How many of NeuRIS's LegalDocML.de files contain a reference element (`<akn:ref>`), and whether
    any points outside its own document: does the official source already link provisions? (It does not.)
@@ -29,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import DATA, load_graph, pct, wilson, write_result   # noqa: E402
-from q02_official_xml import start_sig                 # noqa: E402
+from q01_official_xml import sentence_words   # noqa: E402
 
 ELI = DATA / "eli"
 NEURIS_XML = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "neuris" / "xml"
@@ -86,27 +88,27 @@ def main() -> None:
             if not official or not ours:
                 c["absatz_empty_side"] += 1
                 continue
-            o, g = Counter(start_sig(s) for s in official), Counter(start_sig(s) for s in ours)
+            o, g = Counter(sentence_words(s) for s in official), Counter(sentence_words(s) for s in ours)
             matched = sum((o & g).values())
             c["absaetze"] += 1
             c["official_sentences"] += len(official)
             c["graph_saetze"] += len(ours)
-            c["starts_matched"] += matched
+            c["sentences_matched"] += matched
             exact = len(official) == len(ours) and matched == len(official)
             c["absatz_exact"] += exact
             if not exact:
                 c["graph_fewer" if len(ours) < len(official) else "graph_more" if len(ours) > len(official)
-                  else "same_count_other_starts"] += 1
+                  else "same_count_other_words"] += 1
                 if len(examples) < 40:
                     examples.append({"absatz": r["absatz"], "neuris": [s[:80] for s in official[:4]],
                                      "graph": [s[:80] for s in ours[:4]]})
-    r_, p_ = pct(c["starts_matched"], c["official_sentences"]), pct(c["starts_matched"], c["graph_saetze"])
+    r_, p_ = pct(c["sentences_matched"], c["official_sentences"]), pct(c["sentences_matched"], c["graph_saetze"])
     laws = pq.read_table(ELI / "laws_eli.parquet").to_pandas()
     eids = pq.read_table(ELI / "node_eids.parquet").to_pandas()
     report = json.loads((ELI / "REPORT.json").read_text(encoding="utf-8"))
     result = {
-        "sentences": {**dict(c), "start_recall_pct": r_, "start_precision_pct": p_,
-                      "start_f1": round(2 * r_ * p_ / (r_ + p_), 2) if r_ + p_ else 0,
+        "sentences": {**dict(c), "recall_pct": r_, "precision_pct": p_,
+                      "f1": round(2 * r_ * p_ / (r_ + p_), 2) if r_ + p_ else 0,
                       "absatz_exact_pct": pct(c["absatz_exact"], c["absaetze"]),
                       "absatz_exact_ci95": wilson(c["absatz_exact"], c["absaetze"])},
         "laws_with_eli": len(laws), "law_matching": report.get("laws"),
@@ -116,7 +118,7 @@ def main() -> None:
         "examples": examples,
     }
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, ensure_ascii=False, indent=1))
-    write_result("q04_neuris", result)
+    write_result("q02_neuris", result)
 
 
 if __name__ == "__main__":

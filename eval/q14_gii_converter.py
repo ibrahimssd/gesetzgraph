@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """Q14 GII converter: does src/preprocess/gii_to_records.py parse the official XML as the bundesrecht corpus does?
 
-    python -I eval/q09_gii_converter.py              -> data/eval/q09_gii_converter.json
+    python -I eval/q14_gii_converter.py              -> data/eval/q14_gii_converter.json
 
 The release's records are converted by gii_to_records.py from the official XML (common.GII_SNAPSHOT). The bundesrecht
 corpus (snapshot common.REFERENCE_SNAPSHOT, kept as common.REFERENCE_CORPUS) parsed the same XML independently. This
@@ -31,7 +31,7 @@ import networkx as nx                                                           
 
 from common import (REFERENCE_SNAPSHOT, gii_xml_path, law_records, norm_space, overlap, pct, reference_records,  # noqa: E402
                     tokens, write_result)
-from q02_official_xml import parse_gii                                                       # noqa: E402
+from q01_official_xml import parse_gii                                                       # noqa: E402
 from gesetz_graph.legal_text_segmenter import LegalTextSegmenter                            # noqa: E402
 from gesetz_graph.tree import add_code, unit_label                                          # noqa: E402
 from gii_to_records import record_from_xml                                                  # noqa: E402
@@ -176,7 +176,7 @@ def main() -> None:
         "tokens": dict(tok),
         "examples": examples,
     }
-    write_result("q09_gii_converter", result)
+    write_result("q14_gii_converter", result)
     print(result["counts"])
     print(result["rates_pct"])
 

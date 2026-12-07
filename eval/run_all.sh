@@ -24,25 +24,25 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"            # bundesrecht-kg
 if [ -f "$HERE/../../env.sh" ]; then source "$HERE/../../env.sh"; fi
 cd "$HERE"
 
-python q01_source_fidelity.py
-python -I q02_official_xml.py
-python q04_neuris.py
-python q08_structure.py
-python q10_citations.py
-python q11_external_gold.py
-python q12_stress.py
+python -I q01_official_xml.py                                    # Q1, Q9
+python q02_neuris.py                                             # Q2, Q10-Q12
+python q03_citations.py
+python q04_external_gold.py
+python -I q05_open_legal_data.py $( [ -d "${BGKG_TEMP:-}/eval/openlegaldata" ] || echo --download )
+python q06_judge_sample.py
+python q07_courts.py                                             # Q7, Q16; after q05: it reads the same Open Legal Data download
+python q08_source_fidelity.py
+python q13_structure.py
+python -I q14_gii_converter.py
+python q15_stress.py
 "$HERE/../src/build_graph.sh" --all --out "${BGKG_TEMP:-$HERE/../data/eval/tmp}/eval/rebuild"
 python q17_reproducibility.py
-python q14_judge_sample.py
-python -I q09_gii_converter.py
 python -I q18_coverage.py
-python -I q13_open_legal_data.py $( [ -d "${BGKG_TEMP:-}/eval/openlegaldata" ] || echo --download )
-python q15_courts.py                                             # after q13: it reads the same Open Legal Data download
 
 if [ "$JUDGES" = 1 ]; then
   V="$BGKG_TEMP/envs/vllm/bin/python"
-  python -I q14_judge_sets.py
-  HF_HUB_OFFLINE=1 "$V" q14_llm_judge.py --model deepseek-ai/DeepSeek-V4-Flash-0731
-  HF_HUB_OFFLINE=1 "$V" q14_llm_judge.py --model Qwen/Qwen3.5-397B-A17B-FP8 --tp 2 --pp 4
-  python -I q14_judge_report.py
+  python -I q06_judge_sets.py
+  HF_HUB_OFFLINE=1 "$V" q06_llm_judge.py --model deepseek-ai/DeepSeek-V4-Flash-0731
+  HF_HUB_OFFLINE=1 "$V" q06_llm_judge.py --model Qwen/Qwen3.5-397B-A17B-FP8 --tp 2 --pp 4
+  python -I q06_judge_report.py
 fi

@@ -4,11 +4,11 @@
 
 Run in the separate vLLM environment (it does not import the project):
 
-    $BGKG_TEMP/envs/vllm/bin/python eval/q14_llm_judge.py --model deepseek-ai/DeepSeek-V4-Flash-0731
-    $BGKG_TEMP/envs/vllm/bin/python eval/q14_llm_judge.py --model Qwen/Qwen3.5-397B-A17B-FP8
+    $BGKG_TEMP/envs/vllm/bin/python eval/q06_llm_judge.py --model deepseek-ai/DeepSeek-V4-Flash-0731
+    $BGKG_TEMP/envs/vllm/bin/python eval/q06_llm_judge.py --model Qwen/Qwen3.5-397B-A17B-FP8
     … --sets calibration --limit 10       # a quick look first: 10 items of each stratum
 
-Reads data/eval/judge/{sample,calibration}.jsonl (eval/q14_judge_sets.py), asks the model the question in
+Reads data/eval/judge/{sample,calibration}.jsonl (eval/q06_judge_sets.py), asks the model the question in
 eval/judge_prompt.md for each item and writes data/eval/judge/<model name>.jsonl: one line per item with the
 verdict ("correct" / "partly" / "wrong"), the model's one-sentence reason, token counts, and the model's exact
 revision. Greedy decoding (temperature 0) with a fixed seed, so a rerun gives the same verdicts. The models

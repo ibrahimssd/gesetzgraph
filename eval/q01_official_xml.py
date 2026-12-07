@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """Q1, Q9 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
 
-    python -I eval/q02_official_xml.py             -> data/eval/q02_official_xml.json
+    python -I eval/q01_official_xml.py             -> data/eval/q01_official_xml.json
 
 The XML is that of common.GII_SNAPSHOT (src/preprocess/fetch_gii_snapshot.py).
 
@@ -16,8 +16,8 @@ Unterbuchstabe, "-" dash) and the text (official sentence numbers `<SUP class="R
    changed after the snapshot (laws amended later are flagged from GII's `standangabe`; when the corpus is parsed
    from the same day's XML, as in release 1.0.0, no law is).
 2. Sentence gold: laws whose XML numbers the sentences (`<SUP class="Rec">n</SUP>`, e.g. EStG): the graph's
-   Sätze of each such Absatz against the official sentences (count, and sentence starts matched by their
-   first five words).
+   Sätze of each such Absatz against the official sentences (count, and full sentences matched word for
+   word).
 3. The laws' own references that the build could not place ("Abs. 2 not found in § 6"): does the
    official text have that Absatz / Nummer / Buchstabe?  yes = a gap in the data; no = the law cites
    something that does not exist (or the law named is wrong).
@@ -37,8 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (KG, SNAPSHOT, gii_xml_path, TOKEN_RE, children, corpus_record, law_records, load_graph, overlap,  # noqa: E402
                     pct, tokens, wilson, write_result)
-from q01_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
-from q10_citations import parse_ref                                                                           # noqa: E402
+from q08_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
+from q03_citations import parse_ref                                                                           # noqa: E402
 from gesetz_graph.tree import unit_label                                                                      # noqa: E402
 
 ABS_RE = re.compile(r"^\s*\((\d+[a-z]*)\)")
@@ -176,10 +176,9 @@ def same_text(a: str, b: str) -> tuple[bool, float, float]:
 LEFTOVER_NUMBER_RE = re.compile(r"^\s*\d{1,2}\s+(?=[A-ZÄÖÜ§])")
 
 
-def start_sig(text: str) -> tuple:
-    """The first five words of a sentence (Absatz marker and a leftover sentence number "6 Für …" removed)."""
-    toks = TOKEN_RE.findall(LEFTOVER_NUMBER_RE.sub("", ABS_RE.sub("", text or "")))
-    return tuple(toks[:5])
+def sentence_words(text: str) -> tuple:
+    """All words of a sentence (Absatz marker and a leftover sentence number "6 Für …" removed)."""
+    return tuple(TOKEN_RE.findall(LEFTOVER_NUMBER_RE.sub("", ABS_RE.sub("", text or ""))))
 
 
 # ------------------------------------------------------------------------------------------------ main
@@ -260,24 +259,24 @@ def main() -> None:
                     sat["absatz_not_matched"] += 1
                     continue
                 saetze = [g.nodes[c].get("text", "") for c in children(g, node) if g.nodes[c]["type"] == "Satz"]
-                official_starts = [start_sig(s) for s in sentences]
-                graph_starts = [start_sig(s) for s in saetze]
-                matched = sum((Counter(official_starts) & Counter(graph_starts)).values())
+                official_words = [sentence_words(s) for s in sentences]
+                graph_words = [sentence_words(s) for s in saetze]
+                matched = sum((Counter(official_words) & Counter(graph_words)).values())
                 sat["graph_saetze_with_leftover_number"] += sum(1 for x in saetze if LEFTOVER_NUMBER_RE.match(x))
                 sat["absaetze"] += 1
                 sat["official_sentences"] += len(sentences)
                 sat["graph_saetze"] += len(saetze)
-                sat["starts_matched"] += matched
+                sat["sentences_matched"] += matched
                 sat["same_count"] += len(sentences) == len(saetze)
                 exact = len(sentences) == len(saetze) and matched == len(sentences)
                 sat["absatz_exact"] += exact
                 if not exact:
                     sat["graph_fewer" if len(saetze) < len(sentences) else "graph_more" if len(saetze) > len(sentences)
-                        else "same_count_other_starts"] += 1
+                        else "same_count_other_words"] += 1
                     if len(sat_examples) < 400:
                         sat_examples.append({"absatz": node, "official": len(sentences), "graph": len(saetze),
-                                             "official_starts": [" ".join(s) for s in official_starts][:8],
-                                             "graph_starts": [" ".join(s) for s in graph_starts][:8]})
+                                             "official_sentences": [" ".join(s[:12]) for s in official_words][:8],
+                                             "graph_sentences": [" ".join(s[:12]) for s in graph_words][:8]})
         for label, lst in gii["norms"].items():
             if label not in graph_units:
                 res[scope]["gii_unit_not_in_graph"] += 1
@@ -291,8 +290,8 @@ def main() -> None:
         result[f"{scope}_text_token_recall_pct"] = pct(t["graph_common"], t["gii"], 3)
         result[f"{scope}_text_token_precision_pct"] = pct(t["graph_common"], t["graph"], 3)
     result["sentence_gold"] = {**dict(sat),
-                               "start_recall_pct": pct(sat["starts_matched"], sat["official_sentences"]),
-                               "start_precision_pct": pct(sat["starts_matched"], sat["graph_saetze"]),
+                               "recall_pct": pct(sat["sentences_matched"], sat["official_sentences"]),
+                               "precision_pct": pct(sat["sentences_matched"], sat["graph_saetze"]),
                                "absatz_exact_pct": pct(sat["absatz_exact"], sat["absaetze"]),
                                "absatz_exact_ci95": wilson(sat["absatz_exact"], sat["absaetze"]),
                                "laws_with_sentence_numbers": sum(1 for gii in gii_cache.values()
@@ -300,7 +299,7 @@ def main() -> None:
     result["sentence_gold_examples"] = random.sample(sat_examples, min(30, len(sat_examples)))
     result["unplaced_references"] = unplaced_references(g, gii_cache)
     result["no_text_and_repealed"] = no_text_and_repealed(g, gii_cache)
-    write_result("q02_official_xml", result)
+    write_result("q01_official_xml", result)
     print("laws", result["laws"])
     for k, v in result["per_scope"].items():
         print(f"{k:45} {v}")

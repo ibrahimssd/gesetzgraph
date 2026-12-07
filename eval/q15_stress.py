@@ -2,8 +2,8 @@
 # Copyright 2026 Ibrahim Siddig
 """Q15 Stress tests: loading, API latency, citation round trip and negative tests, fuzzing, HTTP load, closure.
 
-    python eval/q12_stress.py            all parts  -> data/eval/q12_stress.json
-    python eval/q12_stress.py http       one part (load | api | roundtrip | fuzz | http | closure)
+    python eval/q15_stress.py            all parts  -> data/eval/q15_stress.json
+    python eval/q15_stress.py http       one part (load | api | roundtrip | fuzz | http | closure)
 
 load       time and peak memory to load the pickle, the JSON export and GraphAPI (each in a fresh process)
 api        latency of node / children / path / resolve_citation / search / visible_edges on random nodes
@@ -131,7 +131,7 @@ def compare(pred, gold) -> str:
 
 
 def part_roundtrip(api, n_per_type: int = 400) -> dict:
-    from q11_external_gold import Pipeline
+    from q04_external_gold import Pipeline
     g = api.graph
     random.seed(1)
     by_type = defaultdict(list)
@@ -423,7 +423,7 @@ def part_closure(api, n: int = 10000) -> dict:
 
 def main() -> None:
     wanted = sys.argv[1:] or list(PARTS)
-    path = OUT / "q12_stress.json"
+    path = OUT / "q15_stress.json"
     result = json.loads(path.read_text()) if path.exists() else {}
     if "load" in wanted:
         result["load"] = part_load()
@@ -436,8 +436,8 @@ def main() -> None:
                 t = time.time()
                 result[part] = fn(api)
                 print(f"{part}: done in {time.time() - t:.0f} s")
-                write_result("q12_stress", result)
-    write_result("q12_stress", result)
+                write_result("q15_stress", result)
+    write_result("q15_stress", result)
 
 
 if __name__ == "__main__":
