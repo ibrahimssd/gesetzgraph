@@ -260,6 +260,9 @@ def old_numbers(old_links: dict) -> dict:
         "pct_old_only_unsupported": round(100 * grp("not supported") / old_only, 1),
         "pct_old_only_by_design": round(100 * grp("GesetzGraph gap") / old_only, 1),
         "pct_old_only_possible_miss": round(100 * grp("possible GesetzGraph miss") / old_only, 1),
+        # the pairs Q5's recall is measured on: both sides' + those only OLD has that the citing provision supports
+        "pct_old_supported": round(100 * (a["both"] + sum(v for k, v in g.items() if not k.startswith(
+            ("not supported", "texts")))) / (a["both"] + a["old_only"])),
         "pct_old_recall": old_links["old_only_summary"]["recall_vs_plausible_old"],
         "pct_old_recall_no_ranges": old_links["old_only_summary"]["recall_vs_plausible_old_without_ranges"],
         "pct_old_unsupported_own_text": old_links["old_support"]["unsupported_pct"],

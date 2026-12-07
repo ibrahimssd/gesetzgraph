@@ -338,7 +338,7 @@ result; the result files are in `quality/`.
 | Q2 sentence ends | NeuRIS's sentence-end markers ({{q4_sentences}} sentences, {{q4_absaetze}} Absätze) | full sentences, word for word: F1 {{pct_q4_satz_f1}} %; {{pct_q4_absatz_exact}} % of the Absätze identical |
 | Q3 edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
 | Q4 PaDaS | the PaDaS-Lab reference annotations ({{q11_padas_evaluated}} of their {{q11_padas_rows}} references cite federal law with one target) | for {{pct_q11_padas}} % of them the cited unit exists in the graph |
-| Q5 references within a law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
+| Q5 references within a law | Open Legal Data's citation graph | recall {{pct_old_recall}} % over the {{pct_old_supported}} % of pairs that the citing provision's text supports |
 | Q6 LLM judges (supporting only) | two local LLMs, on {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
 | Q7 court → law | Open Legal Data's case citations of the laws in the graph ({{q15_old_triples}} decision–law–§ triples; {{q15_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_q15_recall}} %; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
 | Q8 ELIs | NeuRIS's ELIs, derived from each law's promulgation reference (year and page) | not reliable: {{pct_eli_template_match}} % reproduced; a unique ELI for only {{eli_missing_unique}} of the {{laws_without_eli}} laws without one |
