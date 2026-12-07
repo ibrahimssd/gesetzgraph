@@ -4,10 +4,12 @@
 # Run all quality experiments and stress tests (see README.md). Results: data/eval/*.json
 #
 #   bundesrecht-kg/eval/run_all.sh            everything
-#   bundesrecht-kg/eval/run_all.sh --judges   also the LLM judges (Q14: 8 GPUs, the vLLM env, the models in $HF_HOME)
+#   bundesrecht-kg/eval/run_all.sh --judges   also the LLM judges (Q6: 8 GPUs, the vLLM env, the models in $HF_HOME)
 #
 # The official XML the experiments read is the snapshot the release was parsed from
 # ($BGKG_TEMP/gii-snapshots/<date>/, src/preprocess/fetch_gii_snapshot.py); nothing is downloaded here.
+# Q5 and Q7 read the exported release (data/release/) and Q2 and Q7 the layers (data/eli/, data/decisions/): after a new
+# build, run gesetz_graph.eli, gesetz_graph.decisions and gesetz_graph.export first.
 set -euo pipefail
 
 JUDGES=0
@@ -24,6 +26,7 @@ cd "$HERE"
 
 python q01_source_fidelity.py
 python -I q02_official_xml.py
+python q04_neuris.py
 python q08_structure.py
 python q10_citations.py
 python q11_external_gold.py
@@ -34,6 +37,7 @@ python q14_judge_sample.py
 python -I q09_gii_converter.py
 python -I q18_coverage.py
 python -I q13_open_legal_data.py $( [ -d "${BGKG_TEMP:-}/eval/openlegaldata" ] || echo --download )
+python q15_courts.py                                             # after q13: it reads the same Open Legal Data download
 
 if [ "$JUDGES" = 1 ]; then
   V="$BGKG_TEMP/envs/vllm/bin/python"

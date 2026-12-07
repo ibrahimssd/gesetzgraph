@@ -162,10 +162,20 @@ def collect() -> dict:
     n["cov_recoverable"] = n["cov_missing"] - n["cov_no_text"]
     n["diff_edges_removed"] = sum((diff.get("edges_removed") or {}).values())
     n.update(judge_numbers(load("q14_llm_judge")))
-    n.update(old_numbers(load("q13_open_legal_data")))
-    neg = q12.get("roundtrip", {}).get("negatives", {})
-    n["pct_q12_reject_paragraf"] = neg.get("paragraf_does_not_exist", {}).get("pipeline_rejects_pct")
-    n["pct_q12_reject_law"] = neg.get("unknown_law", {}).get("pipeline_rejects_pct")
+    q13 = load("q13_open_legal_data")
+    # a check that ran on another build would report that build's numbers
+    for name, edges in (("q10_citations", q10.get("ref_target_agreement", {}).get("edges")),
+                        ("q13_open_legal_data", q13.get("gesetzgraph", {}).get("edges"))):
+        if edges is not None and edges != c["cites"]:
+            raise SystemExit(f"{name}.json was computed on {edges:,} edges, the release has {c['cites']:,}: rerun it")
+    n.update(old_numbers(q13))
+    neg = q12.get("roundtrip", {}).get("negatives", {})      # invented references: the share the pipeline rejects
+    for key, case in (("paragraf", "paragraf_does_not_exist"), ("law", "unknown_law"), ("absatz", "absatz_does_not_exist"),
+                      ("satz", "satz_does_not_exist"), ("nummer", "nummer_does_not_exist")):
+        n[f"pct_q12_reject_{key}"] = neg.get(case, {}).get("pipeline_rejects_pct")
+        n[f"q12_cases_{key}"] = neg.get(case, {}).get("cases")
+    satz = neg.get("satz_does_not_exist", {}).get("pipeline", {})
+    n["q12_satz_to_unit_above"], n["q12_satz_to_wrong_unit"] = satz.get("partial_ancestor", 0), satz.get("wrong_node", 0)
     n.update(layer_numbers(c))
     return n
 

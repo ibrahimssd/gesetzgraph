@@ -349,7 +349,8 @@ result; the result files are in `quality/`.
   serves other versions than the snapshot and does not yet hold the large codes; and PaDaS, the annotated references,
   holds {{q11_padas_evaluated}} to federal law. The LLM judges are supporting evidence only.
 - **Nothing is guessed.** References that cannot be confirmed stay unlinked: written-out law names not in the name
-  index, EU law, treaties and state law, and forms the finder does not read (a bare "Buchstabe a").
+  index, EU law, treaties and state law, and forms the finder does not read (a bare "Buchstabe a"). A reference to a
+  sentence that does not exist is mostly linked to the unit above it (Q15 in `VALIDATION.md`).
 - **Annexes** are one unit each, tables read row by row. Own-law § references in annex texts are less reliable than in
   §§; filter `source_type = "Anlage"` in `cites` where precision matters.
 - **Sentences** are split automatically ({{pct_q8_false_split}} % probable false splits).
