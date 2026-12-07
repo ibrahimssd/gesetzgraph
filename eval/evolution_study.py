@@ -12,8 +12,8 @@ Inputs (all built before, see paper-v1-plan.md, P4):
                                       bundesrecht corpus, vs the QuantLaw graph of that day. Every "change" there is a
                                       difference of the two parsers, not of the law: the noise a cross-source comparison
                                       would have. This study avoids it by comparing QuantLaw with QuantLaw.
-- $BGKG_TEMP/eval/quantlaw/2019-06-10/root/eval/q08_source_fidelity.json
-                                      Q8 on the 2019 graph (words of the 2019 corpus kept in the graph)
+- $BGKG_TEMP/eval/quantlaw/2019-06-10/root/eval/q09_source_fidelity.json
+                                      Q9 on the 2019 graph (words of the 2019 corpus kept in the graph)
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def aligned_unchanged(report: dict) -> dict:
 def main() -> None:
     evo = json.loads((DATA / "changes" / "REPORT.json").read_text(encoding="utf-8"))
     noise = json.loads((Q / "control_vs_v1" / "REPORT.json").read_text(encoding="utf-8"))
-    q1 = json.loads((Q / "2019-06-10" / "root" / "eval" / "q08_source_fidelity.json").read_text(encoding="utf-8"))
+    q1 = json.loads((Q / "2019-06-10" / "root" / "eval" / "q09_source_fidelity.json").read_text(encoding="utf-8"))
     result = {
         "snapshots": {"old": "2019-06-10 (QuantLaw tag, commit 33c2736b)", "new": "2026-05-01 (QuantLaw tag, commit 43c28d18)"},
         "laws": evo["laws"],

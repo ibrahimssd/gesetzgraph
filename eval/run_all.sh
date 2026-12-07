@@ -25,13 +25,13 @@ if [ -f "$HERE/../../env.sh" ]; then source "$HERE/../../env.sh"; fi
 cd "$HERE"
 
 python -I q01_official_xml.py
-python q02_neuris.py                                             # Q2, Q9-Q11
+python q02_neuris.py                                             # Q2, Q8, Q10, Q11
 python q03_citations.py
 python q04_external_gold.py
 python -I q05_open_legal_data.py $( [ -d "${BGKG_TEMP:-}/eval/openlegaldata" ] || echo --download )
 python q06_judge_sample.py
 python q07_courts.py                                             # after q05: it reads the same Open Legal Data download
-python q08_source_fidelity.py
+python q09_source_fidelity.py
 python -I q12_gii_converter.py
 "$HERE/../src/build_graph.sh" --all --out "${BGKG_TEMP:-$HERE/../data/eval/tmp}/eval/rebuild"
 python q13_reproducibility.py

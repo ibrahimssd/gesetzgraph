@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (KG, SNAPSHOT, gii_xml_path, children, corpus_record, law_records, load_graph, overlap,  # noqa: E402
                     pct, tokens, write_result)
-from q08_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
+from q09_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
 from q03_citations import parse_ref                                                                           # noqa: E402
 from gesetz_graph.tree import unit_label                                                                      # noqa: E402
 

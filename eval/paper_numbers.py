@@ -58,7 +58,7 @@ def collect() -> dict:
     m = json.loads((RELEASE / "MANIFEST.json").read_text(encoding="utf-8"))
     c = m["counts"]
     xml, citations, gold, fidelity = (load(x) for x in ("q01_official_xml", "q03_citations", "q04_external_gold",
-                                                        "q08_source_fidelity"))
+                                                        "q09_source_fidelity"))
     converter, rebuild, cov = (load(x) for x in ("q12_gii_converter", "q13_reproducibility", "q14_coverage"))
     law_list = json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]
     texts = m.get("texts") or {}                  # the official XML the texts were parsed from (sources.json)
@@ -159,7 +159,7 @@ def collect() -> dict:
 
 
 def layer_numbers(c: dict) -> dict:
-    """The linked layers and their checks: ELI (Q10), the court layer (Q7), 2019 vs 2026 (evolution_study)
+    """The linked layers and their checks: ELI (Q8), the court layer (Q7), 2019 vs 2026 (evolution_study)
     and statistics (graph_statistics). `c`: the counts of the release's MANIFEST."""
     import pyarrow.parquet as pq
     neuris, courts, evolution, graph_stats = (load(x) for x in ("q02_neuris", "q07_courts", "evolution_study",
@@ -176,7 +176,11 @@ def layer_numbers(c: dict) -> dict:
                   "eli_absatz": a["absatz"], "eli_items": a["nummer"] + a["buchstabe"] + a["unterbuchstabe"]})
         rm = neuris.get("reference_markup") or {}
         et = neuris.get("eli_template") or {}
-        n.update({"eli_template_match": et.get("template_match"), "pct_eli_template_match": et.get("pct_template_match")})
+        n.update({"eli_template_match": et.get("template_match"), "pct_eli_template_match": et.get("pct_template_match"),
+                  "pct_eli_rules_match": et.get("pct_rules_match"),
+                  "eli_missing_none": et.get("no_eli: nothing derived"),
+                  "eli_missing_shared": et.get("no_eli: derived, shared with another law"),
+                  "eli_missing_unique": et.get("no_eli: derived, unique")})
         n.update({"neuris_files": rm.get("files"), "neuris_files_with_ref": rm.get("files_with_ref"),
                   "neuris_refs_outside_document": rm.get("refs_outside_document")})
     if courts:
