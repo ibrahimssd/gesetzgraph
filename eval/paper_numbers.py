@@ -177,7 +177,7 @@ def layer_numbers(c: dict) -> dict:
         rm = neuris.get("reference_markup") or {}
         et = neuris.get("eli_template") or {}
         n.update({"eli_template_match": et.get("template_match"), "pct_eli_template_match": et.get("pct_template_match"),
-                  "pct_eli_rules_match": et.get("pct_rules_match"),
+                  "pct_eli_extended_match": et.get("pct_extended_match"),
                   "eli_missing_none": et.get("no_eli: nothing derived"),
                   "eli_missing_shared": et.get("no_eli: derived, shared with another law"),
                   "eli_missing_unique": et.get("no_eli: derived, unique")})

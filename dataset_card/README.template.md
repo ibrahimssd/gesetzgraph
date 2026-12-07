@@ -294,8 +294,8 @@ GesetzGraph reuses the identifiers that NeuRIS, the federal legal information po
   GesetzGraph's IDs fill the gap.
 - GesetzGraph does not make up ELIs for them: only the official publisher mints ELIs, and they cannot be derived
   reliably from the promulgation reference (Q8). "BGBl I 2013, 367" → `eli/bund/bgbl-1/2013/s367` works for
-  {{pct_eli_template_match}} % of the laws with an official ELI, and further rules reach {{pct_eli_rules_match}} %; but of
-  the {{laws_without_eli}} laws without one, only {{eli_missing_unique}} get a unique ELI this way. GesetzGraph follows NeuRIS: as it adds
+  {{pct_eli_template_match}} % of the laws with an official ELI; of the {{laws_without_eli}} laws without one,
+  only {{eli_missing_unique}} get a unique ELI this way. GesetzGraph follows NeuRIS: as it adds
   laws, each new version takes up their ELIs and eIds, and GesetzGraph's IDs do not change.
 - An ELI names a law or one of its elements; the links between them are GesetzGraph's.
 
@@ -341,7 +341,7 @@ result; the result files are in `quality/`.
 | Q5 references within a law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
 | Q6 LLM judges (supporting only) | two local LLMs, on {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
 | Q7 court → law | Open Legal Data's case citations of the laws in the graph ({{q15_old_triples}} decision–law–§ triples; {{q15_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_q15_recall}} %; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
-| Q8 ELIs | NeuRIS's ELIs, derived from each law's promulgation reference | not reliable: {{pct_eli_template_match}}–{{pct_eli_rules_match}} % reproduced; a unique ELI for only {{eli_missing_unique}} of the {{laws_without_eli}} laws without one |
+| Q8 ELIs | NeuRIS's ELIs, derived from each law's promulgation reference (year and page) | not reliable: {{pct_eli_template_match}} % reproduced; a unique ELI for only {{eli_missing_unique}} of the {{laws_without_eli}} laws without one |
 | Q9 second parser | bundesrecht's own parse of the official XML ({{q9_laws}} laws unchanged since its corpus) | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical, ignoring spacing |
 
 **Known limits**
