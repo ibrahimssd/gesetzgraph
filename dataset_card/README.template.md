@@ -337,7 +337,7 @@ result; the result files are in `quality/`.
 | Q2 sentence ends | NeuRIS's sentence-end markers ({{q4_sentences}} sentences, {{q4_absaetze}} Absätze) | full sentences, word for word: F1 {{pct_q4_satz_f1}} %; {{pct_q4_absatz_exact}} % of the Absätze identical |
 | Q3 citation edges | their own reference strings | {{pct_ref_exact}} % match in law, § and every cited level |
 | Q4 annotated references (PaDaS) | the PaDaS-Lab reference annotations ({{q11_padas_evaluated}} of their {{q11_padas_rows}} references cite federal law with one target) | for {{pct_q11_padas}} % of them the cited unit exists in the graph |
-| Q5 law → law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
+| Q5 references within a law | Open Legal Data's citation graph | recall {{pct_old_recall}} % of the pairs the citing text supports |
 | Q6 two LLM judges (supporting only) | {{judge_edges}} sampled edges | precision {{pct_judge_low}}–{{pct_judge_high}} % (both / either judge) |
 | Q7 court → law | Open Legal Data's case citations of the laws in the graph ({{q15_old_triples}} decision–law–§ triples; {{q15_old_out_of_scope}} more cite laws not in the graph) | recall {{pct_q15_recall}} %; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
 
@@ -345,7 +345,7 @@ result; the result files are in `quality/`.
 
 - **No new annotation.** Each reference source was made for its own purpose, so agreement with them is evidence, not
   proof: Open Legal Data extracts links for case law, and in Q5, for {{pct_old_unsupported_own_text}} % of its
-  law-to-law pairs the cited number does not occur in the citing provision's own text; NeuRIS, in its test phase,
+  pairs the cited number does not occur in the citing provision's own text; NeuRIS, in its test phase,
   serves other versions than the snapshot and does not yet hold the large codes; and PaDaS, the annotated references,
   holds {{q11_padas_evaluated}} to federal law. The LLM judges are supporting evidence only.
 - **Nothing is guessed.** References that cannot be confirmed stay unlinked: written-out law names not in the name

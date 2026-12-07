@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q5 Open Legal Data: how do GesetzGraph's citation edges compare with the law→law edges of Open Legal Data?
+"""Q5 References within a law: how do GesetzGraph's citation edges compare with those of Open Legal Data (OLD)?
 
     python -I eval/q05_open_legal_data.py --download     # once: the two OLD datasets into $BGKG_TEMP/eval/openlegaldata
     python -I eval/q05_open_legal_data.py                -> data/eval/q05_open_legal_data.json
@@ -9,7 +9,7 @@ Open Legal Data (May 2026 dump, ODbL; `openlegaldata/legal-citation-graph-german
 on Hugging Face) is the only other open citation graph of German federal law. 430,108 of its 7.4M edges start from a
 law; they are stored per section (§ / Art. / Anlage), with no finer level. Both resources are built independently
 (different finders, different corpus snapshots: OLD 2026-05-20, GesetzGraph 2026-12-03), so the overlap is
-an external check of recall and precision that needs no annotation.
+an external check of recall and precision that needs no annotation. Every OLD pair in scope stays within one law.
 
 1. Laws: OLD law books are matched to GesetzGraph codes by abbreviation (`jurabk`), else by the BJNR document number.
 2. Units: OLD section slugs (`83`, `art-5`, `anlage-2`, `anhang-ev`) become the § / Art. / Anlage / Anhang units of
