@@ -22,7 +22,6 @@ DATA = Path(os.environ.get("BGKG_DATA", ROOT / "data"))
 KG = Path(os.environ.get("EVAL_KG", DATA / "kg"))                # the build under test
 OUT = DATA / "eval"                                              # results of the experiments
 TEMP = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval"   # downloads and rebuilds (large)
-GII_XML = TEMP / "gii_xml"                                       # older layout: one file per law (fetched before 2026-12-03)
 SNAPSHOT = "2026-12-03"                                          # the day the release's official XML was fetched
 GII_SNAPSHOT = TEMP.parent / "gii-snapshots" / SNAPSHOT          # that XML: items/<slug>/<doknr>.xml (fetch_gii_snapshot.py)
 REFERENCE_SNAPSHOT = "2026-05-01"                                # the bundesrecht corpus, kept as a reference (Q14)
@@ -60,14 +59,12 @@ def corpus_record(rec: dict) -> dict:
 
 
 def gii_xml_path(rec: dict) -> Path:
-    """The official XML of a law (a record of law_records()): from the release's snapshot (GII_SNAPSHOT, by slug and
-    doknr), else from the older one-file-per-law folder (GII_XML). The path may not exist."""
-    folder = GII_SNAPSHOT / "items" / (rec.get("slug") or "")
-    if rec.get("slug") and folder.is_dir():
-        doknr = (rec.get("gesetze_id") or "").split("::")[-1]
-        named = folder / f"{doknr}.xml"
-        return named if named.exists() else next(iter(sorted(folder.glob("*.xml"))), named)
-    return GII_XML / f"{rec['graph_id']}.xml"
+    """The official XML of a law (a record of law_records()) in the release's snapshot (GII_SNAPSHOT, by slug and
+    doknr). The path may not exist."""
+    folder = GII_SNAPSHOT / "items" / (rec.get("slug") or "_no_slug")
+    doknr = (rec.get("gesetze_id") or "").split("::")[-1]
+    named = folder / f"{doknr}.xml"
+    return named if named.exists() else next(iter(sorted(folder.glob("*.xml"))), named)
 
 
 def reference_records() -> dict[str, dict]:

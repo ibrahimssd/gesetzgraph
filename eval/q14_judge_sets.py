@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E10a The items the LLM judges see: a precision sample of citation edges and a calibration set from human gold.
+"""Q6 The items the LLM judges see: a precision sample of citation edges and a calibration set from human gold.
 
     python -I eval/q14_judge_sets.py     -> data/eval/judge/sample.jsonl, calibration.jsonl, strata.json
 

@@ -8,7 +8,7 @@ Reads data/eval/*.json, data/kg/00_REPORT.md, the layers' REPORT.json files and 
 and writes
     data/eval/numbers.json                          every number, by name
     gesetzgraph-paper/data/numbers.tex,             the same as LaTeX macros (also into paper-www2027/ and
-    paper-*/numbers.tex                             paper-icail2027/): \\newcommand{\\nNodes}{1{,}087{,}144}
+    paper-*/numbers.tex                             paper-icail2027/): \\newcommand{\\nNodes}{1{,}087{,}418}
     data/release/<version>/README.md                the dataset card, from dataset_card/README.template.md
     data/release/<version>/VALIDATION.md            every check, from dataset_card/VALIDATION.template.md
     data/release/<version>/quality/                 the result files of the checks (data/eval/*.json)
@@ -59,8 +59,7 @@ def collect() -> dict:
     c = m["counts"]
     q1, q2, q8, q10, q11 = (load(x) for x in ("q01_source_fidelity", "q02_official_xml", "q08_structure", "q10_citations",
                                             "q11_external_gold"))
-    q12, q17, q9, cov, diff = (load(x) for x in ("q12_stress", "q17_reproducibility", "q09_gii_converter",
-                                               "q18_coverage", "diff_builds"))
+    q12, q17, q9, cov = (load(x) for x in ("q12_stress", "q17_reproducibility", "q09_gii_converter", "q18_coverage"))
     law_list = json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]
     texts = m.get("texts") or {}                  # the official XML the texts were parsed from (sources.json)
     n = {"version": VERSION, "snapshot": SNAPSHOT, "export_date": m["exported"],
@@ -108,12 +107,6 @@ def collect() -> dict:
     # release; the paper says so)
     with (KG / "temporal_spans.jsonl").open(encoding="utf-8") as f:
         n["temporal_spans"] = sum(1 for _ in f)
-    # legal definitions: in the build, not in release 1.0.0 (an ICAIL study compares them with LLMs)
-    with (KG / "definitions.jsonl").open(encoding="utf-8") as f:
-        defs = [json.loads(line) for line in f]
-    n["definitions"], n["definition_terms"] = len(defs), len({d["term_key"] for d in defs})
-    for k in ("list_quoted", "list_colon", "list_plain", "im_sinne", "titled", "parenthetical"):
-        n[f"def_{k}"] = sum(d["pattern"] == k for d in defs)
 
     # quality
     n["pct_q1_word_recall"] = round(q1.get("token_recall_pct", 0), 2)
@@ -160,7 +153,6 @@ def collect() -> dict:
     n["cov_missing"] = sum(sum(g.values()) for g in groups)
     n["cov_no_text"] = sum(g.get("xml_not_available", 0) + g.get("no_text (formulas or title only)", 0) for g in groups)
     n["cov_recoverable"] = n["cov_missing"] - n["cov_no_text"]
-    n["diff_edges_removed"] = sum((diff.get("edges_removed") or {}).values())
     n.update(judge_numbers(load("q14_llm_judge")))
     q13 = load("q13_open_legal_data")
     # a check that ran on another build would report that build's numbers
@@ -173,7 +165,8 @@ def collect() -> dict:
     for key, case in (("paragraf", "paragraf_does_not_exist"), ("law", "unknown_law"), ("absatz", "absatz_does_not_exist"),
                       ("satz", "satz_does_not_exist"), ("nummer", "nummer_does_not_exist")):
         n[f"pct_q12_reject_{key}"] = neg.get(case, {}).get("pipeline_rejects_pct")
-        n[f"q12_cases_{key}"] = neg.get(case, {}).get("cases")
+        if key in ("paragraf", "satz", "nummer"):            # law and Absatz have as many cases as §
+            n[f"q12_cases_{key}"] = neg.get(case, {}).get("cases")
     satz = neg.get("satz_does_not_exist", {}).get("pipeline", {})
     n["q12_satz_to_unit_above"], n["q12_satz_to_wrong_unit"] = satz.get("partial_ancestor", 0), satz.get("wrong_node", 0)
     n.update(layer_numbers(c))
@@ -181,14 +174,12 @@ def collect() -> dict:
 
 
 def layer_numbers(c: dict) -> dict:
-    """The linked layers and their checks: ELI (Q11), the court layer (Q7), 2019 vs 2026 (evolution_study),
-    statistics (graph_statistics) and definitions (definitions_study). `c`: the counts of the release's MANIFEST."""
+    """The linked layers and their checks: ELI (Q11), the court layer (Q7), 2019 vs 2026 (evolution_study)
+    and statistics (graph_statistics). `c`: the counts of the release's MANIFEST."""
     import pyarrow.parquet as pq
-    q4, q15, evolution, graph_stats, def_study = (load(x) for x in ("q04_neuris", "q15_courts", "evolution_study", "graph_statistics",
-                                                 "definitions_study"))
+    q4, q15, evolution, graph_stats = (load(x) for x in ("q04_neuris", "q15_courts", "evolution_study", "graph_statistics"))
     n = {"jsonld_resources": c.get("jsonld_resources"), "laws_with_eli": c.get("laws_with_eli"),
-         "nodes_with_eid": c.get("nodes_with_eid"), "changes_rows": c.get("changes/changes.parquet"),
-         "edges_changed_rows": c.get("changes/edges_changed.parquet")}
+         "nodes_with_eid": c.get("nodes_with_eid")}
     if q4:
         s, a = q4["sentences"], q4["alignment"]
         n.update({"pct_q4_satz_f1": s["start_f1"], "pct_q4_satz_recall": s["start_recall_pct"],
@@ -251,10 +242,6 @@ def layer_numbers(c: dict) -> dict:
                   "pct_evolution_noise_satz": noise["Satz"]["pct_unchanged"],
                   "pct_evolution_noise_absatz": noise["Absatz"]["pct_unchanged"],
                   "pct_evolution_q1_2019": round(evolution["q1_2019"]["token_recall_pct"], 2)})
-    s19 = RELEASE / "snapshot-2019" / "MANIFEST.json"
-    if s19.exists():
-        k = json.loads(s19.read_text(encoding="utf-8"))["counts"]
-        n["s2019_laws"], n["s2019_nodes"], n["s2019_cites"] = k["laws"], k["nodes"], k["cites"]
     if graph_stats:
         net, ct = graph_stats["network"], graph_stats["courts"]
         n.update({"pct_within_unit": net["pct_by_scope"]["within_unit"], "pct_same_law": net["pct_by_scope"]["same_law"],
@@ -265,11 +252,6 @@ def layer_numbers(c: dict) -> dict:
                   "pct_court_below_paragraf": ct["pct_below_paragraf_courts"],
                   "court_spearman": f'{ct["spearman_statutory_vs_court_in_degree"]:.3f}',   # 0.016, not 0.02
                   "pct_never_cited_by_courts": ct["pct_paragrafen_never_cited_by_courts"]})
-    if def_study:
-        cons = def_study["im_sinne_consistency"]
-        n.update({"def_laws": def_study["laws_with_definitions"], "def_terms_several_laws": def_study["terms_in_several_laws"],
-                  "pct_def_target_has_definition": cons["pct_target_has_definition"],
-                  "pct_def_term_found_where_defined": cons["pct_term_found_where_defined"]})
     return n
 
 
@@ -321,8 +303,9 @@ def judge_numbers(q14: dict) -> dict:
     return out
 
 
-NEXT_RELEASE_ONLY = {"evolution_study.json",      # results about the 2019 graph and 2019 -> 2026 (next release)
-                     "definitions_study.json"}    # legal definitions: build only (ICAIL study), not in release 1.0.0
+NOT_IN_RELEASE = {"evolution_study.json",         # results about the 2019 graph and 2019 -> 2026 (next release)
+                  "definitions_study.json",       # legal definitions: build only (ICAIL study), not in release 1.0.0
+                  "diff_builds.json"}             # this build against an earlier one
 OTHER_NOT_LINKED = ("anlage_not_in_graph", "paragraf_not_in_graph", "law_not_in_graph", "parse_error")
 NOT_LINKED = {"law_not_in_graph", "sub_reference_not_found", "not_found_by_bundesrecht", "law_named_but_unknown",
               "paragraf_not_in_graph", "parse_error", "dotted_paragraf", "anlage_not_in_graph"}
@@ -432,10 +415,12 @@ def main() -> None:
     (RELEASE / "VALIDATION.md").write_text(fill(VALIDATION, n), encoding="utf-8")
     (RELEASE / "quality").mkdir(exist_ok=True)
     for f in sorted((DATA / "eval").glob("*.json")):
-        if f.name in NEXT_RELEASE_ONLY:                       # 2019 -> 2026: not part of release 1.0.0
+        if f.name in NOT_IN_RELEASE:
             (RELEASE / "quality" / f.name).unlink(missing_ok=True)
             continue
         shutil.copyfile(f, RELEASE / "quality" / f.name)
+    released = {k: v for k, v in n.items() if not re.match(r"(pct_)?evolution_", k)}        # 2019 -> 2026: next release
+    (RELEASE / "quality" / "numbers.json").write_text(json.dumps(released, ensure_ascii=False, indent=1), encoding="utf-8")
     refresh_manifest()
     print(json.dumps(n, ensure_ascii=False, indent=1))
     print(f"-> {DATA / 'eval' / 'numbers.json'}, {PAPER}, {RELEASE / 'README.md'}, {RELEASE / 'VALIDATION.md'}, "

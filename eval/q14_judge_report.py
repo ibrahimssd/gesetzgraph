@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""E10c What the two LLM judges say about the citation edges, and how far they can be trusted.
+"""Q6 What the two LLM judges say about the citation edges, and how far they can be trusted.
 
     python -I eval/q14_judge_report.py [JUDGE …]     -> data/eval/q14_llm_judge.json, data/eval/judge/disagreements.csv
 

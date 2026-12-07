@@ -18,10 +18,10 @@ Unterbuchstabe, "-" dash) and the text (official sentence numbers `<SUP class="R
 2. Sentence gold: laws whose XML numbers the sentences (`<SUP class="Rec">n</SUP>`, e.g. EStG): the graph's
    Sätze of each such Absatz against the official sentences (count, and sentence starts matched by their
    first five words).
-3. The laws' own references that the build could not place ("Abs. 2 not found in § 6", 20,297): does the
+3. The laws' own references that the build could not place ("Abs. 2 not found in § 6"): does the
    official text have that Absatz / Nummer / Buchstabe?  yes = a gap in the data; no = the law cites
    something that does not exist (or the law named is wrong).
-4. §§ without any text in the graph (638) and citations into repealed §§: what does GII show?
+4. §§ without any text in the graph and citations into repealed §§: what does GII show?
 """
 from __future__ import annotations
 
