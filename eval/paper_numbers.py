@@ -113,8 +113,8 @@ def collect() -> dict:
     n["pct_q1_word_recall"] = round(fidelity.get("token_recall_pct", 0), 2)
     n["q1_words_lost"] = fidelity.get("words_lost")
     n["q1_units_losing_words"] = fidelity.get("units_losing_words")
-    n["pct_q2_recall"] = round(xml.get("unchanged_since_snapshot_text_token_recall_pct", 0), 2)
-    n["pct_q2_precision"] = round(xml.get("unchanged_since_snapshot_text_token_precision_pct", 0), 2)
+    n["pct_q2_recall"] = f'{xml.get("unchanged_since_snapshot_text_token_recall_pct", 0):.3f}'   # 99.998, not 100
+    n["pct_q2_precision"] = f'{xml.get("unchanged_since_snapshot_text_token_precision_pct", 0):.3f}'
     ps = xml.get("per_scope", {})
     ab = ps.get("unchanged_since_snapshot:absaetze", {})
     n["pct_q2_absaetze"] = round(100 * ab.get("agree", 0) / max(1, sum(ab.values())), 2)
@@ -171,8 +171,7 @@ def layer_numbers(c: dict) -> dict:
         n.update({"pct_q4_satz_f1": s["f1"], "pct_q4_satz_recall": s["recall_pct"],
                   "pct_q4_satz_precision": s["precision_pct"], "pct_q4_absatz_exact": s["absatz_exact_pct"],
                   "q4_absaetze": s["absaetze"], "q4_sentences": s["official_sentences"],
-                  "eli_not_in_neuris": neuris["law_matching"]["not_in_neuris"],
-                  "eli_ambiguous": neuris["law_matching"]["ambiguous"], "eli_paragraf": a["paragraf"],
+                  "eli_paragraf": a["paragraf"],
                   "eli_absatz": a["absatz"], "eli_items": a["nummer"] + a["buchstabe"] + a["unterbuchstabe"]})
         rm = neuris.get("reference_markup") or {}
         et = neuris.get("eli_template") or {}

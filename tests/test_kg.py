@@ -791,5 +791,26 @@ def test_eli_alignment_by_printed_labels():
     assert p["sentences"][1].startswith("Satz 1 gilt nicht für 1. Nutzfahrzeuge")
 
 
+def test_eli_laws_matched_by_name_and_date():
+    """eli.match_laws: a NeuRIS item needs the law's date of enactment too. Two laws share the abbreviation ELV, one of
+    them is in NeuRIS under another abbreviation (found by its title); a law enacted anew keeps its name, and NeuRIS still
+    has the old one (left out)."""
+    import networkx as nx
+    from gesetz_graph.eli import match_laws
+    g = nx.DiGraph()
+    for code, jurabk, amtabk, label, day in (
+            ("ELV", "ELV", None, "Verordnung über Extraktionslösungsmittel", "1991-11-08"),
+            ("ELV2004", "ELV 2004", "ELV", "Verordnung über Laufbahnen", "2004-10-25"),
+            ("BIMSCHV42026", "BImSchV 4 2026", "4. BImSchV", "Vierte Verordnung", "2026-11-19")):
+        g.add_node(code, jurabk=jurabk, amtabk=amtabk, label=label, ausfertigung_datum=day)
+        g.add_edge("Root", code)
+    item = lambda eli, name, day: {"eli_work": eli, "name": name, "legislation_date": day}   # noqa: E731
+    matched, c = match_laws(g, {"ELV": [item("a", "Verordnung über Laufbahnen", "2004-10-25")],
+                                "ElmV": [item("b", "Verordnung über Extraktionslösungsmittel", "1991-11-08")],
+                                "4. BImSchV": [item("c", "Vierte Verordnung", "2013-05-02")]})
+    assert {k: v["eli_work"] for k, v in matched.items()} == {"ELV": "b", "ELV2004": "a"}
+    assert (c["matched"], c["not_in_neuris"]) == (2, 1)
+
+
 if __name__ == "__main__":       # `python test_kg.py` runs the tests with pytest
     sys.exit(pytest.main([__file__, "-q"]))

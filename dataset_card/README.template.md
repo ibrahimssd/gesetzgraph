@@ -39,7 +39,7 @@ entsprechend". GesetzGraph resolves these references to the unit they name. It i
 the design of [Siddig et al. 2026](https://ceur-ws.org/Vol-4312/paper26/) extended from 58 codes to {{n_Code}}
 documents and to links between laws, with two edge types: `contains` for the hierarchy and `cites` for
 cross-references. Every law is a tree, from the law down to the sentence and the sub-letter (Unterbuchstabe), and
-every reference that can be resolved without guessing is an edge to that unit.
+every reference we find and can resolve without guessing is an edge to that unit.
 
 **What you get**
 
@@ -50,7 +50,7 @@ every reference that can be resolved without guessing is an edge to that unit.
   (with the unlinked ones and their reasons), and the linked layers below.
 - **The graph:** {{codes}} documents of federal law, {{nodes}} units (laws, §§, Absätze, sentences, items) and
   {{cites}} citation edges ({{cites_cross}} between laws), each with the reference it came from and how it was resolved.
-- **References not linked are listed too**, each with the reason ({{not_linked}} in the laws), so nothing is guessed.
+- **References found but not linked are listed too**, each with the reason ({{not_linked}} in the laws), so nothing is guessed.
 - **Linked layers:** {{court_links}} citations from {{court_decisions}} court decisions resolved to the same units;
   the official ELI identifiers of {{laws_with_eli}} laws.
 - **Checked without annotators**, mostly against sources the graph is not built from (see [Quality](#quality) and
@@ -286,10 +286,10 @@ GesetzGraph reuses the identifiers that NeuRIS, the federal legal information po
 | `eli_expression` | `laws` | `eli/bund/bgbl-1/2013/s367/2024-12-11/1/deu` (the version NeuRIS serves) | {{laws_with_eli}} laws |
 | `eid` | `nodes` | `art-z2_abs-z3a` (§ 2 Abs. 3a in that version) | {{nodes_with_eid}} units |
 
-- Laws are matched to NeuRIS by their abbreviation; units by their printed labels ("§ 2", "(3a)", "1.", "a)"), never by
+- Laws are matched to NeuRIS by their abbreviation or title and their date of enactment; units by their printed labels ("§ 2", "(3a)", "1.", "a)"), never by
   computing an eId. A Satz has no eId in LegalDocML.de. NeuRIS's version can be newer or older than the snapshot.
-- {{laws_without_eli}} laws have no ELI: {{eli_not_in_neuris}} are not in NeuRIS (among them BGB, GG, StPO, ZPO, HGB,
-  EStG, AO and SGB V) and {{eli_ambiguous}} have several candidates. They receive {{pct_cross_into_no_eli}} % of the
+- {{laws_without_eli}} laws have no ELI: no match in NeuRIS (among them BGB, GG, StPO, ZPO, HGB,
+  EStG, AO and SGB V). They receive {{pct_cross_into_no_eli}} % of the
   citations between laws and {{pct_court_into_no_eli}} % of the court links; until NeuRIS publishes theirs,
   GesetzGraph's IDs fill the gap.
 - GesetzGraph does not make up ELIs for them: only the official publisher mints ELIs, and they cannot be derived
@@ -336,7 +336,7 @@ result; the result files are in `quality/`.
 |---|---|---|
 | Q1 official XML | Does the graph hold the official §§, Absätze, list items and words, as a separate parser reads them? | {{pct_q2_recall}} % of the official words kept (recall), {{pct_q2_precision}} % of ours official (precision) |
 | Q2 sentence ends | Do our sentences match the {{q4_sentences}} that NeuRIS marks, in {{q4_absaetze}} Absätze, word for word? (NeuRIS serves other versions than the snapshot.) | {{pct_q4_satz_f1}} % of the sentences match (F1); all match in {{pct_q4_absatz_exact}} % of the Absätze |
-| Q3 edges | Does each edge reach the unit its reference names? | {{pct_ref_exact}} % of the edges match in law, § and every deeper level named |
+| Q3 edges | Does each edge reach the unit its reference, as we read it, names? (Internal.) | {{pct_ref_exact}} % of the edges match in law, § and every deeper level named |
 | Q4 PaDaS | Does the graph have the units that annotated references to federal law name? ({{q11_padas_evaluated}} of the {{q11_padas_rows}} references in the PaDaS-Lab annotations cite federal law with one target.) | {{pct_q11_padas}} % of the named units exist in the graph |
 | Q5 references within a law | How many of Open Legal Data's links between a law's provisions do we find? Counted: the {{pct_old_supported}} % that the citing provision's text supports. | {{pct_old_recall}} % of the counted links found (recall) |
 | Q6 LLM judges (supporting only) | Do two local LLMs, calibrated on PaDaS, find {{judge_edges}} sampled edges correct? | {{pct_judge_low}} % correct for both LLMs, {{pct_judge_high}} % for at least one |

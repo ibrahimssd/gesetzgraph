@@ -15,8 +15,9 @@ reuses those NeuRIS publishes:
 - work ELI      eli/bund/bgbl-1/2013/s367                       the law (StVO 2013), from its promulgation
 - expression    eli/bund/bgbl-1/2013/s367/2024-12-11/1/deu      the consolidated version NeuRIS serves
 - eId           art-z2_abs-z3a                                 § 2 Abs. 3a inside that version (LegalDocML.de)
-Laws are matched by abbreviation (jurabk, else the official abbreviation); a law with several NeuRIS candidates is left
-out. Within a law, units are matched by their printed labels, never by computing an eId: an article by its "§ 2",
+Laws are matched by abbreviation (jurabk, else the official abbreviation), else by title, and always by the date of
+enactment too, because different laws share abbreviations (ELV) and a law enacted anew often keeps its name; a law
+without exactly one such NeuRIS item is left out. Within a law, units are matched by their printed labels, never by computing an eId: an article by its "§ 2",
 a paragraph by its "(3a)", a list item by its "1." / "a)" / "aa)" in the order of the list. A Satz has no eId in
 LegalDocML.de (NeuRIS marks sentence ends only), so Sätze get none. NeuRIS does not (yet) hold BGB, GG, StPO, SGB V,
 EStG, ZPO, HGB, AO: these laws get no ELI.
@@ -161,20 +162,35 @@ def _align_items(g, ours: list[str], theirs: list[dict], eids: dict, c: Counter)
                 break
 
 
+def _title(text: str | None) -> str:
+    return " ".join(re.findall(r"\w+", (text or "").lower()))
+
+
 def match_laws(g, index: dict) -> tuple[dict[str, dict], Counter]:
-    """Code node -> its NeuRIS item (by jurabk, else amtabk; a name with several items is left out)."""
+    """Code node -> its NeuRIS item: the only one with its abbreviation (jurabk, else amtabk) and its date of enactment
+    (ausfertigung_datum), else the only one with its title and that date. An item goes to one law at most."""
     c, out = Counter(), {}
-    lower = {}
+    by_abbr, by_title = {}, {}
     for abbr, items in index.items():
-        lower.setdefault(abbr.lower(), []).extend(items)
+        by_abbr.setdefault(abbr.lower(), []).extend(items)
+        for item in items:
+            by_title.setdefault(_title(item["name"]), []).append(item)
     for code in g.successors("Root"):
         d = g.nodes[code]
-        cands = lower.get((d.get("jurabk") or "").lower()) or lower.get((d.get("amtabk") or "").lower()) or []
-        if len(cands) == 1:
-            out[code] = cands[0]
-            c["matched"] += 1
+        abbr = by_abbr.get((d.get("jurabk") or "").lower()) or by_abbr.get((d.get("amtabk") or "").lower()) or []
+        date = d.get("ausfertigung_datum")
+        for cands in (abbr, by_title.get(_title(d.get("label")), [])):
+            same = [item for item in cands if date and (item["legislation_date"] or "")[:10] == date]
+            if len(same) == 1:
+                out[code] = same[0]
+                break
         else:
-            c["ambiguous" if cands else "not_in_neuris"] += 1
+            c["ambiguous" if len(abbr) > 1 else "not_in_neuris"] += 1
+    laws = Counter(item["eli_work"] for item in out.values())
+    for code in [code for code, item in out.items() if laws[item["eli_work"]] > 1]:
+        del out[code]
+        c["ambiguous"] += 1
+    c["matched"] = len(out)
     return out, c
 
 

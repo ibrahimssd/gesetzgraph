@@ -10,7 +10,7 @@ be resolved without guessing is an edge to the unit it names:
   Unterbuchstabe, plus Textabschnitt (documents without § or Art.) and Anlage (annexes), with readable node IDs such as
   `STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a`.
 - **Citations (`cites`, cross-references):** each edge records the reference string, the cited depth and how it was resolved; every
-  reference that is not linked is logged with its reason. In the build, edges also say which version a reference
+  reference found but not linked is logged with its reason. In the build, edges also say which version a reference
   names (`version_clause`) where the text says so; the release adds this with the next version.
 - **Linked layers** (separate tables, keyed by node ID): citations of 424k court decisions (Open Legal Data) resolved to
   the same nodes; the official ELI identifiers and LegalDocML.de eIds (NeuRIS). The graph of
