@@ -3,8 +3,8 @@
 A sentence-level citation graph of German federal law: a structure-driven knowledge graph (KG), the design of
 [Siddig et al. 2026](https://ceur-ws.org/Vol-4312/paper26/) extended from 58 codes to 5,973 documents and to links
 between laws. Every law is a strict tree
-from the law down to the sentence (Satz) and the sub-letter (Unterbuchstabe), and every reference in the text that can
-be resolved without guessing is an edge to the unit it names:
+from the law down to the sentence (Satz) and the sub-letter (Unterbuchstabe), and every reference in the text whose target
+can be confirmed is an edge to the unit it names:
 
 - **Structure (`contains`):** Code → Titel → Paragraf (§ / Art.) → Absatz → Satz → Nummer → Buchstabe →
   Unterbuchstabe, plus Textabschnitt (documents without § or Art.) and Anlage (annexes), with readable node IDs such as

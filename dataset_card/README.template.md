@@ -39,7 +39,7 @@ entsprechend". GesetzGraph resolves these references to the unit they name. It i
 that extends the design of [Siddig et al. 2026](https://ceur-ws.org/Vol-4312/paper26/) from 58 codes to {{n_Code}}
 documents and to links between laws. It has two edge types: `contains` for the hierarchy and `cites` for
 cross-references. Every law is a tree, from the law down to the sentence and the sub-letter, the Unterbuchstabe, and
-every reference we find and can resolve without guessing is an edge to that unit.
+every reference we find whose target can be confirmed is an edge to that unit.
 
 **What you get**
 
@@ -51,8 +51,8 @@ every reference we find and can resolve without guessing is an edge to that unit
 - **The graph:** {{codes}} documents of federal law, {{nodes}} units and {{cites}} citation edges, {{cites_cross}} of
   them between laws. Units are laws, §§, Absätze, sentences and list items; each edge keeps the reference it came from
   and how it was resolved.
-- **References found but not linked are listed too**, {{not_linked}} in the laws, each with its reason, so nothing is
-  guessed.
+- **References found but not linked are listed too**, {{not_linked}} in the laws, each with the reason it failed, so no
+  link is inferred.
 - **Linked layers:** {{court_links}} citations from {{court_decisions}} court decisions resolved to the same units;
   the official ELI identifiers of {{laws_with_eli}} laws.
 - **Checked without annotators**, mostly against sources the graph is not built from; see [Quality](#quality) and
@@ -355,10 +355,10 @@ GesetzGraph reuses the identifiers published by NeuRIS, the federal legal inform
   EStG, AO and SGB V. They receive {{pct_cross_into_no_eli}} % of the citations between laws and
   {{pct_court_into_no_eli}} % of the court links; until NeuRIS publishes their ELIs, GesetzGraph's IDs fill the gap.
 - GesetzGraph holds official ELIs only. It does not make up the missing ones: only the publisher mints ELIs, and
-  guessing them from the gazette reference, as in "BGBl I 2013, 367" → `eli/bund/bgbl-1/2013/s367`, works only in
-  part, as Q8 shows. Of the {{laws_without_eli}} laws, {{eli_missing_unconfirmed}} get one clear guess, which only the
+  deriving them from the gazette reference, as in "BGBl I 2013, 367" → `eli/bund/bgbl-1/2013/s367`, works only in
+  part, as Q8 shows. Of the {{laws_without_eli}} laws, {{eli_missing_unconfirmed}} get one clear candidate, which only the
   publisher can confirm. {{eli_missing_shared}} would get the same ELI as another law, because several laws are
-  published on one page: MünzG and DMBeendG are both at "BGBl I 1999, 2402". {{eli_missing_none}} get no clear guess;
+  published on one page: MünzG and DMBeendG are both at "BGBl I 1999, 2402". {{eli_missing_none}} get no clear candidate;
   BGB, StGB and HGB, for example, were published in the Reichsgesetzblatt. GesetzGraph follows NeuRIS: as NeuRIS adds
   laws, each new version takes up their ELIs and eIds, and GesetzGraph's IDs do not change.
 - An ELI names a law or one of its elements; the links between them are GesetzGraph's.
@@ -404,7 +404,7 @@ result; the result files are in `quality/`.
 | Q5 references within a law | How many of Open Legal Data's links between a law's provisions do we find? Only the {{pct_old_supported}} % that the citing provision's text supports are counted. | {{pct_old_recall}} % recall: the counted links found |
 | Q6 LLM judges, supporting only | Do two local LLMs, calibrated on PaDaS, find {{judge_edges}} sampled edges correct? | {{pct_judge_low}} % correct for both LLMs, {{pct_judge_high}} % for at least one |
 | Q7 court → law | How many of Open Legal Data's {{q15_old_triples}} links from a decision to a § of a law in the graph do we find? {{q15_old_out_of_scope}} more cite laws not in the graph. | {{pct_q15_recall}} % recall: the links found; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
-| Q8 ELIs | Can the missing ELIs be guessed from the laws' gazette references, by year and page? | only in part: {{eli_missing_unconfirmed}} of {{laws_without_eli}} get one clear guess; {{eli_missing_shared}} would duplicate another law's, {{eli_missing_none}} get no clear one |
+| Q8 ELIs | Can the missing ELIs be derived from the laws' gazette references, by year and page? | only in part: {{eli_missing_unconfirmed}} of {{laws_without_eli}} get one clear candidate; {{eli_missing_shared}} would duplicate another law's, {{eli_missing_none}} get no clear one |
 | Q9 second parser | Does bundesrecht's parser read the official XML as ours does, in the {{q9_laws}} laws unchanged since its corpus? | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical |
 
 **Known limits**
@@ -414,7 +414,7 @@ result; the result files are in `quality/`.
   pairs the cited number does not occur in the citing provision's own text; NeuRIS, in its test phase,
   serves other versions than the snapshot and does not yet hold the large codes; and PaDaS, the annotated references,
   holds {{q11_padas_evaluated}} to federal law. The LLM judges are supporting evidence only.
-- **Nothing is guessed.** References that cannot be confirmed stay unlinked: written-out law names not in the name
+- **No link is inferred.** References whose law, § or lower unit cannot be found stay unlinked: written-out law names not in the name
   index, EU law, treaties and state law, and forms the finder does not read, such as a bare "Buchstabe a". A reference
   to a sentence that does not exist can be linked to the unit above it.
 - **Annexes** are one unit each, tables read row by row. Own-law § references in annex texts are less reliable than in
