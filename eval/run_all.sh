@@ -3,8 +3,8 @@
 # Copyright 2026 Ibrahim Siddig
 # Run all quality experiments (see README.md). Results: data/eval/*.json
 #
-#   bundesrecht-kg/eval/run_all.sh            everything
-#   bundesrecht-kg/eval/run_all.sh --judges   also the LLM judges (Q6: 8 GPUs, the vLLM env, the models in $HF_HOME)
+#   gesetzgraph/eval/run_all.sh            everything
+#   gesetzgraph/eval/run_all.sh --judges   also the LLM judges (Q6: 8 GPUs, the vLLM env, the models in $HF_HOME)
 #
 # The official XML the experiments read is the snapshot the release was parsed from
 # ($BGKG_TEMP/gii-snapshots/<date>/, src/preprocess/fetch_gii_snapshot.py); nothing is downloaded here.
@@ -20,7 +20,7 @@ for a in "$@"; do
   esac
 done
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"            # bundesrecht-kg/eval/
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"            # gesetzgraph/eval/
 if [ -f "$HERE/../../env.sh" ]; then source "$HERE/../../env.sh"; fi
 cd "$HERE"
 

@@ -11,13 +11,13 @@ the **bundesrecht** library (0.1.4) resolving them against the same corpus.
 
 ```bash
 # from anywhere (sources ../env.sh itself)
-bundesrecht-kg/src/build_graph.sh                 # default codes: StVO and BGB -> data/kg
-bundesrecht-kg/src/build_graph.sh StVO BGB        # these codes (abbreviation, graph id or slug)
-bundesrecht-kg/src/build_graph.sh --all           # every code with § / Art. units (4,740 laws)
-bundesrecht-kg/src/build_graph.sh --all 100       # the first 100
-bundesrecht-kg/src/build_graph.sh StVO BGB --out bundesrecht-kg/data/stvo-bgb-kg   # own output folder
+gesetzgraph/src/build_graph.sh                 # default codes: StVO and BGB -> data/kg
+gesetzgraph/src/build_graph.sh StVO BGB        # these codes (abbreviation, graph id or slug)
+gesetzgraph/src/build_graph.sh --all           # every code with § / Art. units (4,740 laws)
+gesetzgraph/src/build_graph.sh --all 100       # the first 100
+gesetzgraph/src/build_graph.sh StVO BGB --out gesetzgraph/data/stvo-bgb-kg   # own output folder
 
-python bundesrecht-kg/tests/test_kg.py                # 30 tests (~13 s, offline); or: python -m pytest -q bundesrecht-kg/tests
+python gesetzgraph/tests/test_kg.py                # 30 tests (~13 s, offline); or: python -m pytest -q gesetzgraph/tests
 ```
 
 Needs `data/law_codes.json` (from `src/preprocess/extract_law_codes.py`) and `data/codes/complete/` (from
@@ -27,16 +27,16 @@ Needs `data/law_codes.json` (from `src/preprocess/extract_law_codes.py`) and `da
 background, so it keeps running when the terminal or VS Code is closed:
 
 ```bash
-mkdir -p bundesrecht-kg/data/logs
-nohup setsid bundesrecht-kg/src/build_graph.sh --all > bundesrecht-kg/data/logs/build_graph_all_console.log 2>&1 < /dev/null &
-tail -f bundesrecht-kg/data/logs/build_graph_all_console.log     # progress: "[715/4740] …", then "citations: 4700/4740 …"
+mkdir -p gesetzgraph/data/logs
+nohup setsid gesetzgraph/src/build_graph.sh --all > gesetzgraph/data/logs/build_graph_all_console.log 2>&1 < /dev/null &
+tail -f gesetzgraph/data/logs/build_graph_all_console.log     # progress: "[715/4740] …", then "citations: 4700/4740 …"
 ```
 
 The console log also catches a crash outside the per-law error handling.
 
 ```python
 import pickle
-g = pickle.load(open("bundesrecht-kg/data/kg/codes_graph.pkl", "rb"))   # networkx.DiGraph
+g = pickle.load(open("gesetzgraph/data/kg/codes_graph.pkl", "rb"))   # networkx.DiGraph
 g.nodes["STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a"]["text"]
 [t for _, t, d in g.out_edges("STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a", data=True) if d["relation"] == "cites"]
 # -> ['STGB::§ 86::Abs 1', 'STGB::§ 86::Abs 2']

@@ -6,8 +6,8 @@ Each script and result file is numbered after the (first) check it implements, a
 
 ```bash
 source env.sh                                   # venv + BGKG_DATA / BGKG_TEMP
-bundesrecht-kg/eval/run_all.sh                  # everything (reads the official XML of $BGKG_TEMP/gii-snapshots/<day>/)
-python bundesrecht-kg/eval/q03_citations.py      # or one experiment
+gesetzgraph/eval/run_all.sh                  # everything (reads the official XML of $BGKG_TEMP/gii-snapshots/<day>/)
+python gesetzgraph/eval/q03_citations.py      # or one experiment
 ```
 
 | Check | Script | What it checks | Against | Time |

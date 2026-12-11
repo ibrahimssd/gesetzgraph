@@ -3,8 +3,8 @@
 """Tests for the corpus knowledge graph (gesetz_graph/). They run offline on the local corpus in data/.
 
 Run (after `source env.sh`), from any folder (what each test checks: tests/README.md):
-    python -m pytest -q bundesrecht-kg/tests     # pytest
-    python bundesrecht-kg/tests/test_kg.py       # same tests, run directly
+    python -m pytest -q gesetzgraph/tests     # pytest
+    python gesetzgraph/tests/test_kg.py       # same tests, run directly
 """
 import json
 from collections import Counter
@@ -16,7 +16,7 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))   # bundesrecht-kg/src, so gesetz_graph imports work
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))   # gesetzgraph/src, so gesetz_graph imports work
 
 from gesetz_graph.build_graph import self_check
 from gesetz_graph.citations import (CitationStats, add_citation_edges, find_citations, law_name_index,

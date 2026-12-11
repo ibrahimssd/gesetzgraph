@@ -5,7 +5,7 @@
 Release 1.0.0's corpus is the official XML of gesetze-im-internet.de of 3 Dec 2026, converted by
 preprocess/gii_to_records.py --standalone; the bundesrecht library resolves the references against it.
 
-Usage: bundesrecht-kg/src/build_graph.sh [args] (sources env.sh), or from bundesrecht-kg/src/ after `source ../../env.sh`:
+Usage: gesetzgraph/src/build_graph.sh [args] (sources env.sh), or from gesetzgraph/src/ after `source ../../env.sh`:
 
     python -m gesetz_graph.build_graph                    # default codes: StVO and BGB
     python -m gesetz_graph.build_graph StVO BGB           # these codes (abbreviation, graph id or slug)

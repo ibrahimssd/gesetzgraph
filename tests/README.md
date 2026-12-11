@@ -8,21 +8,21 @@ so they also catch changes in the data, not only in the code.
 ```bash
 source ~/bundesgesetz-knowledge-graph/env.sh          # venv + BGKG_DATA
 
-python bundesrecht-kg/tests/test_kg.py                # run directly (from any folder)
-python -m pytest -q bundesrecht-kg/tests              # same tests with pytest
-python -m pytest -q bundesrecht-kg/tests -k citation  # only tests whose name contains "citation"
-python -m pytest -v bundesrecht-kg/tests              # one line per test
+python gesetzgraph/tests/test_kg.py                # run directly (from any folder)
+python -m pytest -q gesetzgraph/tests              # same tests with pytest
+python -m pytest -q gesetzgraph/tests -k citation  # only tests whose name contains "citation"
+python -m pytest -v gesetzgraph/tests              # one line per test
 ```
 
 - **Time:** about 30 seconds for all 51 tests. Most of it is loading the corpus into the bundesrecht resolver once for the
   citation tests.
-- **Offline:** no network is used. Everything comes from `bundesrecht-kg/data/`.
+- **Offline:** no network is used. Everything comes from `gesetzgraph/data/`.
 - **Needs:** the preprocess outputs must exist. If they are missing, run:
   ```bash
-  python bundesrecht-kg/src/preprocess/filter_codes.py        # -> data/codes/complete/<law>.json
-  python bundesrecht-kg/src/preprocess/extract_law_codes.py   # -> data/law_codes.json
+  python gesetzgraph/src/preprocess/filter_codes.py        # -> data/codes/complete/<law>.json
+  python gesetzgraph/src/preprocess/extract_law_codes.py   # -> data/law_codes.json
   ```
-- **Imports:** `test_kg.py` adds `bundesrecht-kg/src` to the import path itself, so `gesetz_graph` is found
+- **Imports:** `test_kg.py` adds `gesetzgraph/src` to the import path itself, so `gesetz_graph` is found
   without installing anything.
 
 ## What is checked

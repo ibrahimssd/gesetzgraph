@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]                       # bundesrecht-kg/
+ROOT = Path(__file__).resolve().parents[1]                       # gesetzgraph/
 DATA = Path(os.environ.get("BGKG_DATA", ROOT / "data"))
 KG = Path(os.environ.get("EVAL_KG", DATA / "kg"))                # the build under test
 OUT = DATA / "eval"                                              # results of the experiments
