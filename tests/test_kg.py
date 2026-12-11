@@ -542,24 +542,6 @@ def test_gii_converter_rebuilds_a_corpus_record():
     assert [n["text"] for n in sec(conv)[1]["nummer"]] == [n["text"] for n in sec(corpus)[1]["nummer"]]
 
 
-def test_strict_lookup_reports_partial_matches():
-    """GraphAPI.lookup_citation: exact, partial (the missing level is named) or missing; the official abbreviation
-    finds a law whose jurabk differs (AufenthG -> AufenthG 2004)."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "explorer"))
-    from graph_api import GraphAPI
-    g = nx.DiGraph()
-    g.add_node("Root", type="Root")
-    for law, stem in (("AUFENTHG2004", "AufenthG_2004"), ("STVO2013", "StVO_2013")):
-        add_code(g, record(stem), law, SEGMENTER)
-    api = GraphAPI.from_graph(g)
-    assert api.lookup_citation("§ 1 Abs. 1 AufenthG")["node"] == "AUFENTHG2004::§ 1::Abs 1"
-    r = api.lookup_citation("§ 4 Abs. 9 StVO")
-    assert r["status"] == "partial" and r["node"] == "STVO2013::§ 4" and r["missing"] == "Abs 9"
-    assert api.resolve_citation("§ 4 Abs. 9 StVO", strict=True) is None
-    assert api.lookup_citation("§ 4 (2) Nr. 3 StVO")["node"] == "STVO2013::§ 4::Abs 2::Satz 2::Nr 3"
-    assert api.lookup_citation("§ 999 StVO")["status"] == "missing"
-
-
 # ----------------------------------------------------------------------------- dates
 def test_law_dates_and_footnotes():
     """The Code node carries the law's dates from the corpus metadata (StVO: signed 6.3.2013, BGBl I 2013, 367,

@@ -5,8 +5,6 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 It includes or depends on third-party software:
 
-- Cytoscape.js 3.30.2 (explorer/static/vendor/cytoscape-3.30.2.min.js)
-  Copyright (c) 2016-2024, The Cytoscape Consortium. MIT License.
 - bundesrecht 0.1.4 (installed from PyPI, not included), https://github.com/harshildarji/bundesrecht
   MIT License.
 

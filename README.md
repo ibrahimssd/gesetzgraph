@@ -48,7 +48,6 @@ More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
 | `eval/` | the quality checks Q1–Q14 (`q*.py`; `VALIDATION.md` names each one's script), the statistics, evolution and definitions studies, and `paper_numbers.py`, which writes every reported number into the dataset card and `VALIDATION.md` ([README](eval/README.md)) |
 | `dataset_card/` | templates of the dataset card and `VALIDATION.md` |
 | `examples/` | the quickstart notebook |
-| `explorer/` | a web app to browse the graph ([README](explorer/README.md)) |
 | `tests/` | tests that build real laws and check the graph ([README](tests/README.md)) |
 
 ## Build
@@ -65,8 +64,7 @@ python src/preprocess/extract_law_codes.py      # -> data/law_codes.json
 src/build_graph.sh --all                        # the graph -> data/kg/ (about 4 minutes on one core)
 cd src && python -m gesetz_graph.export         # the release files -> data/release/1.0.0/
 
-python -m pytest -q tests explorer/tests        # tests
-explorer/serve.sh start                         # browse the graph on port 8050
+python -m pytest -q tests                       # tests
 ```
 
 The layers have their own commands (court decisions: `python -m gesetz_graph.decisions`; ELI:

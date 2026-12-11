@@ -18,8 +18,6 @@ bundesrecht-kg/src/build_graph.sh --all 100       # the first 100
 bundesrecht-kg/src/build_graph.sh StVO BGB --out bundesrecht-kg/data/stvo-bgb-kg   # own output folder
 
 python bundesrecht-kg/tests/test_kg.py                # 30 tests (~13 s, offline); or: python -m pytest -q bundesrecht-kg/tests
-
-bundesrecht-kg/explorer/serve.sh start               # browse the built graph in a web browser (port 8050)
 ```
 
 Needs `data/law_codes.json` (from `src/preprocess/extract_law_codes.py`) and `data/codes/complete/` (from
@@ -60,9 +58,6 @@ g.nodes["STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a"]["text"]
 | `changes.py` | What changed between two snapshots of the graph (`python -m gesetz_graph.changes OLD_KG NEW_KG`): per §/Absatz/Satz `unchanged`, `changed` (with the share of words kept), `added`, `removed`, `moved`; laws aligned by their BJNR number; edges added and removed; citations into changed §§ (amendment impact) |
 | `eli.py` | The official identifiers of NeuRIS (`python -m gesetz_graph.eli`): work and expression ELI per law, the LegalDocML.de eId per §/Absatz/Nummer/Buchstabe (matched by printed labels, never computed), and NeuRIS's sentences for the Q2 check; input from `preprocess/neuris_fetch.py` |
 | `output.py` | Writes the graph (pkl + readable JSON), the structure file, the report, the citation spans and the temporal spans |
-
-The web app for browsing the graph is in its own folder, [`bundesrecht-kg/explorer/`](../../explorer/README.md).
-It reads `codes_graph.pkl` and `citation_spans.jsonl` from `data/kg/`.
 
 `src/preprocess/neuris_fetch.py` downloads the NeuRIS catalogue and the LegalDocML.de XML of every law it holds (open
 API, at most about 8 requests per second; cached in `$BGKG_TEMP/eval/neuris/`), for `gesetz_graph/eli.py`.

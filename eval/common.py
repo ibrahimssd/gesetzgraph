@@ -27,7 +27,7 @@ GII_SNAPSHOT = TEMP.parent / "gii-snapshots" / SNAPSHOT          # that XML: ite
 REFERENCE_SNAPSHOT = "2026-05-01"                                # the bundesrecht corpus, kept as a reference (Q9)
 REFERENCE_CORPUS = DATA / "hf" / f"bundesrecht-corpus-{REFERENCE_SNAPSHOT}" / "gesetze.jsonl"
 
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "explorer")]       # gesetz_graph and graph_api
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "explorer")]       # gesetz_graph; graph_api only where explorer/ exists
 
 
 PLACEHOLDER_RE = re.compile(r"[-–—]|\(?(?:weggefallen|aufgehoben|gestrichen)\)?\.?", re.I)

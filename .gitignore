@@ -6,6 +6,9 @@ data/
 # Third-party library (installed from PyPI, see requirements.txt)
 bundesrecht/
 
+# The explorer web app: published with the ICAIL demo paper, not before
+explorer/
+
 # Paper sources (kept separately; the ICAIL paper is under double-anonymous review)
 gesetzgraph-paper/
 paper-www2027/

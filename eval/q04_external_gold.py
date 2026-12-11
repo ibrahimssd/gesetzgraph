@@ -10,7 +10,8 @@ A. PaDaS-Lab legal-reference-annotations (Darji et al. 2023; HF cache): 2,944 re
    graph by that link's slug.
    (a) does the gold node exist in the graph, and down to which level?
    (b) gold Absatz text vs. the graph's Absatz text (token recall / precision);
-   (c) GraphAPI.resolve_citation (the explorer's lookup) on the reference and both spellings;
+   (c) GraphAPI.resolve_citation (the explorer's lookup) on the reference and both spellings, only where the
+       explorer folder is present: it is not in the public code before the ICAIL demo, and no reported number uses it;
    (d) the build's own pipeline (find_citations -> bundesrecht normalise / query_canonical -> target_node).
    Outcomes: exact | ancestor (right place, less deep) | descendant | wrong | none.
 B. BGH decisions (~/RAG-KG/data/experiment/cases.jsonl, `refs_law`): every court citation resolved by the
@@ -30,12 +31,30 @@ from pathlib import Path
 
 import networkx as nx
 
-from common import DATA, children, law_records, load_api, overlap, pct, tokens, wilson, write_result
+from common import DATA, KG, children, law_records, load_graph, overlap, pct, tokens, wilson, write_result
 from q03_citations import parse_ref
 
 HF_CACHE = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface"))
 BGH_CASES = Path(os.environ.get("BGH_CASES", Path.home() / "RAG-KG" / "data" / "experiment" / "cases.jsonl"))
 LEVELS = ["Paragraf", "Absatz", "Satz", "Nummer", "Buchstabe", "Unterbuchstabe"]
+
+
+# ------------------------------------------------------------------------------------------- the graph
+class Graph:
+    """The built graph and each node's parent; with the explorer present, also its citation lookup for (c)."""
+
+    def __init__(self) -> None:
+        try:
+            from graph_api import GraphAPI                     # explorer/, not public before the ICAIL demo
+        except ImportError:
+            GraphAPI = None
+        if GraphAPI is not None:
+            api = GraphAPI.load(KG)
+            self.graph, self.parent, self.resolve_citation = api.graph, api.parent, api.resolve_citation
+        else:
+            self.graph = load_graph()
+            self.parent = {v: u for u, v, d in self.graph.edges(data=True) if d.get("relation") == "contains"}
+            self.resolve_citation = None
 
 
 # ------------------------------------------------------------------------------------------- the pipeline
@@ -229,7 +248,7 @@ def eval_padas(api, pipe: Pipeline) -> dict:
                                                         "precision": round(common / max(n_graph, 1), 3),
                                                         "historic": "histor" in (r.get("law_title") or "").lower()})
         # (c) resolver on three spellings
-        for key, counter in resolver.items():
+        for key, counter in (resolver.items() if api.resolve_citation else ()):
             text = r.get(key) or ""
             outcome = compare(api.resolve_citation(text), node) if text else "no_spelling"
             counter[outcome] += 1
@@ -259,7 +278,8 @@ def eval_padas(api, pipe: Pipeline) -> dict:
                         "full_text_token_recall_pct": pct(text_cmp["full_common"], text_cmp["gold_tokens"]),
                         "full_text_token_precision_pct": pct(text_cmp["full_common"], text_cmp["full_graph_tokens"]),
                         "full_text_same_99_pct": pct(text_cmp["full_same_text_99"], text_cmp["absaetze"])},
-        "resolver": {k: {**dict(v), "exact_pct": pct(v["exact"], exist["ok"])} for k, v in resolver.items()},
+        "resolver": ({k: {**dict(v), "exact_pct": pct(v["exact"], exist["ok"])} for k, v in resolver.items()}
+                     if api.resolve_citation else {"skipped": "the explorer is not present"}),
         "pipeline": {**dict(pipe_out), "exact_pct": pct(pipe_out["exact"], exist["ok"]),
                      "exact_ci95": wilson(pipe_out["exact"], exist["ok"]), "none_reasons": dict(pipe_reasons)},
         "examples": examples,
@@ -316,7 +336,7 @@ def eval_bgh(api, pipe: Pipeline) -> dict:
                 if len(examples[outcome]) < 12:
                     examples[outcome].append(canonical or text)
         single = [t for _, t, _ in found]
-        if len(found) == 1 and single[0]:
+        if len(found) == 1 and single[0] and api.resolve_citation:
             got = api.resolve_citation(text)
             outcome = compare(got, single[0])
             resolver[outcome] += k
@@ -330,7 +350,8 @@ def eval_bgh(api, pipe: Pipeline) -> dict:
         "depth_of_linked": dict(depth_cmp),
         "full_depth_pct_of_linked": pct(depth_cmp["full_depth"], linked_with_depth),
         "most_cited_laws": by_law.most_common(15),
-        "resolver_vs_pipeline": {**dict(resolver), "exact_pct": pct(resolver["exact"], sum(resolver.values()))},
+        "resolver_vs_pipeline": ({**dict(resolver), "exact_pct": pct(resolver["exact"], sum(resolver.values()))}
+                                 if api.resolve_citation else {"skipped": "the explorer is not present"}),
         "seconds": round(time.time() - start),
         "examples": examples,
     }
@@ -338,7 +359,7 @@ def eval_bgh(api, pipe: Pipeline) -> dict:
 
 def main() -> None:
     random.seed(0)
-    api = load_api()
+    api = Graph()
     pipe = Pipeline(api)
     padas = eval_padas(api, pipe)
     print("PaDaS rows", padas["rows"], "| gold exists", padas["gold_exists_pct"], padas["gold_node_exists"])
