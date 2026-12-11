@@ -113,8 +113,8 @@ def collect() -> dict:
     n["pct_q1_word_recall"] = round(fidelity.get("token_recall_pct", 0), 2)
     n["q1_words_lost"] = fidelity.get("words_lost")
     n["q1_units_losing_words"] = fidelity.get("units_losing_words")
-    n["pct_q2_recall"] = f'{xml.get("unchanged_since_snapshot_text_token_recall_pct", 0):.3f}'   # 99.998, not 100
-    n["pct_q2_precision"] = f'{xml.get("unchanged_since_snapshot_text_token_precision_pct", 0):.3f}'
+    n["pct_q2_recall"] = round(xml.get("unchanged_since_snapshot_text_token_recall_pct", 0), 2)   # 99.998 -> 100
+    n["pct_q2_precision"] = round(xml.get("unchanged_since_snapshot_text_token_precision_pct", 0), 2)
     ps = xml.get("per_scope", {})
     ab = ps.get("unchanged_since_snapshot:absaetze", {})
     n["pct_q2_absaetze"] = round(100 * ab.get("agree", 0) / max(1, sum(ab.values())), 2)
@@ -350,14 +350,14 @@ def example_rows() -> str:
     if not dc:
         sys.exit(f"no court citation of {EXAMPLE_SOURCE} in the release")
     court = min(dc, key=lambda r: (dec[r["decision_id"]]["ecli"] is None, len(r["text"]), r["decision_id"], r["start"]))
-    parts = [("laws (the citing law; selected columns)", laws[0]),
-             ("nodes (the citing sentence, in full)", nodes[EXAMPLE_SOURCE]),
-             ("cites (the edge)", cites[0]),
-             ("nodes (the cited Absatz)", cut(nodes[EXAMPLE_TARGET])),
-             ("decision_cites (a court citing the same sentence)", court),
-             ("decisions (that decision)", dec[court["decision_id"]])]
-    return "\n\n".join(f"`{title.split(' ')[0]}` {' '.join(title.split(' ')[1:])}\n\n```json\n"
-                       f"{json.dumps(row, ensure_ascii=False, indent=1)}\n```" for title, row in parts)
+    parts = [("laws", "the citing law, with selected columns", laws[0]),
+             ("nodes", "the citing sentence, in full", nodes[EXAMPLE_SOURCE]),
+             ("cites", "the edge", cites[0]),
+             ("nodes", "the cited Absatz", cut(nodes[EXAMPLE_TARGET])),
+             ("decision_cites", "a court decision citing the same sentence", court),
+             ("decisions", "that decision", dec[court["decision_id"]])]
+    return "\n\n".join(f"`{table}`: {what}\n\n```json\n"
+                       f"{json.dumps(row, ensure_ascii=False, indent=1)}\n```" for table, what, row in parts)
 
 
 def fill(template: Path, n: dict) -> str:

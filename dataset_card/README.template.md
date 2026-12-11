@@ -159,10 +159,10 @@ For regular use, load the file into a triple store such as Apache Jena Fuseki or
 
 ### Graph database: Neo4j
 
-`neo4j/` holds the graph as import files for Neo4j: `nodes.csv` with every unit, labelled by its type (`Code`,
-`Paragraf`, `Absatz`, `Satz`, …) and with its `id` and text; `contains.csv` with the tree edges (`CONTAINS`); and
-`cites.csv` with the citation edges (`CITES`, with `target_level`, `cross_code`, `cited_ref` and `rule`). Import them
-into an empty database, which takes about 15 seconds:
+`neo4j/` holds the graph as import files for Neo4j. `nodes.csv` has every unit with its `id` and text, labelled by
+its type, such as `Code`, `Paragraf`, `Absatz` or `Satz`. `contains.csv` has the tree edges, of type `CONTAINS`.
+`cites.csv` has the citation edges, of type `CITES`, with `target_level`, `cross_code`, `cited_ref` and `rule`. Import
+them into an empty database, which takes about 15 seconds:
 
 ```bash
 neo4j-admin database import full neo4j --nodes=gg/neo4j/nodes.csv \
