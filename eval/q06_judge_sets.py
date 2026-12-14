@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q6 The items the LLM judges see: a precision sample of citation edges and a calibration set from human gold.
+"""Q7 The items the LLM judges see: a precision sample of citation edges and a calibration set from human gold.
 
     python -I eval/q06_judge_sets.py     -> data/eval/judge/sample.jsonl, calibration.jsonl, strata.json
 
 Precision sample
-  - the edges of data/eval/annotation/citations.csv (Q6, about 1,000: strata = target level x same/other law x rule,
+  - the edges of data/eval/annotation/citations.csv (Q7, about 1,000: strata = target level x same/other law x rule,
     each in proportion to its size, so the sample stands for all edges; `population` gives each stratum's size);
   - 100 edges each for what v1.0 added (reported apart, not mixed into the overall number): an edge cited from an
     annex text (source Anlage), a link to an annex (rule anlage_from_graph), an edge from a text section (source in a
     Textabschnitt). (Until the release was parsed from the official XML, a fourth stratum held the laws published
     after the bundesrecht snapshot; now every law comes from the XML.)
-Calibration set (how good is each judge?), from the human annotations of PaDaS-Lab (as used in Q4):
+Calibration set (how good is each judge?), from the human annotations of PaDaS-Lab (as used in Q3):
   - 500 positives: a reference ("§ 14 Abs. 1 SchVG") with its gold provision in the graph;
   - 500 negatives: another reference with a near miss: a sibling of the gold node (another Absatz, Satz or Nummer
     of the same parent) or, without one, another § of the same law.
@@ -98,7 +98,7 @@ def item(g, spans, source: str, target: str, **extra) -> dict | None:
 
 def precision_sample(g, spans, rng) -> tuple[list[dict], dict]:
     edges = [(s, t, e) for s, t, e in g.edges(data=True) if e["relation"] == "cites"]
-    # population of Q6's strata (same key as eval/q06_judge_sample.py)
+    # population of Q7's strata (same key as eval/q06_judge_sample.py)
     population = Counter()
     for s, t, e in edges:
         flag = next((f for f in FLAGS[:3] if e.get(f)), "")

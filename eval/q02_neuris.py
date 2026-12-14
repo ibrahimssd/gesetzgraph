@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q2, Q8, Q11, Q12 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
+"""Q2, Q9, Q11, Q12 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
 
     python eval/q02_neuris.py      -> data/eval/q02_neuris.json
 

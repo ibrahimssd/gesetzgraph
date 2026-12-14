@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q6 sample: sheets for a human validation (release checklist item 5). Nothing is judged here; a legal annotator
+"""Q7 sample: sheets for a human validation (release checklist item 5). Nothing is judged here; a legal annotator
 fills in the empty columns.
 
     python eval/q06_judge_sample.py      -> data/eval/annotation/{citations,recall,saetze}.csv + README.md
 
 citations.csv  about 1,000 citation edges, stratified by target level, same law / other law and "taken from the graph"
-               (each stratum in proportion to its size, at least 2; the LLM judges' precision sample, Q6):
+               (each stratum in proportion to its size, at least 2; the LLM judges' precision sample, Q7):
                is the target the provision the text cites?  (precision)
 recall.csv     100 random text nodes with at least one citation word: every citation the build found is listed;
                the annotator adds the ones it missed.  (recall)

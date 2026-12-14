@@ -11,11 +11,11 @@ can be confirmed is an edge to the unit it names:
   `STGB::§ 5::Abs 1::Satz 1::Nr 3::Buchst a`.
 - **Citations (`cites`, cross-references):** each edge records the reference string, the cited depth and how it was resolved; every
   reference found but not linked is logged with its reason. In the build, edges also say which version a reference
-  names (`version_clause`) where the text says so; the release adds this with the next version.
+  names (`version_clause`) where the text says so; a future release will add this.
 - **Linked layers** (separate tables, keyed by node ID): citations of 424k court decisions (Open Legal Data) resolved to
   the same nodes; the official ELI identifiers and LegalDocML.de eIds (NeuRIS). The graph of
   2019-06-10, what changed since and the amendment events per provision (when it changed, through which act) are built
-  by the code from QuantLaw's archive of gesetze-im-internet.de and come with the next release.
+  by the code from QuantLaw's archive of gesetze-im-internet.de and come with a future release.
 
 Release 1.0.0 (texts of 2026-12-03): 5,973 documents, 1.09 million nodes, 448,320 citation edges, 9.8 million court
 citations. The data are published separately (see [Data](#data)); this repository holds the code that builds and
@@ -24,8 +24,9 @@ checks them.
 ## Data
 
 - Hugging Face: https://huggingface.co/datasets/ibrahimssd11/gesetzgraph (from the release on) — Parquet, JSONL,
-  JSON-LD (ELI ontology) and Neo4j files, with the dataset card (datasheet) and `VALIDATION.md`; each release is a
-  tagged revision (`v1.0.0`) with its own DOI.
+  JSON-LD (ELI ontology) and Neo4j files, with the dataset card and `VALIDATION.md`; each release is a
+  tagged revision (`v1.0.0`) with its own DOI. Under the ODbL, anyone may mirror a release; report problems as
+  [issues](https://github.com/ibrahimssd/gesetzgraph/issues).
 
 ```python
 import gesetzgraph as gg                      # pip install .   (pandas + pyarrow)
@@ -42,7 +43,7 @@ More in [examples/quickstart.ipynb](examples/quickstart.ipynb).
 
 | Folder | Contents |
 |---|---|
-| `src/preprocess/` | the official XML of one day (`fetch_gii_snapshot.py`) and its converter into the corpus format (`gii_to_records.py`); the corpus split into one file per law; NeuRIS download; amendment events from the QuantLaw archive (next release) |
+| `src/preprocess/` | the official XML of one day (`fetch_gii_snapshot.py`) and its converter into the corpus format (`gii_to_records.py`); the corpus split into one file per law; NeuRIS download; amendment events from the QuantLaw archive (a future release) |
 | `src/gesetz_graph/` | the builder: tree, Satz segmentation, citation linking, dates, definitions; the layers (court decisions, ELI, 2019 vs 2026); the release export ([README](src/gesetz_graph/README.md)) |
 | `gesetzgraph/` | the loader for the release files (`pip install .`) |
 | `eval/` | the quality checks Q1–Q14 (`q*.py`; `VALIDATION.md` names each one's script), the statistics, evolution and definitions studies, and `paper_numbers.py`, which writes every reported number into the dataset card and `VALIDATION.md` ([README](eval/README.md)) |
@@ -68,7 +69,7 @@ python -m pytest -q tests                       # tests
 ```
 
 The layers have their own commands (court decisions: `python -m gesetz_graph.decisions`; ELI:
-`python -m gesetz_graph.eli`; 2019 vs 2026: `python -m gesetz_graph.changes`; amendment events, for the next release:
+`python -m gesetz_graph.eli`; 2019 vs 2026: `python -m gesetz_graph.changes`; amendment events, for a future release:
 `src/preprocess/amendment_events.py`), described in [src/gesetz_graph/README.md](src/gesetz_graph/README.md). The
 checks are in [eval/](eval/README.md). Outputs go to `data/` in this folder, or to `$BGKG_DATA` if set. A second
 build is byte-identical to the first (Q13).

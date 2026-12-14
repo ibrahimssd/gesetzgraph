@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q4 External gold: references written by others, resolved against the graph.
+"""Q3 External gold: references written by others, resolved against the graph.
 
     python eval/q04_external_gold.py        -> data/eval/q04_external_gold.json
 

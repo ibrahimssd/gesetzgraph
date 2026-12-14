@@ -4,11 +4,11 @@
 # Run all quality experiments (see README.md). Results: data/eval/*.json
 #
 #   gesetzgraph/eval/run_all.sh            everything
-#   gesetzgraph/eval/run_all.sh --judges   also the LLM judges (Q6: 8 GPUs, the vLLM env, the models in $HF_HOME)
+#   gesetzgraph/eval/run_all.sh --judges   also the LLM judges (Q7: 8 GPUs, the vLLM env, the models in $HF_HOME)
 #
 # The official XML the experiments read is the snapshot the release was parsed from
 # ($BGKG_TEMP/gii-snapshots/<date>/, src/preprocess/fetch_gii_snapshot.py); nothing is downloaded here.
-# Q5 and Q7 read the exported release (data/release/) and Q2 and Q7 the layers (data/eli/, data/decisions/): after a new
+# Q6 and Q8 read the exported release (data/release/) and Q2 and Q8 the layers (data/eli/, data/decisions/): after a new
 # build, run gesetz_graph.eli, gesetz_graph.decisions and gesetz_graph.export first.
 set -euo pipefail
 
@@ -25,7 +25,7 @@ if [ -f "$HERE/../../env.sh" ]; then source "$HERE/../../env.sh"; fi
 cd "$HERE"
 
 python -I q01_official_xml.py
-python q02_neuris.py                                             # Q2, Q8, Q11, Q12
+python q02_neuris.py                                             # Q2, Q9, Q11, Q12
 python q03_citations.py
 python q04_external_gold.py
 python -I q05_open_legal_data.py $( [ -d "${BGKG_TEMP:-}/eval/openlegaldata" ] || echo --download )

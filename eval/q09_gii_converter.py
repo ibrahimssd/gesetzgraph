@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q9 GII converter: does src/preprocess/gii_to_records.py parse the official XML as the bundesrecht corpus does?
+"""Q4 GII converter: does src/preprocess/gii_to_records.py parse the official XML as the bundesrecht corpus does?
 
     python -I eval/q09_gii_converter.py              -> data/eval/q09_gii_converter.json
 

@@ -13,17 +13,17 @@ python gesetzgraph/eval/q03_citations.py      # or one experiment
 | Check | Script | What it checks | Against | Time |
 |---|---|---|---|---|
 | Q1 | `q01_official_xml.py` | §§, numbered Absätze, list items and text vs. the official XML, three-way with the corpus; the laws' own unresolvable references | official XML (independent parser) | 1 min |
-| Q2, Q8, Q11, Q12 | `q02_neuris.py` | full sentences vs NeuRIS's, cut at its `satzende` markers (LegalDocML.de), per aligned Absatz, and how many laws, §§, Absätze and list items carry an official ELI / eId (`data/eli/`, from `python -m gesetz_graph.eli`) | NeuRIS (`preprocess/neuris_fetch.py`) | 1 min |
-| Q3 | `q03_citations.py` | detection coverage of citation cues, resolution funnel, each edge vs. its own reference string, network (cycles, repealed targets) | the citation strings themselves | 30 s |
-| Q4 | `q04_external_gold.py` | PaDaS-Lab reference annotations (gold components and Absatz text); BGH court citations | external gold | 2 min |
-| Q5 | `q05_open_legal_data.py` | references within a law: GesetzGraph's edges vs Open Legal Data's 430,108 law-sourced edges (May 2026 dump), both at § / Art. / Anlage level: pairs on both sides, why each OLD-only pair differs (from GesetzGraph's spans and both texts), recall against the OLD pairs the text supports, depth of the shared edges | Open Legal Data (`--download` once, into `$BGKG_TEMP/eval/openlegaldata`) | 40 s |
-| Q6 | `q06_judge_sample.py` | CSV sheets for a human validation (precision, recall, sentence boundaries); its ~1,000 precision edges are also the judges' sample | — (to be filled in) | 30 s |
-| Q7 | `q07_courts.py` | the court layer (`data/decisions/`) vs Open Legal Data's 6.36M case→law edges, as (decision, law, §) triples: recall of OLD's triples, why OLD-only triples are missing (from the unlinked log), depth of shared links, by jurisdiction, level and year | OLD citation graph + decisions dump | 10 min |
-| Q9 | `q09_gii_converter.py` | our parse of the official XML (`preprocess/gii_to_records.py`) against bundesrecht's own parse, on the laws unchanged since its corpus of 2026-05-01: section labels, every text field, the graph built from both | the bundesrecht corpus of 2026-05-01 | 30 s |
+| Q2, Q9, Q11, Q12 | `q02_neuris.py` | full sentences vs NeuRIS's, cut at its `satzende` markers (LegalDocML.de), per aligned Absatz, and how many laws, §§, Absätze and list items carry an official ELI / eId (`data/eli/`, from `python -m gesetz_graph.eli`) | NeuRIS (`preprocess/neuris_fetch.py`) | 1 min |
+| Q3 | `q04_external_gold.py` | PaDaS-Lab reference annotations (gold components and Absatz text); BGH court citations | external gold | 2 min |
+| Q4 | `q09_gii_converter.py` | our parse of the official XML (`preprocess/gii_to_records.py`) against bundesrecht's own parse, on the laws unchanged since its corpus of 2026-05-01: section labels, every text field, the graph built from both | the bundesrecht corpus of 2026-05-01 | 30 s |
+| Q5 | `q03_citations.py` | detection coverage of citation cues, resolution funnel, each edge vs. its own reference string, network (cycles, repealed targets) | the citation strings themselves | 30 s |
+| Q6 | `q05_open_legal_data.py` | references within a law: GesetzGraph's edges vs Open Legal Data's 430,108 law-sourced edges (May 2026 dump), both at § / Art. / Anlage level: pairs on both sides, why each OLD-only pair differs (from GesetzGraph's spans and both texts), recall against the OLD pairs the text supports, depth of the shared edges | Open Legal Data (`--download` once, into `$BGKG_TEMP/eval/openlegaldata`) | 40 s |
+| Q7 | `q06_judge_sample.py` | CSV sheets for a human validation (precision, recall, sentence boundaries); its ~1,000 precision edges are also the judges' sample | — (to be filled in) | 30 s |
+| Q8 | `q07_courts.py` | the court layer (`data/decisions/`) vs Open Legal Data's 6.36M case→law edges, as (decision, law, §) triples: recall of OLD's triples, why OLD-only triples are missing (from the unlinked log), depth of shared links, by jurisdiction, level and year | OLD citation graph + decisions dump | 10 min |
 | Q10 | `q10_source_fidelity.py` | every § of the corpus is in the graph with the same words | the parsed records (every §) | 20 s |
 | Q13 | `q13_reproducibility.py` | a second full build is identical; the JSON export equals the pickle | a rebuild in `$BGKG_TEMP/eval/rebuild` | 1 min (+3 min build) |
 | Q14 | `q14_coverage.py` | what the official XML has for the documents not in the graph, and for the annexes | official XML | 1 min |
-| – | `evolution_study.py` | 2019 vs 2026 from `data/changes/REPORT.json` (QuantLaw tags 2019-06-10 and 2026-05-01, the same converter and builder), with the noise of a cross-source comparison measured on one day (release vs QuantLaw 2026-05-01) and Q8 on the 2019 graph | `python -m gesetz_graph.changes` outputs | seconds |
+| – | `evolution_study.py` | 2019 vs 2026 from `data/changes/REPORT.json` (QuantLaw tags 2019-06-10 and 2026-05-01, the same converter and builder), with the noise of a cross-source comparison measured on one day (release vs QuantLaw 2026-05-01) and Q9 on the 2019 graph | `python -m gesetz_graph.changes` outputs | seconds |
 | – | `graph_statistics.py` | descriptive statistics of the release (not a check): corpus sizes, edge scopes and depth, in-degree, the law-level graph (PageRank, SCCs), citation closure, definitions, 2019 vs 2026, amendment events, courts vs legislature (Spearman, never-cited §§) | the release and its layers | 5 min |
 | – | `definitions_study.py` | the legal definitions of the build (`definitions.jsonl`): counts per pattern and scope, terms defined in several laws, and **consistency with the citations**: for every "X im Sinne des § Y" citation ("im Sinne" matched before the citation), does § Y hold an extracted definition, and is it of X? (no annotation; a lower bound of recall at cited places) | the build only | 2 min |
 | – | `diff_builds.py OLD_KG` | what changed between two builds, by node type and reason; added and removed citation edges | an earlier build | 2 min |
@@ -31,7 +31,7 @@ python gesetzgraph/eval/q03_citations.py      # or one experiment
 
 Shared helpers are in `common.py`. Scripts that read the downloaded XML are run with `python -I`.
 
-## LLM judges (Q6, optional: needs the GPUs and a separate vLLM environment)
+## LLM judges (Q7, optional: needs the GPUs and a separate vLLM environment)
 
 Two open-weight models from different families judge a sample of citation edges, locally (no data leaves the
 machine; nothing is trained). They are supporting evidence next to the checks above; where they disagree, a person
@@ -51,7 +51,7 @@ with thinking on); an answer cut off at `--max-tokens` counts only if its verdic
 
 | Script | What it does |
 |---|---|
-| `q06_judge_sets.py` | the Q6 precision sample (about 1,000 edges, strata in proportion) + 100 edges each from annex texts, links to annexes and text sections; 500 correct and 500 near-miss pairs from the PaDaS gold to calibrate the judges |
+| `q06_judge_sets.py` | the Q7 precision sample (about 1,000 edges, strata in proportion) + 100 edges each from annex texts, links to annexes and text sections; 500 correct and 500 near-miss pairs from the PaDaS gold to calibrate the judges |
 | `q06_llm_judge.py` | one model, prompt `judge_prompt.md`, greedy decoding with a fixed seed; verdict `correct` / `partly` / `wrong` + reason per item, why the answer ended (`finish`), and the model revision |
 | `q06_judge_report.py` | sensitivity and specificity of each judge on the PaDaS pairs; weighted precision with 95 % intervals per judge, lower (both correct) and upper (either correct) bound, adjudicated precision after the person's check; Cohen's kappa; `judge/disagreements.csv` for the person (re-running keeps the filled-in column) |
 
@@ -61,8 +61,8 @@ weights with `hf download <model>` into `$HF_HOME` (a read token in `HF_TOKEN` m
 ## Inputs besides the graph
 - **Official XML:** the snapshot the release is parsed from, fetched by `src/preprocess/fetch_gii_snapshot.py` into
   `$BGKG_TEMP/gii-snapshots/<day>/` (`items/<slug>/<doknr>.xml` as in QuantLaw's archive, `gii-toc.xml`,
-  `sources.json` with every file's SHA-256); Q1, Q9 and Q14 read it (`common.gii_xml_path`).
-- **bundesrecht corpus of 2026-05-01** (Q9's reference): `data/hf/bundesrecht-corpus-2026-05-01/gesetze.jsonl`.
+  `sources.json` with every file's SHA-256); Q1, Q4 and Q14 read it (`common.gii_xml_path`).
+- **bundesrecht corpus of 2026-05-01** (Q4's reference): `data/hf/bundesrecht-corpus-2026-05-01/gesetze.jsonl`.
 - **PaDaS-Lab legal-reference-annotations** (Darji et al. 2023, MIT): read from the Hugging Face cache
   (`$HF_HOME/datasets/PaDaS-Lab___legal-reference-annotations`).
 - **BGH decisions with court citations:** `~/RAG-KG/data/experiment/cases.jsonl` (set `BGH_CASES` to change).
