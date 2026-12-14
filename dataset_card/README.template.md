@@ -532,7 +532,7 @@ Under the ODbL, anyone may mirror a release; issues are tracked on
 
 ```bibtex
 @misc{gesetzgraph,
-  title  = {GesetzGraph: A Sentence-Level Citation Graph of German Federal Law},
+  title  = {A Sentence-Level Citation Graph of the {German} Federal Law},
   author = {Siddig, Ibrahim and Tugeev, Sviatoslav and Georges, Munir},
   year   = {2026},
   note   = {Version {{version}}}

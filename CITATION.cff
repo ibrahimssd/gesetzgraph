@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or the GesetzGraph data, please cite it as below."
-title: "GesetzGraph: A Sentence-Level Citation Graph of German Federal Law"
+title: "A Sentence-Level Citation Graph of the German Federal Law"
 type: software
 authors:
   - family-names: Siddig
