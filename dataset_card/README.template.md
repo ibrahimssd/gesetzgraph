@@ -541,6 +541,8 @@ Under the ODbL, anyone may mirror a release; issues are tracked on
   title  = {A Sentence-Level Citation Graph of the {German} Federal Law},
   author = {Siddig, Ibrahim and Tugeev, Sviatoslav and Georges, Munir},
   year   = {2026},
+  doi    = {10.57967/hf/12457},
+  url    = {https://doi.org/10.57967/hf/12457},
   note   = {Version {{version}}}
 }
 ```

@@ -14,6 +14,10 @@ authors:
     affiliation: "AImotion Bavaria, Technische Hochschule Ingolstadt"
 license: Apache-2.0
 version: 1.0.0
+identifiers:
+  - type: doi
+    value: 10.57967/hf/12457
+    description: "The GesetzGraph 1.0.0 dataset on Hugging Face"
 date-released: 2026-11-18   # TODO set on the day of the v1.0.0 release
 keywords:
   - German law
