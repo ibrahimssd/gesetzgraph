@@ -34,6 +34,8 @@ configs:
 
 # GesetzGraph {{version}}: a sentence-level citation graph of German federal law
 
+**Contents:** [Quick start](#quick-start) · [What is in the dataset](#what-is-in-the-dataset) · [The graph](#the-graph) · [Citation edges](#citation-edges) · [Court decisions](#court-decisions) · [Official identifiers](#official-identifiers-eli-and-eid) · [Coverage](#coverage) · [Quality](#quality) · [What the graph shows](#what-the-graph-shows) · [Intended uses](#intended-uses) · [Related datasets](#related-datasets) · [Sources and licence](#sources-and-licence) · [Versions](#versions) · [Citation](#citation)
+
 German statutes cite each other down to the subsection, sentence or numbered item: "§ 36 Absatz 4 der StVZO",
 "Satz 1 gilt entsprechend". GesetzGraph resolves these references to the unit they name. It is a structure-driven knowledge graph
 that extends the design of [Siddig et al. 2026](https://ceur-ws.org/Vol-4312/paper26/) from 58 codes to {{n_Code}}
@@ -398,19 +400,23 @@ There is no new annotation: the labels are the legislator's own references, and 
 were resolved faithfully, each part against a source built independently and for its own purpose; agreement with such
 a source is evidence, not proof. Q1–Q9 are the checks reported in the
 GesetzGraph paper; `VALIDATION.md` lists them with 5 further checks, Q10–Q14, each with its method, script and
-result; the result files are in `quality/`.
+result; the result files are in `quality/`. The table gives the results; the questions and methods are in
+`VALIDATION.md`.
 
-| Check | Question | Result |
-|---|---|---|
-| Q1 official XML | Does the graph hold the official §§, Absätze, list items and words, as a separate parser reads them? | {{pct_q2_recall}} % recall: the official words kept; {{pct_q2_precision}} % precision: our words that are official |
-| Q2 sentence ends | Do our sentences match, word for word, the {{q4_sentences}} sentences that NeuRIS marks in {{q4_absaetze}} Absätze? NeuRIS serves other versions than the snapshot. | {{pct_q4_satz_f1}} % F1 over the sentences; all sentences match in {{pct_q4_absatz_exact}} % of the Absätze |
-| Q3 PaDaS | Does the graph have the units named by annotated references to federal law? {{q11_padas_evaluated}} of the {{q11_padas_rows}} references in the PaDaS-Lab annotations cite federal law with one target. | {{pct_q11_padas}} % of the named units exist in the graph |
-| Q4 second parser | Does bundesrecht's parser read the official XML as ours does, in the {{q9_laws}} laws unchanged since its corpus? | {{pct_q9_units_identical}} % of {{q9_units}} §§ identical |
-| Q5 edges | Does each edge reach the unit that its reference, as we read it, names? This check is internal. | {{pct_ref_exact}} % of the edges match in law, § and every deeper level named |
-| Q6 references within a law | How many of Open Legal Data's links between a law's provisions do we find? Only the {{pct_old_supported}} % that the citing provision's text supports are counted. | {{pct_old_recall}} % recall: the counted links found |
-| Q7 LLM judges, supporting only | Do two local LLMs, calibrated on PaDaS, find {{judge_edges}} sampled edges correct? | {{pct_judge_low}} % correct for both LLMs, {{pct_judge_high}} % for at least one |
-| Q8 court → law | How many of Open Legal Data's {{q15_old_triples}} links from a decision to a § of a law in the graph do we find? {{q15_old_out_of_scope}} more cite laws not in the graph. | {{pct_q15_recall}} % recall: the links found; at least {{pct_q15_min_jurisdiction}} % in every jurisdiction |
-| Q9 ELIs | Can the missing ELIs be derived from the laws' gazette references, by year and page? | only in part: {{eli_missing_unconfirmed}} of {{laws_without_eli}} get one clear candidate; {{eli_missing_shared}} would duplicate another law's, {{eli_missing_none}} get no clear one |
+| Check | Result |
+|---|---|
+| **Text and units** | |
+| Q1 official XML | The graph and the official XML agree, with a recall of {{pct_q2_recall}} % and a precision of {{pct_q2_precision}} % over the words. |
+| Q2 sentence ends | Our sentence boundaries agree with those NeuRIS marks at an F1 of {{pct_q4_satz_f1}} %; in {{pct_q4_absatz_exact}} % of the Absätze, every sentence matches. |
+| Q3 PaDaS | {{pct_q11_padas}} % of the units named by the {{q11_padas_evaluated}} PaDaS references to federal law exist in the graph. |
+| Q4 second parser | Our parser and bundesrecht's read {{pct_q9_units_identical}} % of the {{q9_units}} §§ identically. |
+| **Citation edges** | |
+| Q5 edges | {{pct_ref_exact}} % of the edges reach exactly the unit their reference names; this check is internal. |
+| Q6 references within a law | GesetzGraph finds {{pct_old_recall}} % of Open Legal Data's links within a law that the citing text supports. |
+| Q7 LLM judges | Both LLM judges find {{pct_judge_low}} % of the sampled edges correct, at least one {{pct_judge_high}} %; supporting evidence only. |
+| **Layers** | |
+| Q8 court → law | GesetzGraph finds {{pct_q15_recall}} % of Open Legal Data's links from decisions to a §, at least {{pct_q15_min_jurisdiction}} % in every jurisdiction. |
+| Q9 ELIs | Of the {{laws_without_eli}} missing ELIs, only {{eli_missing_unconfirmed}} can be derived with one clear candidate; {{eli_missing_shared}} would duplicate another law's ELI, and {{eli_missing_none}} have no candidate. |
 
 **Known limits**
 
