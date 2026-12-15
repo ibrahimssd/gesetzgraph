@@ -517,8 +517,8 @@ citations that the gold of such datasets refers to. Checked against each dataset
 | Open Legal Data citation graph and laws, dump of 2026-05-20 | only as references of Q6 and Q8; not in the release | ODbL 1.0 |
 
 GesetzGraph is a derived database, released under the
-[Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code that builds it is Apache-2.0:
-[github.com/ibrahimssd/gesetzgraph](https://github.com/ibrahimssd/gesetzgraph).
+[Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code that builds it is licensed under
+Apache-2.0 and is on [GitHub](https://github.com/ibrahimssd/gesetzgraph).
 
 ## Versions
 
