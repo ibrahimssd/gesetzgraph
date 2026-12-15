@@ -80,7 +80,7 @@ def collect() -> dict:
     n.update(report_numbers())
     n["not_linked"] = sum(v for k, v in n.items() if k.startswith("nl_") and k[3:] in NOT_LINKED)
     n["nl_other"] = sum(n.get(f"nl_{k}", 0) for k in OTHER_NOT_LINKED)      # small reasons, one row in the paper
-    # share of the single references found in the laws that were linked (Q5 funnel; a reference to the citing unit
+    # share of the single references found in the laws that were linked (V5 funnel; a reference to the citing unit
     # itself is left out; "already_linked" = an earlier reference in the same text already made the edge)
     funnel = citations.get("funnel_outcomes", {})
     if funnel:
@@ -129,7 +129,7 @@ def collect() -> dict:
     n["q11_padas_exist"] = gold.get("padas", {}).get("gold_node_exists", {}).get("ok")
     n["pct_q11_bgh"] = gold.get("bgh", {}).get("linked_pct")
     n["q11_bgh_cases"] = 12037
-    # Q4: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
+    # V4: our parse of the official XML against bundesrecht's parse of 2026-05-01 (§§ unchanged since then)
     n["pct_q9_units_identical"] = converter.get("rates_pct", {}).get("units_identical_ignoring_spaces")
     n["q9_units"] = converter.get("counts", {}).get("units")
     n["q9_laws"] = converter.get("counts", {}).get("laws_compared")
@@ -161,7 +161,7 @@ def collect() -> dict:
 
 
 def layer_numbers(c: dict) -> dict:
-    """The linked layers and their checks: ELI (Q9), the court layer (Q8), 2019 vs 2026 (evolution_study)
+    """The linked layers and their checks: ELI (V9), the court layer (V8), 2019 vs 2026 (evolution_study)
     and statistics (graph_statistics). `c`: the counts of the release's MANIFEST."""
     import pyarrow.parquet as pq
     neuris, courts, evolution, graph_stats = (load(x) for x in ("q02_neuris", "q07_courts", "evolution_study",
@@ -248,7 +248,7 @@ def layer_numbers(c: dict) -> dict:
 
 
 def old_numbers(old_links: dict) -> dict:
-    """Q6 (Open Legal Data): unit pairs on both sides, why OLD-only pairs differ, recall, depth of shared edges."""
+    """V6 (Open Legal Data): unit pairs on both sides, why OLD-only pairs differ, recall, depth of shared edges."""
     if not old_links:
         return {}
     a, g = old_links["agreement_all"], old_links["old_only_summary"]["old_only_groups"]
@@ -264,7 +264,7 @@ def old_numbers(old_links: dict) -> dict:
         "pct_old_only_unsupported": round(100 * grp("not supported") / old_only, 1),
         "pct_old_only_by_design": round(100 * grp("GesetzGraph gap") / old_only, 1),
         "pct_old_only_possible_miss": round(100 * grp("possible GesetzGraph miss") / old_only, 1),
-        # the pairs Q6's recall is measured on: both sides' + those only OLD has that the citing provision supports
+        # the pairs V6's recall is measured on: both sides' + those only OLD has that the citing provision supports
         "pct_old_supported": round(100 * (a["both"] + sum(v for k, v in g.items() if not k.startswith(
             ("not supported", "texts")))) / (a["both"] + a["old_only"])),
         "pct_old_recall": old_links["old_only_summary"]["recall_vs_plausible_old"],
@@ -275,7 +275,7 @@ def old_numbers(old_links: dict) -> dict:
 
 
 def judge_numbers(judges: dict) -> dict:
-    """Q7 (LLM judges, optional): calibration per judge (a = first, b = second), precision bounds, agreement."""
+    """V7 (LLM judges, optional): calibration per judge (a = first, b = second), precision bounds, agreement."""
     if not judges:
         return {}
     out = {}

@@ -13,7 +13,7 @@ Inputs (all built before, see paper-v1-plan.md, P4):
                                       difference of the two parsers, not of the law: the noise a cross-source comparison
                                       would have. This study avoids it by comparing QuantLaw with QuantLaw.
 - $BGKG_TEMP/eval/quantlaw/2019-06-10/root/eval/q10_source_fidelity.json
-                                      Q10 on the 2019 graph (words of the 2019 corpus kept in the graph)
+                                      V10 on the 2019 graph (words of the 2019 corpus kept in the graph)
 """
 from __future__ import annotations
 

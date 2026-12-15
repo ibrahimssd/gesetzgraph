@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q7 Let one open-weight LLM judge the citation edges, locally with vLLM (no data leaves the machine).
+"""V7 Let one open-weight LLM judge the citation edges, locally with vLLM (no data leaves the machine).
 
 Run in the separate vLLM environment (it does not import the project):
 

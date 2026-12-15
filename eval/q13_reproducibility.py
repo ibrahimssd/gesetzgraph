@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q13 Reproducibility: is a second full build identical, and is the JSON export the same graph as the pickle?
+"""V13 Reproducibility: is a second full build identical, and is the JSON export the same graph as the pickle?
 
     src/build_graph.sh --all --out $BGKG_TEMP/eval/rebuild     # the second build (about 3 minutes)
     python eval/q13_reproducibility.py                           -> data/eval/q13_reproducibility.json

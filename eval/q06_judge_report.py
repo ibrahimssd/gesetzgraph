@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q7 What the two LLM judges say about the citation edges, and how far they can be trusted.
+"""V7 What the two LLM judges say about the citation edges, and how far they can be trusted.
 
     python -I eval/q06_judge_report.py [JUDGE …]     -> data/eval/q06_llm_judge.json, data/eval/judge/disagreements.csv
 
@@ -9,7 +9,7 @@ Qwen3.5-397B-A17B-FP8).
 
 1. Calibration (human gold from PaDaS-Lab): per judge, how often it accepts a correct link (sensitivity) and how
    often it rejects a near miss (specificity), with 95 % Wilson intervals.
-2. Precision on the Q7 sample, which stands for all edges: per stratum and overall, weighted by the size of each
+2. Precision on the V7 sample, which stands for all edges: per stratum and overall, weighted by the size of each
    stratum. strict = "correct", lenient = "correct" or "partly". For the two judges together: a lower bound (both
    say correct), an upper bound (at least one does), and, once the disagreements are checked by a person, the
    adjudicated precision (the verdict both agree on, else the person's).

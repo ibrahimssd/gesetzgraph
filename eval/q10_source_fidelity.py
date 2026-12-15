@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""Q10 Source fidelity: does the graph hold exactly the text of the corpus it was built from? (all laws)
+"""V10 Source fidelity: does the graph hold exactly the text of the corpus it was built from? (all laws)
 
     python eval/q10_source_fidelity.py        -> data/eval/q10_source_fidelity.json
 
