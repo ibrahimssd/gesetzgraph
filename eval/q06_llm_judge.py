@@ -11,7 +11,8 @@ Run in the separate vLLM environment (it does not import the project):
 Reads data/eval/judge/{sample,calibration}.jsonl (eval/q06_judge_sets.py), asks the model the question in
 eval/judge_prompt.md for each item and writes data/eval/judge/<model name>.jsonl: one line per item with the
 verdict ("correct" / "partly" / "wrong"), the model's one-sentence reason, token counts, and the model's exact
-revision. Greedy decoding (temperature 0) with a fixed seed, so a rerun gives the same verdicts. The models
+revision. Greedy decoding (temperature 0) with a fixed seed. Even so, a rerun with the same settings on the same
+GPUs changed about 1 % of the verdicts, because GPU arithmetic is not exactly repeatable. The models
 reason before answering; only the final JSON object is used. An answer without a valid verdict is asked once more.
 The models are used as they are: nothing is trained or tuned on GesetzGraph.
 """
