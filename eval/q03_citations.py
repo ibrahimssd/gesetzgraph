@@ -55,6 +55,11 @@ ID_PART = {"Abs.": "Abs", "Satz": "Satz", "Nr.": "Nr", "Buchst.": "Buchst"}
 DEPTH = ["Paragraf", "Absatz", "Satz", "Nummer", "Buchstabe", "Unterbuchstabe"]
 
 
+def top(counts, n):
+    """The n largest counts, ties in name order (Counter.most_common keeps insertion order, which varies per run)."""
+    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:n]
+
+
 def node_text(d: dict) -> tuple[str, str, str]:
     """The searched text of a node (own words + ' ' + schluss), and its two fields."""
     own = d.get("own_text", d.get("text")) or ""
@@ -309,10 +314,10 @@ def main() -> None:
                     "paragraf_graph_nodes": par_graph.number_of_nodes(), "paragraf_graph_edges": par_graph.number_of_edges(),
                     "cycles_scc_count": len(sccs), "paragrafen_in_cycles": sum(len(c) for c in sccs),
                     "largest_scc": len(sccs[0]) if sccs else 0,
-                    "largest_scc_laws": Counter(n.split("::")[0] for n in (sccs[0] if sccs else [])).most_common(8),
+                    "largest_scc_laws": top(Counter(n.split("::")[0] for n in (sccs[0] if sccs else [])), 8),
                     "cited_nodes": cited_nodes, "citing_nodes": citing_nodes, "text_nodes": text_nodes,
                     "in_degree": {"p50": q(.5), "p90": q(.9), "p99": q(.99), "max": deg[-1]},
-                    "most_cited": [(n, k) for n, k in in_deg.most_common(15)]},
+                    "most_cited": top(in_deg, 15)},
         "into_repealed_sample": random.sample(rep_examples, min(30, len(rep_examples))),
     }
     write_result("q03_citations", result)
