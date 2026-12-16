@@ -124,8 +124,10 @@ kg.lookup("§ 433 Abs. 9 BGB")                   # {'status': 'partial', 'node':
 kg.node("BGB::§ 437::Abs 1::Satz 1")["text"]    # the sentence, with its list items
 kg.cited_by("STGB::§ 86", within=True)          # every edge into § 86 StGB or a part of it
 kg.court_citations("STVO2013::§ 2::Abs 3a")     # court decisions citing it
-kg.closure("BGB::§ 437::Abs 1::Satz 1", hops=2) # units reached in at most two citation steps
+kg.closure("BGB::§ 437::Abs 1::Satz 1", hops=2) # units it cites directly or through one more citation
 ```
+
+More examples are in the [quickstart notebook](https://github.com/ibrahimssd/gesetzgraph/blob/main/examples/quickstart.ipynb).
 
 ### Linked data: JSON-LD with the ELI ontology
 
@@ -195,11 +197,13 @@ MATCH (:Paragraf {id: "STVO2013::§ 2"})-[:CONTAINS*]->(u)-[:CITES]->(t) RETURN 
 | `decision_cites` | `decisions/decision_cites.parquet` | {{court_links}} | a citation in a decision, linked to a unit |
 | | `citation_spans.jsonl` | {{spans}} | a citation found in a text, with every reference it gave and what became of it: linked, or the reason it was not |
 | | `decisions/decision_unlinked.jsonl.gz` | {{court_not_linked}} | a citation in a decision that was not linked, with the reason |
-| | `gesetzgraph.jsonld.gz` | {{jsonld_resources}} | the graph in JSON-LD with the ELI ontology |
-| | `neo4j/` | | `nodes.csv`, `contains.csv`, `cites.csv` for `neo4j-admin database import` |
+| | `gesetzgraph.jsonld.gz` | {{jsonld_resources}} | the core graph in JSON-LD with the ELI ontology; the court layer is not included |
+| | `neo4j/` | | the core graph as `nodes.csv`, `contains.csv`, `cites.csv` for `neo4j-admin database import`; neither layer is included |
 | | `nodes.jsonl.gz`, `cites.jsonl.gz` | | the same rows as the Parquet files, as JSON lines |
 | | `VALIDATION.md`, `quality/` | | every quality check with its method and result; the result files |
 | | `MANIFEST.json` | | version, counts and SHA-256 of every file |
+
+All files together take {{release_gb}} GB.
 
 ## The graph
 

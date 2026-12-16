@@ -68,6 +68,7 @@ def collect() -> dict:
          "xml_files": texts.get("xml_files"), "xml_fetched": (texts.get("fetched") or [""])[0][:10],
          "quantlaw_identical": (texts.get("quantlaw") or {}).get("identical"),
          "spans": sum(1 for _ in (RELEASE / "citation_spans.jsonl").open(encoding="utf-8"))}
+    n["release_gb"] = round(sum(f["bytes"] for f in m["files"].values()) / 1e9, 2)   # all files of the release
     for t, k in c["node_types"].items():
         n[f"n_{t}"] = k
     # Sätze without the placeholders of repealed units ("-", "(weggefallen)"), which the nodes table keeps
