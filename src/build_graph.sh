@@ -5,7 +5,7 @@
 #
 #   gesetzgraph/src/build_graph.sh                 default codes: StVO and BGB
 #   gesetzgraph/src/build_graph.sh StVO BGB        these codes
-#   gesetzgraph/src/build_graph.sh --all           every code that has § / Art. units (--all 100: the first 100)
+#   gesetzgraph/src/build_graph.sh --all           every document with sections (--all 100: the first 100)
 #   gesetzgraph/src/build_graph.sh StVO --out DIR  write somewhere else (default: gesetzgraph/data/kg)
 #
 # Works from any folder; a relative --out is taken from the folder you run it in.

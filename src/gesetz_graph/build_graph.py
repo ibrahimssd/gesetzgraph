@@ -315,7 +315,7 @@ def main() -> None:
                                  epilog="Examples: StVO BGB | --all | --all 100 | StVO --out /tmp/kg")
     ap.add_argument("codes", nargs="*", help="codes to build (abbreviation, graph id or slug); default: StVO and BGB")
     ap.add_argument("--all", nargs="?", type=int, const=0, default=None, metavar="N",
-                    help="build every code with § / Art. units (or only the first N)")
+                    help="build every document with sections (or only the first N)")
     ap.add_argument("--out", type=Path, default=DATA / "kg", help="output folder (default: $BGKG_DATA/kg)")
     args = ap.parse_args()
 

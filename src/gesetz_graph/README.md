@@ -13,7 +13,7 @@ the **bundesrecht** library (0.1.4) resolving them against the same corpus.
 # from anywhere (sources ../env.sh itself)
 gesetzgraph/src/build_graph.sh                 # default codes: StVO and BGB -> data/kg
 gesetzgraph/src/build_graph.sh StVO BGB        # these codes (abbreviation, graph id or slug)
-gesetzgraph/src/build_graph.sh --all           # every code with § / Art. units (4,740 laws)
+gesetzgraph/src/build_graph.sh --all           # every document with sections (5,973 in the graph)
 gesetzgraph/src/build_graph.sh --all 100       # the first 100
 gesetzgraph/src/build_graph.sh StVO BGB --out gesetzgraph/data/stvo-bgb-kg   # own output folder
 
@@ -23,13 +23,13 @@ python gesetzgraph/tests/test_kg.py                # 30 tests (~13 s, offline); 
 Needs `data/law_codes.json` (from `src/preprocess/extract_law_codes.py`) and `data/codes/complete/` (from
 `src/preprocess/filter_codes.py`). The default build (StVO and BGB) takes about 7 s; 20 large codes take about 15 s.
 
-**Full build** (`--all`, all 4,740 laws) takes about 3 minutes (2 min 38 s on 2026-11-06). To run it in the
+**Full build** (`--all`, all 5,973 documents) takes about 4 minutes (220 s on 2026-12-03). To run it in the
 background, so it keeps running when the terminal or VS Code is closed:
 
 ```bash
 mkdir -p gesetzgraph/data/logs
 nohup setsid gesetzgraph/src/build_graph.sh --all > gesetzgraph/data/logs/build_graph_all_console.log 2>&1 < /dev/null &
-tail -f gesetzgraph/data/logs/build_graph_all_console.log     # progress: "[715/4740] …", then "citations: 4700/4740 …"
+tail -f gesetzgraph/data/logs/build_graph_all_console.log     # progress: "[715/5978] …", then "citations: 5900/5973 …"
 ```
 
 The console log also catches a crash outside the per-law error handling.
@@ -115,7 +115,7 @@ Every node has **`type`** (the node type) and, except Root, **`code`** (the ID o
 | Attribute | Meaning | Example |
 |---|---|---|
 | `jurabk` | the law's abbreviation in the corpus (and in bundesrecht) | `"StVO 2013"` |
-| `amtabk` | the official abbreviation, where the law has one (2,909 laws; 852 differ from `jurabk`) | `"StVO"`, `"BPolG"` for `BGSG 1994` |
+| `amtabk` | the official abbreviation, where the law has one (2,893 laws; 852 differ from `jurabk`) | `"StVO"`, `"BPolG"` for `BGSG 1994` |
 | `kurztitel` | the short title, where the law has one | `"Bundespolizeigesetz"` |
 | `label` | the long title (`langtitel`), else the abbreviation | `"Straßenverkehrs-Ordnung"` |
 | `url` | the full-text page on gesetze-im-internet.de | `"https://www.gesetze-im-internet.de/stvo_2013/…"` |
@@ -147,7 +147,7 @@ written as "PAR" (`StVO 2013` → `STVO2013`, `SGB 5` → `SGB5`).
 |---|---|---|
 | `label` | "§ N" or "Art N", as in the ID | `"§ 2"`, `"Art 3"`, `"§ 1.02"` |
 | `titel` | the heading of the § ("(weggefallen)" for many repealed ones) | `"Straßenbenutzung durch Fahrzeuge"` |
-| `repealed` | True if the § is repealed (2,425): no text, the text "(weggefallen)", or the title "(weggefallen)" with at most a dash as text | `False` |
+| `repealed` | True if the § is repealed (2,435): no text, the text "(weggefallen)", or the title "(weggefallen)" with at most a dash as text | `False` |
 | `fussnoten` | the section's footnotes, one per line, if it has any; mostly editorial notes ("(+++ § 81: Zur Anwendung vgl. § 54 Abs. 5 +++)", "Sachlich überholt durch G v. 24.12.1956 I 1076"). Textabschnitt and Anlage nodes carry theirs the same way | `"§ 5 Abs. 1 Buchst. c Kursivdruck: Sachlich überholt durch G v. 24.12.1956 I 1076"` |
 
 **Textabschnitt** (text section) – one section of a document that has no § or Art. at all: "I.", "II.", "1.", "Regel 1", or untitled text
@@ -159,7 +159,7 @@ searched in its texts, but a bare "Absatz 2" is not resolved (the unit is not a 
 | `label` | the corpus label, or "(ohne Bezeichnung)" for untitled text (its ID gets a position: `Textabschnitt (1)`) | `"I."` |
 | `titel` | the heading, if any | `""` |
 
-**Anlage** – one annex ("Anlage 2", "Anhang I", "Muster 3"; 5,053 in 1,700 laws). One node with the whole text,
+**Anlage** – one annex ("Anlage 2", "Anhang I", "Muster 3"; 4,995 in 1,605 laws). One node with the whole text,
 often a table read row by row; no Absätze below it. Citations in its text are searched like those of a Satz (own-law
 § references in annex tables are less reliable than in §§: see Limitations).
 
@@ -175,9 +175,9 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 | Attribute | Meaning | Example |
 |---|---|---|
 | `number` | the Absatz number, as in the ID | `"3a"` |
-| `is_absatz_numbered` | True if the text starts with "(n)"; False for the blocks of a § without numbers (34,670), which are not cited by number | `True` |
+| `is_absatz_numbered` | True if the text starts with "(n)"; False for the blocks of a § without numbers (38,288), which are not cited by number | `True` |
 | `text` | the complete Absatz with its "(n)", **with** the text of its list items (joined from its Sätze) | `"(2) Wer ein Kraftfahrzeug führt, … Das gilt nicht, 1. wenn … 3. auf Strecken, …"` |
-| `own_text` | the Absatz **without** its list items (differs from `text` in 48,889 Absätze). Before 2026-11 `text` was only the first corpus block's lead text | `"(2) Wer ein Kraftfahrzeug führt, … Das gilt nicht,"` |
+| `own_text` | the Absatz **without** its list items (differs from `text` in 49,767 Absätze). Before 2026-11 `text` was only the first corpus block's lead text | `"(2) Wer ein Kraftfahrzeug führt, … Das gilt nicht,"` |
 
 **Satz** – one sentence of an Absatz (derived: the corpus has no Sätze), see "How the tree is built".
 
@@ -185,7 +185,7 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 |---|---|---|
 | `number` | the Satz number, counted across the whole Absatz as laws cite it, or the number the law prints (EStG "1 Ist … 2 Die …") | `"2"` |
 | `text` | the complete sentence, **with** the text of its list items | `"Satz 1 gilt nicht für 1. Nutzfahrzeuge … 6. … verfügbar sind."` |
-| `own_text` | only the Satz's own words, **without** its list items; citations are searched here, so a citation in a Nummer is not found twice. Equal to `text` if the Satz has no list (in 49,206 Sätze it differs) | `"Satz 1 gilt nicht für"` |
+| `own_text` | only the Satz's own words, **without** its list items; citations are searched here, so a citation in a Nummer is not found twice. Equal to `text` if the Satz has no list (in 51,291 Sätze it differs) | `"Satz 1 gilt nicht für"` |
 
 **Nummer** – one item "1." of a list, under the Satz that introduces the list.
 
@@ -193,7 +193,7 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 |---|---|---|
 | `number` | the item's number; a range for joined items ("7 bis 8", 17 such); a position "(1)" for items without a number (904) | `"2"`, `"7 bis 8"`, `"(1)"` |
 | `text` | the item's own text, with its "N." | `"1. die Durchführung und Finanzierung von Forschungsprojekten;"` |
-| `schluss` | the text after the item's own list of Buchstaben, if any (1,889 Nummern); it is part of the Nummer's wording, so its citations start from the Nummer | `"innerhalb der letzten fünf Jahre vor Anzeige …"` |
+| `schluss` | the text after the item's own list of Buchstaben, if any (1,998 Nummern); it is part of the Nummer's wording, so its citations start from the Nummer | `"innerhalb der letzten fünf Jahre vor Anzeige …"` |
 
 **Buchstabe** – one item "a)" of a list under a Nummer, or of a lettered list directly under a Satz.
 
@@ -212,7 +212,7 @@ often a table read row by row; no Absätze below it. Citations in its text are s
 
 ### Attributes of the edges
 
-`contains` edges (parent → child, 1,087,143 in the full build) have only `relation = "contains"`; they form the
+`contains` edges (parent → child, 1,087,417 in the full build) have only `relation = "contains"`; they form the
 tree, in the order of the law. `cites` edges (text node → cited node, 448,320) have:
 
 | Attribute | Meaning | Example |
@@ -223,7 +223,7 @@ tree, in the order of the law. `cites` edges (text node → cited node, 448,320)
 | `ref` | bundesrecht's canonical string of the reference (`cited_ref` in the release) | `"§ 86 Abs. 1 StGB"` |
 | `absatz_from_graph`, `satz_from_graph`, `nummer_from_graph` | True if that level was taken from the graph because bundesrecht could not resolve it (step 5 below) | `False` |
 | `version_clause`, `version_date` | the version of the cited law the text names, when the clause follows the cited law directly (only the law's own date and gazette reference may stand between): `fassung_vom` ("in der Fassung der Bekanntmachung vom …", "in der am … geltenden Fassung"), `fassung_bis` ("in der bis zum … geltenden Fassung"), `fassung_ab`, `zuletzt_geaendert` ("die zuletzt durch … vom … geändert worden ist", with the date of that act) or `jeweils_geltend` (no date). The edge still points to the snapshot's text, which may differ from the version meant | `"fassung_bis"`, `"2007-12-31"` |
-| `anlage_from_graph` | True for a citation of an annex ("Anlage 2 StVO", "Anlage 1 zu § 7 ARegV"; 5,316): bundesrecht does not resolve annexes, so the law is confirmed by bundesrecht (`get_law`) and the annex must exist in the graph; `ref` is then our own string, e.g. `"Anlage 1 zu § 7 ARegV"` | `False` |
+| `anlage_from_graph` | True for a citation of an annex ("Anlage 2 StVO", "Anlage 1 zu § 7 ARegV"; 5,290): bundesrecht does not resolve annexes, so the law is confirmed by bundesrecht (`get_law`) and the annex must exist in the graph; `ref` is then our own string, e.g. `"Anlage 1 zu § 7 ARegV"` | `False` |
 
 The text nodes – Satz, Nummer, Buchstabe, Unterbuchstabe and Anlage – cite. A target can be any node from Paragraf
 (or Anlage) down. References are resolved against the corpus the graph is built from (release 1.0.0: the official
@@ -414,7 +414,7 @@ Example node from `codes_graph.json`:
 | `00_REPORT.md` | summary, per-code table, linked citations, and every conflict with explanations and examples: citations not linked (by reason), links less deep than cited, levels taken from the graph, Sätze that differ from bundesrecht, layout repairs; self-check, failed codes |
 | `temporal_spans.jsonl` | every dated expression in a text node, an annex or a footnote, one JSON line each: the node, the field (`own_text`, `text`, `schluss`, `fussnoten`), the offsets, the matched text, its `kind` (`fassung_vom`, `fassung_bis`, `fassung_ab`, `zuletzt_geaendert`, `jeweils_geltend`, `in_force`, `until`, `from`, `act_date`, `date`) and the ISO `date` |
 | `definitions.jsonl` | every legal definition the text marks, one JSON line each: the node, the field, the term and its offsets, `term_key` (lower case), the `pattern` (`list_quoted`, `list_colon`, `list_plain`, `im_sinne`, `titled`, `parenthetical`) and the `scope` (`law`, `part` or `section`, from "dieses Gesetzes", "dieses Abschnitts", "dieser Vorschrift") |
-| `citation_spans.jsonl` | every citation found in a text (318,262 in the full build), one JSON line each: the node, the field (`own_text`, `text` or `schluss`), the character offsets, the matched text, and for each of its references the outcome: `linked` with the target node, `already_linked`, `self`, or the reason it was not linked. The explorer uses it to highlight citations in the text |
+| `citation_spans.jsonl` | every citation found in a text (374,841 in the full build), one JSON line each: the node, the field (`own_text`, `text` or `schluss`), the character offsets, the matched text, and for each of its references the outcome: `linked` with the target node, `already_linked`, `self`, or the reason it was not linked. The explorer uses it to highlight citations in the text |
 
 Example line of `citation_spans.jsonl` (the law name after the § group is read, but not part of the span):
 
@@ -499,10 +499,10 @@ to another node.
   The report's ~88 % counts A, B and the first Satz of C as agreeing, because its comparison also accepts a text
   that is the beginning of the other.
 - **Absätze stored as closing texts** ("(2a)" after the list of Abs. 2) are unknown to it: linked with
-  `absatz_from_graph` (38 such Absätze in the corpus).
+  `absatz_from_graph` (43 such Absätze in the full build).
 - **Lettered Nummern** ("Nr. 2a") are read as "Nr. 2 Buchst. a": linked with `nummer_from_graph`.
 - **§§ numbered with a dot** ("§ 1.01", 1,301 sections in 8 laws such as BinSchStrO 2012, RheinSchPV, MoselSchPV)
-  cannot be addressed: their IDs are right in the graph, but citations of them are not linked (4,575 references in
+  cannot be addressed: their IDs are right in the graph, but citations of them are not linked (5,522 references in
   the full build, `dotted_paragraf` in the report).
 - **Ranges of lettered parts are not expanded**: "§ 342 Absatz 2a bis 2c" links only Abs. 2a, "Doppelbuchstaben aa
   bis cc" only aa.
@@ -513,23 +513,23 @@ to another node.
 
 ### What our finder does not read
 
-- **Laws written out in full that the name lookup does not know** (10,751 references in the full build, "law named
+- **Laws written out in full that the name lookup does not know** (14,119 references in the full build, "law named
   but unknown" in the report; e.g. long titles with lowercase words, "Gesetz über die Kontrolle von Kriegswaffen").
   This is the largest group of unlinked citations.
 - **Citations that start with a bare Buchstabe** ("nach Buchstabe a", "in Buchstabe c Doppelbuchstabe cc"): about
-  1,900 in the corpus.
+  2,900 in the full build.
 - **Letter lists without a §** ("Absatz 2a Nummer 2 Buchstabe a, b, c und e") link only the first letter.
-- **A "Dreifachbuchstabe aaa"** (16 in the corpus) has no level in the schema; the link stops at its Unterbuchstabe.
+- **A "Dreifachbuchstabe aaa"** (23 citations in the full build) has no level in the schema; the link stops at its Unterbuchstabe.
 - **A law named far away** from its § ("… § 370 Abs. 3 … der Abgabenordnung" in a long sentence) can be read as the
   text's own law. Where the own law lacks the cited part, bundesrecht rejects it (counted as not found); where it
   has it, the edge is wrong.
 - **A law named after a list of § groups** applies only to the last group. In StPO § 443 Abs. 1 Nr. 3 "nach § 19
   Abs. 1 bis 3, § 20 Abs. 1 oder 2, … § 21, oder § 22a Abs. 1 bis 3 des Gesetzes über die Kontrolle von
-  Kriegswaffen", §§ 19–21 are read as StPO §§ (wrong edges). The full build has 29 such lists with 25 edges to the
-  text's own law, and about half of them are right, because there the law belongs only to the last § ("§ 361; § 69
+  Kriegswaffen", §§ 19–21 are read as StPO §§ (wrong edges). The build of November 2026 had 29 such lists with 25 edges to the
+  text's own law, and about half of them were right, because there the law belongs only to the last § ("§ 361; § 69
   der Finanzgerichtsordnung" in AO § 251, "… jeweils in Verbindung mit § 24c … des Kreditwesengesetzes" in KAGB
   § 340). Applying the trailing law to the whole list would fix some and break others, so it stays a known limit
-  (25 of about 413,000 edges).
+  (25 of about 413,000 edges in that build).
 
 ### The tree and the build
 

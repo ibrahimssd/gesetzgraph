@@ -508,7 +508,7 @@ citations that the gold of such datasets refers to. Checked against each dataset
 | [GerLayQA](https://aclanthology.org/2024.eacl-long.122/) | EACL 2024 | German | 21k laymen's questions with lawyers' answers grounded in law-book paragraphs | gold at the level of the §; GesetzGraph resolves citations below it, to Absatz, Satz and Nummer |
 | [GerLeRB](https://dl.gi.de/handle/20.500.12116/47929) | RVI 2025 | German | 367 questions, each with at least one relevant paragraph among 90,798 statutory paragraphs | retrieval with § gold; GesetzGraph adds the units below the § and the citations between them |
 | [BenGER](https://aclanthology.org/2026.findings-emnlp.1266/) | Findings of EMNLP 2026 | German | 596 exam-style case tasks and 531 short doctrinal tasks on subsumption | a reasoning benchmark; GesetzGraph is the statute structure such answers rest on |
-| [Temporal statutory QA](https://github.com/TUMLegalTech/temporal_bias) | ICAIL 2026, Prior et al., [arXiv 2605.23497](https://arxiv.org/abs/2605.23497) | German | 312 expert-validated, time-sensitive questions on BGB, StPO, AO, EStG, BauGB and HGB | GesetzGraph 1.0 is one snapshot; the next release adds the history of every unit since 2019 |
+| [Temporal statutory QA](https://github.com/TUMLegalTech/temporal_bias) | arXiv 2026, Prior et al., [2605.23497](https://arxiv.org/abs/2605.23497) | German | 312 expert-validated, time-sensitive questions on BGB, StPO, AO, EStG, BauGB and HGB | GesetzGraph 1.0 is one snapshot; a future release adds the history of every unit since 2019 |
 
 </details>
 
