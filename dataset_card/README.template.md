@@ -433,8 +433,11 @@ result; the result files are in `quality/`. The table gives the results; the que
   or article our converter reads (see [Coverage](#coverage)).
 - **No link is inferred.** References whose law, § or lower unit cannot be found stay unlinked: written-out law names not in the name
   index, EU law, treaties and state law, and forms the finder does not read, such as a bare "Buchstabe a". The exception
-  is {{shallow_links}} edges: a missing Satz, mostly because the two sentence splits differ, or a Nummer cited without its
-  Absatz is linked to the Absatz or § above it, never to another unit; V5 counts these edges as linked less deep
+  is {{shallow_links}} edges, which point to a larger unit than the reference names. A Satz that our sentence split
+  does not have, mostly because the two splits count differently, links to its Absatz. A Nummer cited without its
+  Absatz links to the §. In about half of these, the § has no Nummer with that number, and the reference belongs to
+  another law named later in the sentence or to an older version, so the edge is wrong. Each edge keeps the full
+  reference in `cited_ref`; compare it with `target_level` to find them. V5 counts these edges as linked less deep
   than cited.
 - **Annexes** are one unit each, tables read row by row. Own-law § references in annex texts are less reliable than in
   §§; filter `source_type = "Anlage"` in `cites` where precision matters.
