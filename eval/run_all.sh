@@ -24,23 +24,23 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"            # gesetzgraph/ev
 if [ -f "$HERE/../../env.sh" ]; then source "$HERE/../../env.sh"; fi
 cd "$HERE"
 
-python -I q01_official_xml.py
-python q02_neuris.py                                             # V2, V9, V11, V12
-python q03_citations.py
-python q04_external_gold.py
-python -I q05_open_legal_data.py $( [ -d "${BGKG_TEMP:-}/eval/openlegaldata" ] || echo --download )
-python q06_judge_sample.py
-python q07_courts.py                                             # after q05: it reads the same Open Legal Data download
-python -I q09_gii_converter.py
-python q10_source_fidelity.py
+python -I v01_official_xml.py
+python v02_neuris.py                                             # V2, V9, V11, V12
+python v05_citations.py
+python v03_external_gold.py
+python -I v06_open_legal_data.py $( [ -d "${BGKG_TEMP:-}/eval/openlegaldata" ] || echo --download )
+python v07_judge_sample.py
+python v08_courts.py                                             # after V6: it reads the same Open Legal Data download
+python -I v04_gii_converter.py
+python v10_source_fidelity.py
 "$HERE/../src/build_graph.sh" --all --out "${BGKG_TEMP:-$HERE/../data/eval/tmp}/eval/rebuild"
-python q13_reproducibility.py
-python -I q14_coverage.py
+python v13_reproducibility.py
+python -I v14_coverage.py
 
 if [ "$JUDGES" = 1 ]; then
   V="$BGKG_TEMP/envs/vllm/bin/python"
-  python -I q06_judge_sets.py
-  HF_HUB_OFFLINE=1 "$V" q06_llm_judge.py --model deepseek-ai/DeepSeek-V4-Flash-0731
-  HF_HUB_OFFLINE=1 "$V" q06_llm_judge.py --model Qwen/Qwen3.5-397B-A17B-FP8 --tp 2 --pp 4
-  python -I q06_judge_report.py
+  python -I v07_judge_sets.py
+  HF_HUB_OFFLINE=1 "$V" v07_llm_judge.py --model deepseek-ai/DeepSeek-V4-Flash-0731
+  HF_HUB_OFFLINE=1 "$V" v07_llm_judge.py --model Qwen/Qwen3.5-397B-A17B-FP8 --tp 2 --pp 4
+  python -I v07_judge_report.py
 fi

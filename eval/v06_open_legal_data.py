@@ -2,8 +2,8 @@
 # Copyright 2026 Ibrahim Siddig
 """V6 References within a law: how do GesetzGraph's citation edges compare with those of Open Legal Data (OLD)?
 
-    python -I eval/q05_open_legal_data.py --download     # once: the two OLD datasets into $BGKG_TEMP/eval/openlegaldata
-    python -I eval/q05_open_legal_data.py                -> data/eval/q05_open_legal_data.json
+    python -I eval/v06_open_legal_data.py --download     # once: the two OLD datasets into $BGKG_TEMP/eval/openlegaldata
+    python -I eval/v06_open_legal_data.py                -> data/eval/v06_open_legal_data.json
 
 Open Legal Data (May 2026 dump, ODbL; `openlegaldata/legal-citation-graph-germany` and `openlegaldata/laws-germany`
 on Hugging Face) is the only other open citation graph of German federal law. 430,108 of its 7.4M edges start from a
@@ -412,7 +412,7 @@ def main() -> None:
         "examples_old_only": sample(ex_old),
         "examples_gg_only": sample(ex_gg),
     }
-    write_result("q05_open_legal_data", result)
+    write_result("v06_open_legal_data", result)
     for k in ("books", "old", "gesetzgraph", "agreement_all", "agreement_cross_law", "agreement_same_law",
               "old_support", "old_only_summary", "gg_only_how",
               "depth_of_shared"):

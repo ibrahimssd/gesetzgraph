@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """V1 Official XML: the graph and its corpus compared with the official XML of gesetze-im-internet.de (GII).
 
-    python -I eval/q01_official_xml.py             -> data/eval/q01_official_xml.json
+    python -I eval/v01_official_xml.py             -> data/eval/v01_official_xml.json
 
 The XML is that of common.GII_SNAPSHOT (src/preprocess/fetch_gii_snapshot.py).
 
@@ -33,8 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (KG, SNAPSHOT, gii_xml_path, children, corpus_record, law_records, load_graph, overlap,  # noqa: E402
                     pct, tokens, write_result)
-from q10_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
-from q03_citations import parse_ref                                                                           # noqa: E402
+from v10_source_fidelity import corpus_strings, graph_strings                                                  # noqa: E402
+from v05_citations import parse_ref                                                                           # noqa: E402
 from gesetz_graph.tree import unit_label                                                                      # noqa: E402
 
 ABS_RE = re.compile(r"^\s*\((\d+[a-z]*)\)")
@@ -222,7 +222,7 @@ def main() -> None:
         result[f"{scope}_text_token_precision_pct"] = pct(t["graph_common"], t["graph"], 3)
     result["unplaced_references"] = unplaced_references(g, gii_cache)
     result["no_text_and_repealed"] = no_text_and_repealed(g, gii_cache)
-    write_result("q01_official_xml", result)
+    write_result("v01_official_xml", result)
     print("laws", result["laws"])
     for k, v in result["per_scope"].items():
         print(f"{k:45} {v}")

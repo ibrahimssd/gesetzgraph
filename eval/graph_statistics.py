@@ -36,7 +36,7 @@ from common import DATA, pct, write_result   # noqa: E402
 KINDS = [("Vertrag", r"Abkommen|Übereinkommen|Vertrag|Protokoll|Konvention|Notenwechsel"),
          ("Bekanntmachung", r"Bekanntmachung"), ("Verordnung", r"[Vv]erordnung|Anordnung"),
          ("Gesetz", r"[Gg]esetz|[Gg]esetzbuch|Ordnung")]
-NOT_BELOW_PARAGRAF = ("Paragraf", "Anlage")   # an annex is beside the §§, not part of one (as in q05 and q07)
+NOT_BELOW_PARAGRAF = ("Paragraf", "Anlage")   # an annex is beside the §§, not part of one (as in V6 and V8)
 
 
 def kind_of(title: str) -> str:

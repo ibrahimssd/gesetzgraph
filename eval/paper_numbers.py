@@ -58,9 +58,9 @@ def report_numbers() -> dict:
 def collect() -> dict:
     m = json.loads((RELEASE / "MANIFEST.json").read_text(encoding="utf-8"))
     c = m["counts"]
-    xml, citations, gold, fidelity = (load(x) for x in ("q01_official_xml", "q03_citations", "q04_external_gold",
-                                                        "q10_source_fidelity"))
-    converter, rebuild, cov = (load(x) for x in ("q09_gii_converter", "q13_reproducibility", "q14_coverage"))
+    xml, citations, gold, fidelity = (load(x) for x in ("v01_official_xml", "v05_citations", "v03_external_gold",
+                                                        "v10_source_fidelity"))
+    converter, rebuild, cov = (load(x) for x in ("v04_gii_converter", "v13_reproducibility", "v14_coverage"))
     law_list = json.loads((DATA / "law_codes.json").read_text(encoding="utf-8"))["codes"]
     texts = m.get("texts") or {}                  # the official XML the texts were parsed from (sources.json)
     n = {"version": VERSION, "snapshot": SNAPSHOT, "export_date": m["exported"],
@@ -149,11 +149,11 @@ def collect() -> dict:
     n["cov_missing"] = sum(sum(g.values()) for g in groups)
     n["cov_no_text"] = sum(g.get("xml_not_available", 0) + g.get("no_text (formulas or title only)", 0) for g in groups)
     n["cov_recoverable"] = n["cov_missing"] - n["cov_no_text"]
-    n.update(judge_numbers(load("q06_llm_judge")))
-    old_links = load("q05_open_legal_data")
+    n.update(judge_numbers(load("v07_llm_judge")))
+    old_links = load("v06_open_legal_data")
     # a check that ran on another build would report that build's numbers
-    for name, edges in (("q03_citations", citations.get("ref_target_agreement", {}).get("edges")),
-                        ("q05_open_legal_data", old_links.get("gesetzgraph", {}).get("edges"))):
+    for name, edges in (("v05_citations", citations.get("ref_target_agreement", {}).get("edges")),
+                        ("v06_open_legal_data", old_links.get("gesetzgraph", {}).get("edges"))):
         if edges is not None and edges != c["cites"]:
             raise SystemExit(f"{name}.json was computed on {edges:,} edges, the release has {c['cites']:,}: rerun it")
     n.update(old_numbers(old_links))
@@ -165,7 +165,7 @@ def layer_numbers(c: dict) -> dict:
     """The linked layers and their checks: ELI (V9), the court layer (V8), 2019 vs 2026 (evolution_study)
     and statistics (graph_statistics). `c`: the counts of the release's MANIFEST."""
     import pyarrow.parquet as pq
-    neuris, courts, evolution, graph_stats = (load(x) for x in ("q02_neuris", "q07_courts", "evolution_study",
+    neuris, courts, evolution, graph_stats = (load(x) for x in ("v02_neuris", "v08_courts", "evolution_study",
                                                                 "graph_statistics"))
     n = {"jsonld_resources": c.get("jsonld_resources"), "laws_with_eli": c.get("laws_with_eli"),
          "nodes_with_eid": c.get("nodes_with_eid")}

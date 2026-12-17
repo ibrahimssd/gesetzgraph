@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """V5 Citation layer: detection coverage, resolution funnel, ref/target agreement, network sanity (all edges).
 
-    python eval/q03_citations.py        -> data/eval/q03_citations.json
+    python eval/v05_citations.py        -> data/eval/v05_citations.json
 
 1. Detection coverage (a recall proxy): every citation cue in a text node - "§", "Art."/"Artikel" + number,
    "Absatz"/"Abs." + number, "Satz" + number, "Nummer"/"Nr." + number (not "BGBl. I Nr. 5"), "Buchstabe" +
@@ -320,7 +320,7 @@ def main() -> None:
                     "most_cited": top(in_deg, 15)},
         "into_repealed_sample": random.sample(rep_examples, min(30, len(rep_examples))),
     }
-    write_result("q03_citations", result)
+    write_result("v05_citations", result)
     for c, v in coverage.items():
         print(f"coverage {c:10} {v['covered']:>8}/{v['cues']:<8} {v['pct']}%  in scope {v['in_scope_coverage_pct']}%"
               f"  uncovered: {v['uncovered_by_context']}")

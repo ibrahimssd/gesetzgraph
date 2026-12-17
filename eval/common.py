@@ -4,7 +4,7 @@
 
     from common import KG, load_graph, load_api, write_result
     g = load_graph()                      # the networkx graph of data/kg/codes_graph.pkl
-    write_result("q10_source_fidelity", {...})  -> data/eval/q10_source_fidelity.json
+    write_result("v10_source_fidelity", {...})  -> data/eval/v10_source_fidelity.json
 """
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """V7 What the two LLM judges say about the citation edges, and how far they can be trusted.
 
-    python -I eval/q06_judge_report.py [JUDGE …]     -> data/eval/q06_llm_judge.json, data/eval/judge/disagreements.csv
+    python -I eval/v07_judge_report.py [JUDGE …]     -> data/eval/v07_llm_judge.json, data/eval/judge/disagreements.csv
 
 JUDGE: the names of the judges' result files in data/eval/judge/ (default: DeepSeek-V4-Flash-0731,
 Qwen3.5-397B-A17B-FP8).
@@ -150,7 +150,7 @@ def main() -> None:
         w = csv.DictWriter(f, fieldnames=SHEET_COLUMNS)
         w.writeheader()
         w.writerows(rows)
-    write_result("q06_llm_judge", result)
+    write_result("v07_llm_judge", result)
     print(json.dumps({k: v for k, v in result.items() if k != "precision"}, ensure_ascii=False, indent=1))
     for k in ("both_correct", "either_correct", "adjudicated:strict", f"{a_name}:strict", f"{b_name}:strict"):
         if k in precision:

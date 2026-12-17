@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """Coverage study: what could be added to the graph from the official XML?
 
-    python -I eval/q14_coverage.py            -> data/eval/q14_coverage.json
+    python -I eval/v14_coverage.py            -> data/eval/v14_coverage.json
 
 The XML is that of the snapshot the release is parsed from (common.GII_SNAPSHOT, src/preprocess/fetch_gii_snapshot.py),
 which holds every document of GII's table of contents.
@@ -28,8 +28,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import KG, gii_xml_path, law_records, load_graph, write_result  # noqa: E402
-from q01_official_xml import text_of                                   # noqa: E402
-from q04_external_gold import BGH_CASES                                 # noqa: E402
+from v01_official_xml import text_of                                   # noqa: E402
+from v03_external_gold import BGH_CASES                                 # noqa: E402
 
 CLASSES = [   # (class, pattern on the norm label), first match wins
     ("para_or_art", re.compile(r"^(§|Art\b|Art\.|Artikel)\s*\d", re.I)),
@@ -165,7 +165,7 @@ def main() -> None:
         "bgh_citations_of_missing_documents": sum(cited_by_bgh.values()),
         "top_missing_cited_by_bgh": [(c, k) for c, k in cited_by_bgh.most_common(15)],
     }
-    write_result("q14_coverage", result)
+    write_result("v14_coverage", result)
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, indent=1, ensure_ascii=False))
 
 

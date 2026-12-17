@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """V2, V9, V11, V12 NeuRIS: GesetzGraph's Sätze vs the official sentence ends, and how far the ELIs and eIds reach.
 
-    python eval/q02_neuris.py      -> data/eval/q02_neuris.json
+    python eval/v02_neuris.py      -> data/eval/v02_neuris.json
 
 Reads data/eli/ (gesetz_graph.eli: laws_eli.parquet, node_eids.parquet, sentences.jsonl, REPORT.json).
 
@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import DATA, TOKEN_RE, load_graph, pct, wilson, write_result   # noqa: E402
-from q01_official_xml import ABS_RE   # noqa: E402
+from v01_official_xml import ABS_RE   # noqa: E402
 
 ELI = DATA / "eli"
 NEURIS_XML = Path(os.environ.get("BGKG_TEMP", DATA / "eval" / "tmp")) / "eval" / "neuris" / "xml"
@@ -152,7 +152,7 @@ def main() -> None:
         "examples": examples,
     }
     print(json.dumps({k: v for k, v in result.items() if k != "examples"}, ensure_ascii=False, indent=1))
-    write_result("q02_neuris", result)
+    write_result("v02_neuris", result)
 
 
 if __name__ == "__main__":

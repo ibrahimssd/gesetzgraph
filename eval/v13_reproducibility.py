@@ -3,7 +3,7 @@
 """V13 Reproducibility: is a second full build identical, and is the JSON export the same graph as the pickle?
 
     src/build_graph.sh --all --out $BGKG_TEMP/eval/rebuild     # the second build (about 3 minutes)
-    python eval/q13_reproducibility.py                           -> data/eval/q13_reproducibility.json
+    python eval/v13_reproducibility.py                           -> data/eval/v13_reproducibility.json
 
 1. data/kg vs the rebuild: same nodes in the same order, same attributes, same edges in the same order with the
    same attributes (compared as SHA-256 over a canonical serialisation), and byte-identical side files.
@@ -107,7 +107,7 @@ def main() -> None:
         result["rebuild"] = f"no rebuild in {REBUILD}"
     tree = json.loads((KG / "codes_graph.json").read_text(encoding="utf-8"))
     result["json_vs_pickle"] = json_vs_pickle(g, tree)
-    write_result("q13_reproducibility", result)
+    write_result("v13_reproducibility", result)
     print(json.dumps(result, indent=1)[:2000])
 
 

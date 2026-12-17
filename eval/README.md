@@ -7,22 +7,22 @@ Each script and result file is numbered after the (first) check it implements, a
 ```bash
 source env.sh                                   # venv + BGKG_DATA / BGKG_TEMP
 gesetzgraph/eval/run_all.sh                  # everything (reads the official XML of $BGKG_TEMP/gii-snapshots/<day>/)
-python gesetzgraph/eval/q03_citations.py      # or one experiment
+python gesetzgraph/eval/v05_citations.py      # or one experiment
 ```
 
 | Check | Script | What it checks | Against | Time |
 |---|---|---|---|---|
-| V1 | `q01_official_xml.py` | §§, numbered Absätze, list items and text vs. the official XML, three-way with the corpus; the laws' own unresolvable references | official XML (independent parser) | 1 min |
-| V2, V9, V11, V12 | `q02_neuris.py` | full sentences vs NeuRIS's, cut at its `satzende` markers (LegalDocML.de), per aligned Absatz, and how many laws, §§, Absätze and list items carry an official ELI / eId (`data/eli/`, from `python -m gesetz_graph.eli`) | NeuRIS (`preprocess/neuris_fetch.py`) | 1 min |
-| V3 | `q04_external_gold.py` | PaDaS-Lab reference annotations (gold components and Absatz text); BGH court citations | external gold | 2 min |
-| V4 | `q09_gii_converter.py` | our parse of the official XML (`preprocess/gii_to_records.py`) against bundesrecht's own parse, on the laws unchanged since its corpus of 2026-05-01: section labels, every text field, the graph built from both | the bundesrecht corpus of 2026-05-01 | 30 s |
-| V5 | `q03_citations.py` | detection coverage of citation cues, resolution funnel, each edge vs. its own reference string, network (cycles, repealed targets) | the citation strings themselves | 30 s |
-| V6 | `q05_open_legal_data.py` | references within a law: GesetzGraph's edges vs Open Legal Data's 430,108 law-sourced edges (May 2026 dump), both at § / Art. / Anlage level: pairs on both sides, why each OLD-only pair differs (from GesetzGraph's spans and both texts), recall against the OLD pairs the text supports, depth of the shared edges | Open Legal Data (`--download` once, into `$BGKG_TEMP/eval/openlegaldata`) | 40 s |
-| V7 | `q06_judge_sample.py` | CSV sheets for a human validation (precision, recall, sentence boundaries); its ~1,000 precision edges are also the judges' sample | — (to be filled in) | 30 s |
-| V8 | `q07_courts.py` | the court layer (`data/decisions/`) vs Open Legal Data's 6.36M case→law edges, as (decision, law, §) triples: recall of OLD's triples, why OLD-only triples are missing (from the unlinked log), depth of shared links, by jurisdiction, level and year | OLD citation graph + decisions dump | 10 min |
-| V10 | `q10_source_fidelity.py` | every § of the corpus is in the graph with the same words | the parsed records (every §) | 20 s |
-| V13 | `q13_reproducibility.py` | a second full build is identical; the JSON export equals the pickle | a rebuild in `$BGKG_TEMP/eval/rebuild` | 1 min (+3 min build) |
-| V14 | `q14_coverage.py` | what the official XML has for the documents not in the graph, and for the annexes | official XML | 1 min |
+| V1 | `v01_official_xml.py` | §§, numbered Absätze, list items and text vs. the official XML, three-way with the corpus; the laws' own unresolvable references | official XML (independent parser) | 1 min |
+| V2, V9, V11, V12 | `v02_neuris.py` | full sentences vs NeuRIS's, cut at its `satzende` markers (LegalDocML.de), per aligned Absatz, and how many laws, §§, Absätze and list items carry an official ELI / eId (`data/eli/`, from `python -m gesetz_graph.eli`) | NeuRIS (`preprocess/neuris_fetch.py`) | 1 min |
+| V3 | `v03_external_gold.py` | PaDaS-Lab reference annotations (gold components and Absatz text); BGH court citations | external gold | 2 min |
+| V4 | `v04_gii_converter.py` | our parse of the official XML (`preprocess/gii_to_records.py`) against bundesrecht's own parse, on the laws unchanged since its corpus of 2026-05-01: section labels, every text field, the graph built from both | the bundesrecht corpus of 2026-05-01 | 30 s |
+| V5 | `v05_citations.py` | detection coverage of citation cues, resolution funnel, each edge vs. its own reference string, network (cycles, repealed targets) | the citation strings themselves | 30 s |
+| V6 | `v06_open_legal_data.py` | references within a law: GesetzGraph's edges vs Open Legal Data's 430,108 law-sourced edges (May 2026 dump), both at § / Art. / Anlage level: pairs on both sides, why each OLD-only pair differs (from GesetzGraph's spans and both texts), recall against the OLD pairs the text supports, depth of the shared edges | Open Legal Data (`--download` once, into `$BGKG_TEMP/eval/openlegaldata`) | 40 s |
+| V7 | `v07_judge_sample.py` | CSV sheets for a human validation (precision, recall, sentence boundaries); its ~1,000 precision edges are also the judges' sample | — (to be filled in) | 30 s |
+| V8 | `v08_courts.py` | the court layer (`data/decisions/`) vs Open Legal Data's 6.36M case→law edges, as (decision, law, §) triples: recall of OLD's triples, why OLD-only triples are missing (from the unlinked log), depth of shared links, by jurisdiction, level and year | OLD citation graph + decisions dump | 10 min |
+| V10 | `v10_source_fidelity.py` | every § of the corpus is in the graph with the same words | the parsed records (every §) | 20 s |
+| V13 | `v13_reproducibility.py` | a second full build is identical; the JSON export equals the pickle | a rebuild in `$BGKG_TEMP/eval/rebuild` | 1 min (+3 min build) |
+| V14 | `v14_coverage.py` | what the official XML has for the documents not in the graph, and for the annexes | official XML | 1 min |
 | – | `evolution_study.py` | 2019 vs 2026 from `data/changes/REPORT.json` (QuantLaw tags 2019-06-10 and 2026-05-01, the same converter and builder), with the noise of a cross-source comparison measured on one day (release vs QuantLaw 2026-05-01) and V9 on the 2019 graph | `python -m gesetz_graph.changes` outputs | seconds |
 | – | `graph_statistics.py` | descriptive statistics of the release (not a check): corpus sizes, edge scopes and depth, in-degree, the law-level graph (PageRank, SCCs), citation closure, definitions, 2019 vs 2026, amendment events, courts vs legislature (Spearman, never-cited §§) | the release and its layers | 5 min |
 | – | `definitions_study.py` | the legal definitions of the build (`definitions.jsonl`): counts per pattern and scope, terms defined in several laws, and **consistency with the citations**: for every "X im Sinne des § Y" citation ("im Sinne" matched before the citation), does § Y hold an extracted definition, and is it of X? (no annotation; a lower bound of recall at cited places) | the build only | 2 min |
@@ -38,24 +38,24 @@ machine; nothing is trained). They are supporting evidence next to the checks ab
 decides.
 
 ```bash
-python -I eval/q06_judge_sets.py                                    # sample (~1,300 edges) + calibration (1,000 PaDaS pairs)
+python -I eval/v07_judge_sets.py                                    # sample (~1,300 edges) + calibration (1,000 PaDaS pairs)
 V=$BGKG_TEMP/envs/vllm/bin/python                                   # vllm==0.31.0, see below
-$V eval/q06_llm_judge.py --model deepseek-ai/DeepSeek-V4-Flash-0731  # all 8 GPUs, one model at a time
-$V eval/q06_llm_judge.py --model Qwen/Qwen3.5-397B-A17B-FP8 --tp 2 --pp 4   # GPU pairs: ~8x faster than --tp 8
-python -I eval/q06_judge_report.py                                  # -> q06_llm_judge.json, judge/disagreements.csv
+$V eval/v07_llm_judge.py --model deepseek-ai/DeepSeek-V4-Flash-0731  # all 8 GPUs, one model at a time
+$V eval/v07_llm_judge.py --model Qwen/Qwen3.5-397B-A17B-FP8 --tp 2 --pp 4   # GPU pairs: ~8x faster than --tp 8
+python -I eval/v07_judge_report.py                                  # -> v07_llm_judge.json, judge/disagreements.csv
 ```
 `run_all.sh --judges` runs these four steps after the other experiments. For a quick look first:
-`$V eval/q06_llm_judge.py --model … --sets calibration --limit 10 --out data/eval/judge/smoke.jsonl` (10 correct and
+`$V eval/v07_llm_judge.py --model … --sets calibration --limit 10 --out data/eval/judge/smoke.jsonl` (10 correct and
 10 near-miss pairs). Both models reason before they answer (DeepSeek-V4 at effort "high", the vLLM default; Qwen3.5
 with thinking on); an answer cut off at `--max-tokens` counts only if its verdict comes after the reasoning.
 
 | Script | What it does |
 |---|---|
-| `q06_judge_sets.py` | the V7 precision sample (about 1,000 edges, strata in proportion) + 100 edges each from annex texts, links to annexes and text sections; 500 correct and 500 near-miss pairs from the PaDaS gold to calibrate the judges |
-| `q06_llm_judge.py` | one model, prompt `judge_prompt.md`, greedy decoding with a fixed seed; verdict `correct` / `partly` / `wrong` + reason per item, why the answer ended (`finish`), and the model revision |
-| `q06_judge_report.py` | sensitivity and specificity of each judge on the PaDaS pairs; weighted precision with 95 % intervals per judge, lower (both correct) and upper (either correct) bound, adjudicated precision after the person's check; Cohen's kappa; `judge/disagreements.csv` for the person (re-running keeps the filled-in column) |
+| `v07_judge_sets.py` | the V7 precision sample (about 1,000 edges, strata in proportion) + 100 edges each from annex texts, links to annexes and text sections; 500 correct and 500 near-miss pairs from the PaDaS gold to calibrate the judges |
+| `v07_llm_judge.py` | one model, prompt `judge_prompt.md`, greedy decoding with a fixed seed; verdict `correct` / `partly` / `wrong` + reason per item, why the answer ended (`finish`), and the model revision |
+| `v07_judge_report.py` | sensitivity and specificity of each judge on the PaDaS pairs; weighted precision with 95 % intervals per judge, lower (both correct) and upper (either correct) bound, adjudicated precision after the person's check; Cohen's kappa; `judge/disagreements.csv` for the person (re-running keeps the filled-in column) |
 
-Environment: `uv venv --python 3.12 $BGKG_TEMP/envs/vllm && uv pip install --python $BGKG_TEMP/envs/vllm/bin/python vllm==0.31.0 nvidia-cuda-nvcc==13.0.88 nvidia-cuda-crt==13.0.88 nvidia-nvvm==13.0.88` (DeepSeek-V4's FP8 kernels are compiled at load time; the compiler must match torch's CUDA 13.0 headers, and without the pins pip picks 13.5; without an installed CUDA toolkit, `q06_llm_judge.py` builds a `CUDA_HOME` of symlinks to it in `<env>/cuda`; starting DeepSeek-V4 takes ~25 min on the 8 × H100 PCIe (weights, kernel warm-up, CUDA graphs), judging the ~2,300 items then takes minutes);
+Environment: `uv venv --python 3.12 $BGKG_TEMP/envs/vllm && uv pip install --python $BGKG_TEMP/envs/vllm/bin/python vllm==0.31.0 nvidia-cuda-nvcc==13.0.88 nvidia-cuda-crt==13.0.88 nvidia-nvvm==13.0.88` (DeepSeek-V4's FP8 kernels are compiled at load time; the compiler must match torch's CUDA 13.0 headers, and without the pins pip picks 13.5; without an installed CUDA toolkit, `v07_llm_judge.py` builds a `CUDA_HOME` of symlinks to it in `<env>/cuda`; starting DeepSeek-V4 takes ~25 min on the 8 × H100 PCIe (weights, kernel warm-up, CUDA graphs), judging the ~2,300 items then takes minutes);
 weights with `hf download <model>` into `$HF_HOME` (a read token in `HF_TOKEN` makes it faster).
 
 ## Inputs besides the graph

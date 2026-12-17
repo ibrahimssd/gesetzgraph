@@ -2,7 +2,7 @@
 # Copyright 2026 Ibrahim Siddig
 """V8 Court layer: GesetzGraph's links from court decisions vs Open Legal Data's own case→law links.
 
-    python eval/q07_courts.py        -> data/eval/q07_courts.json
+    python eval/v08_courts.py        -> data/eval/v08_courts.json
 
 Open Legal Data (OLD, dump-20260520) links 423,941 decisions to laws at § level (6.36M case→law edges). The court
 layer (gesetz_graph/decisions.py, data/decisions/) links the same decisions to the cited node. Both sides become
@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import DATA, pct, write_result                         # noqa: E402
-from q05_open_legal_data import DUMP, OLD, RELEASE, gg_unit, load_old_books, norm_num, old_unit   # noqa: E402
+from v06_open_legal_data import DUMP, OLD, RELEASE, gg_unit, load_old_books, norm_num, old_unit   # noqa: E402
 
 DECISIONS = DATA / "decisions"
 REF_RE = re.compile(r"^(?:§|Art\.?)\s*(?P<num>\d+[a-z]?)\b.*?\s(?P<law>[A-ZÄÖÜ][\wÄÖÜäöüß./-]*(?:\s\d{4})?)\s*$")
@@ -128,7 +128,7 @@ def main() -> None:
                for g, d in by.items()},
     }
     print(json.dumps({k: v for k, v in result.items() if k != "by"}, ensure_ascii=False, indent=1))
-    write_result("q07_courts", result)
+    write_result("v08_courts", result)
 
 
 if __name__ == "__main__":
