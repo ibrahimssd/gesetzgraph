@@ -35,6 +35,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 import json
 import os
 import pickle
@@ -147,11 +148,17 @@ def law_rows(graph, eli: dict | None = None):
                "nodes": sizes[c], "cites_out": out[c], "cites_in": inc[c], "cites_in_from_other_laws": inc_other[c]}
 
 
+def gzip_text(path: Path):
+    """A gzip file to write text to, with no time in its header (mtime 0), so the same rows give the same bytes and
+    a rebuild can be checked against the SHA-256 in MANIFEST.json (V13)."""
+    return io.TextIOWrapper(gzip.GzipFile(path, "wb", mtime=0), encoding="utf-8")
+
+
 def write_table(rows, columns, path: Path, jsonl: Path | None = None, batch: int = 200_000) -> int:
     """Write rows to Parquet (zstd) in batches, and optionally to gzipped JSON lines; returns the row count."""
     schema = pa.schema(columns)
     writer, buf, n = pq.ParquetWriter(path, schema, compression="zstd"), [], 0
-    js = gzip.open(jsonl, "wt", encoding="utf-8") if jsonl else None
+    js = gzip_text(jsonl) if jsonl else None
     for row in rows:
         buf.append(row)
         if js:
@@ -232,7 +239,7 @@ def write_jsonld(graph, eli: dict, path: Path, eids: dict | None = None) -> int:
         if d["relation"] == "cites":
             cites.setdefault(s, []).append(t)
     n = 0
-    with gzip.open(path, "wt", encoding="utf-8") as f:
+    with gzip_text(path) as f:
         f.write('{"@context": {"eli": "%s", "owl": "http://www.w3.org/2002/07/owl#", '
                 '"gg": "%s", '
                 '"eli:is_part_of": {"@type": "@id"}, "eli:cites": {"@type": "@id"}, "owl:sameAs": {"@type": "@id"}},\n'
@@ -288,7 +295,7 @@ def copy_layers(graph, out: Path) -> dict:
     unlinked = DATA / "decisions" / "decision_unlinked.jsonl"
     if unlinked.exists():
         with unlinked.open(encoding="utf-8") as fi, \
-                gzip.open(out / "decisions" / "decision_unlinked.jsonl.gz", "wt", encoding="utf-8") as fo:
+                gzip_text(out / "decisions" / "decision_unlinked.jsonl.gz") as fo:
             for line in fi:
                 r = json.loads(line)
                 r.pop("found_by", None)                     # the comparison with Open Legal Data: card numbers

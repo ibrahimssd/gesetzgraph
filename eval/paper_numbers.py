@@ -136,7 +136,7 @@ def collect() -> dict:
     n["q9_laws"] = converter.get("counts", {}).get("laws_compared")
     n["pct_q9_recall"] = converter.get("rates_pct", {}).get("token_recall")
     n["pct_q9_precision"] = converter.get("rates_pct", {}).get("token_precision")
-    n["q17_identical"] = rebuild.get("graphs_identical")
+    n["q17_identical"] = bool(rebuild.get("graphs_identical") and rebuild.get("release_files_identical"))   # graph and files
     bf = cov.get("by_folder", {}).get("no_sections", {})
     n["cov_nosec_recoverable"] = bf.get("recoverable_as_single_text_unit (untitled text only)", 0)
     be = cov.get("by_folder", {}).get("sections_without_units", {})

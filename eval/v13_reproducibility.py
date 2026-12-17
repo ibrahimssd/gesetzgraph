@@ -1,14 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Ibrahim Siddig
-"""V13 Reproducibility: is a second full build identical, and is the JSON export the same graph as the pickle?
+"""V13 Reproducibility: is a second full build identical, do its release files match the published checksums, and is
+the JSON export the same graph as the pickle?
 
-    src/build_graph.sh --all --out $BGKG_TEMP/eval/rebuild     # the second build (about 3 minutes)
+    src/build_graph.sh --all --out $BGKG_TEMP/eval/rebuild     # the second build (about 4 minutes)
+    cd src && python -m gesetz_graph.export --kg $BGKG_TEMP/eval/rebuild --out $BGKG_TEMP/eval/rebuild-export
     python eval/v13_reproducibility.py                           -> data/eval/v13_reproducibility.json
 
 1. data/kg vs the rebuild: same nodes in the same order, same attributes, same edges in the same order with the
    same attributes (compared as SHA-256 over a canonical serialisation), and byte-identical side files.
 2. codes_graph.json vs codes_graph.pkl of data/kg: every node, attribute, child order and citation of the JSON
    tree equals the pickle (the export leaves out empty / False attributes and own_text equal to text).
+3. The release files exported from the second build vs the SHA-256 in the release's MANIFEST.json: every file the
+   export writes (Parquet, JSON lines, JSON-LD, Neo4j CSV, sources.json; not MANIFEST.json itself, whose build date
+   differs, nor the card and quality files, which eval/paper_numbers.py writes).
 """
 from __future__ import annotations
 
@@ -17,9 +22,11 @@ import json
 import pickle
 from pathlib import Path
 
-from common import KG, TEMP, write_result
+from common import DATA, KG, TEMP, write_result
 
 REBUILD = TEMP / "rebuild"
+REBUILD_EXPORT = TEMP / "rebuild-export"          # the release files exported from REBUILD
+RELEASE = DATA / "release" / "1.0.0"
 JSON_FIELDS = ["label", "titel", "number", "is_absatz_numbered", "text", "own_text", "schluss", "repealed",
                "jurabk", "url"]
 FLAGS = ("absatz_from_graph", "satz_from_graph", "nummer_from_graph")
@@ -86,6 +93,16 @@ def json_vs_pickle(graph, tree: dict) -> dict:
             "problems": len(problems), "problem_examples": problems[:20]}
 
 
+def release_vs_manifest() -> dict:
+    """Every file exported from the second build against the SHA-256 the release publishes in MANIFEST.json."""
+    published = json.loads((RELEASE / "MANIFEST.json").read_text(encoding="utf-8"))["files"]
+    exported = sorted(str(p.relative_to(REBUILD_EXPORT)) for p in REBUILD_EXPORT.rglob("*")
+                      if p.is_file() and p.name != "MANIFEST.json")
+    differ = [f for f in exported if f not in published or file_sha(REBUILD_EXPORT / f) != published[f]["sha256"]]
+    return {"files_compared": len(exported), "files_identical": len(exported) - len(differ), "differ": differ,
+            "not_written_by_the_export": sorted(set(published) - set(exported))}
+
+
 def main() -> None:
     result = {}
     with (KG / "codes_graph.pkl").open("rb") as f:
@@ -105,6 +122,11 @@ def main() -> None:
         result["json_export_note"] = "only the 'built' timestamp differs" if result["json_export_differing_bytes"] <= 16 else ""
     else:
         result["rebuild"] = f"no rebuild in {REBUILD}"
+    if (REBUILD_EXPORT / "MANIFEST.json").exists():
+        result["release_files"] = release_vs_manifest()
+        result["release_files_identical"] = not result["release_files"]["differ"]
+    else:
+        result["release_files"] = f"no export of the rebuild in {REBUILD_EXPORT}"
     tree = json.loads((KG / "codes_graph.json").read_text(encoding="utf-8"))
     result["json_vs_pickle"] = json_vs_pickle(g, tree)
     write_result("v13_reproducibility", result)
